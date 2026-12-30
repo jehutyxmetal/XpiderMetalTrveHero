@@ -1,0 +1,190 @@
+# Xpider Metal Trve Hero: plan de trabajo
+
+Juego de ritmo para Android, al estilo de Guitar Hero y Rock Band, que se toca con las canciones del propio teléfono.
+Parte de *Metal Hero*, el juego incluido en XpiderMetal.
+
+## Lo decidido en la entrevista
+
+| Tema | Decisión |
+| --- | --- |
+| Canciones y notas | Automáticas a partir del audio, con un editor para corregirlas a mano |
+| Modos | Guitarra, batería y carrera |
+| Orientación | Vertical y horizontal |
+| Tecnología | Kotlin y Jetpack Compose, como Metal Hero. Sin motor de juegos |
+| Escenario | 2.5D: capas planas con profundidad, sin modelos 3D |
+| Estilo | Abstracto Nothing: siluetas geométricas y de puntos en negro, blanco y rojo, generadas por código |
+| Carrera | Banda propia: nombre, logo, fans, dinero, instrumentos y escenarios |
+| Distribución | App independiente, por releases de GitHub para Obtainium |
+| Relación con XpiderMetal | El botón «Jugar en Metal Hero» del reproductor abre la canción en este juego |
+| Diseño UI/UX | Skill `/nothing-design`, cuando el juego ya se pueda tocar |
+
+Fuera de la primera versión: multijugador, importar canciones de Clone Hero, guitarras USB o Bluetooth, Google Play y el
+Puzle de portadas.
+
+## Qué se trae de Metal Hero
+
+La base se copia del commit `0107a4f` de XpiderMetal (1.0.118) y se separa del reproductor.
+
+| Pieza | Qué hace | Cambio |
+| --- | --- | --- |
+| `HitFinder`, `BeatTracker`, `SpectrumAnalyzer` | Encuentra golpes, pulso y tono | Ninguno |
+| `NoteChart`, `GameSession`, `GameClock` | Notas de cada nivel, reglas y tiempo suave | Ninguno; la batería añade su reparto |
+| `TapCalibration`, `ClickPlayer`, `GameSounds` | Retraso del sonido y sonidos hechos por código | Ninguno |
+| `PcmDecoder`, `SongHitsRepository` | Decodifica la canción y guarda sus golpes | Se quita lo que solo usaba el reproductor |
+| `GamePlayer` (ExoPlayer) | Reproduce la canción y baja el volumen al fallar | Ya no depende del reproductor principal |
+| `Fretboard`, `GameEffects`, `GameScreen` | Mástil, efectos y menús | Se traen tal cual; se rediseñan en la fase 7 |
+| Biblioteca, ajustes y récords | Canciones, preferencias y puntuaciones | Versiones nuevas y pequeñas, solo para el juego |
+| Detección de batería (versión 1.0.67, `a5e3975`) | Separa la batería por deducción | Se recupera del historial en la fase 3 y se evalúa |
+
+XpiderMetal quitó después la elección de instrumento, y su propio código llamaba «una suposición» a esa separación. La
+batería es, por eso, la parte más incierta del plan.
+
+No se traen las canciones de Jellyfin, la playlist del juego, el Puzle de portadas, youtubedl-android ni el SDK de Glyph
+Matrix. Este repo es GPL-3.0.
+
+## Arquitectura
+
+```
+app/src/main/java/com/jehutyx/apps/trvehero/
+  core/     Reglas, notas, análisis y reloj. Kotlin puro, con tests
+  data/     Biblioteca (MediaStore), golpes de cada canción, récords (Room) y ajustes (DataStore)
+  player/   ExoPlayer y sonidos del juego
+  ui/       Compose: mástil, escenario, menús y tema
+docs/       Plan, decisiones y capturas
+```
+
+- **Biblioteca:** MediaStore con el permiso de audio, desde Android 10 (API 29).
+- **Tiempo:** manda la posición de ExoPlayer, que `GameClock` suaviza en cada fotograma. Cada toque usa la hora exacta que
+  da Android, y no la del fotograma.
+- **Dibujo:** mástil y escenario en `Canvas`, leyendo el tiempo solo al dibujar para no recomponer en cada fotograma.
+- **Privacidad:** sin permiso de internet; todo ocurre en el teléfono.
+
+## Fases
+
+Cada fase termina en algo que se puede instalar y comprobar.
+
+### 1. Traer la base (hecha)
+
+- Proyecto Android propio, con la lógica, el audio, las pantallas y los tests de Metal Hero.
+- **Lista cuando:** pasan los tests y se puede jugar una canción completa sin XpiderMetal.
+
+### 2. Guitarra en las dos orientaciones (hecha; falta medir en el teléfono)
+
+- En horizontal, mástil en el centro y botones a los lados para los pulgares; el carril central tiene botón en ambos.
+- La orientación es automática o fija. No gira a mitad de canción: se pausa, se gira y se continúa.
+- Menús adaptados a horizontal.
+- Medir en el teléfono los fotogramas y el retraso de los toques, como referencia para las fases siguientes.
+- **Lista cuando:** se juega igual de bien en las dos orientaciones.
+
+### 3. Batería (hecha; falta que la pruebes con tu música)
+
+- Tres piezas: caja, platos y bombo. El bombo cruza el mástil y tiene botón propio; en horizontal, uno bajo cada pulgar. Como máximo hay dos golpes a la vez.
+- La detección se midió con 10 canciones de MDB Drums (rock, punk, grunge, speed metal), con los golpes anotados por personas. Aciertos (F1, margen de 50 ms): bombo 0,92, caja 0,67, platos 0,75. En speed metal, 0,95, 0,90 y 0,96.
+- Los ajustes se eligieron con esas mismas canciones: con otras puede acertar algo menos.
+- Los toms no se distinguen de guitarras y bajos (menos de 0,1), así que no tienen carril. Separar pistas con un modelo lo resolvería, pero hay que estudiarlo.
+- Blast beats, revisados con Immortal (*Pure Holocaust*, unos 6 bombos y 6 cajas por segundo). Donde el audio tiene un pulso
+  rápido y constante se recuperan también los golpes flojos que caen en él: bombo de 0,72 a 0,95 de los golpes del pulso, y caja
+  de 0,26 a 0,58. En los pasajes rápidos de los otros discos, bombo de 0,66 a 0,94. No hay una partitura con la que comparar: se
+  compara con el pulso medido en el audio, así que indica cuántos golpes hay, no si cada uno es correcto.
+- El doble bombo deja un eco débil en la caja: solo se recuperan cajas si las del tramo son bastante fuertes (`Blast.least`).
+- Una ráfaga de 4 cajas o más, a menos de 240 ms, se reparte entre los dos pulgares: caja y bombo por turnos, o caja y platos si
+  no suena el bombo. Los demás golpes de la ráfaga se quitan. Vale para las notas automáticas, no para las editadas a mano.
+- En MDB Drums los resultados no cambian.
+- Con muchas notas seguidas los destellos se atenúan, para no tapar las que llegan.
+- Para repetir la medición: `DRUM_SONGS=<carpeta> ./gradlew :app:testDebugUnitTest` (ver `DrumEvaluationTest`). Las canciones no van en el repo.
+- **Lista cuando:** te convence al tocarla. Si no, sale como «experimental» o se estudia separar pistas con un modelo.
+
+### Ritmos guardados y respaldo (hecho)
+
+- Cada canción se analiza cuando se elige para jugar (o si la carrera la mide para un concierto) y queda en `files/rhythms`, sin límite de canciones. Después se abre sin
+  analizarla, aunque se esté midiendo otra.
+- Una canción se reconoce por su tamaño y un trozo del centro de su archivo, no por el número que le da Android ni por el título.
+  Así vale en otro teléfono con el mismo archivo. Otra copia con otra calidad se analiza de nuevo.
+- «Respaldo», en la portada, guarda un `.zip` con los ritmos y las notas editadas a mano. No lleva música, récords ni la banda.
+- Al restaurar, un nivel que ya está editado en el teléfono no se cambia.
+- Si mejora la detección (`SongHits.VERSION`), los ritmos anteriores se analizan de nuevo; las notas editadas se conservan.
+
+### 4. Escenario 2.5D (hecha; falta medir en el teléfono)
+
+- Capas dibujadas por código, cada una a su profundidad: muro de puntos, luces, banda de cuatro y público. El mástil y los
+  botones van delante y nunca se mueven, para no perder precisión en los toques.
+- El movimiento sigue el pulso de la canción (`StageShow`); el público salta y levanta los brazos con el combo; la Furia lo
+  tiñe todo de rojo.
+- Composición propia para vertical y para horizontal.
+- Calidad Sencilla, Media o Completa, y un interruptor que quita balanceo, zoom, sacudidas y destellos. Las luces nunca
+  laten más de tres veces por segundo.
+- Medido en el emulador, en vertical, con una partida que se toca sola: 60 fps en Media, igual que sin escenario; en
+  Completa, entre 0,2 % y 2,3 % de fotogramas tardíos.
+- **Lista cuando:** mantiene 60 fps en calidad media sin empeorar la precisión de los toques, también en el teléfono.
+
+### 5. Carrera con banda propia (hecha; falta que la pruebes jugando y medir en el teléfono)
+
+- Banda: nombre, logo de puntos que se dibuja tocando y cinco colores. Sale al escenario también al tocar una canción suelta.
+- Seis lugares (Garaje, Bar, Club, Teatro, Estadio, Festival) con tres conciertos cada uno, que se abren con 0, 5, 13, 22, 32
+  y 43 estrellas de las 90 posibles.
+- La dificultad se mide escuchando las canciones, solo con la pantalla de carrera abierta. Bastan seis para empezar. Los
+  conciertos van de las más fáciles a las más difíciles, y evitan repetir si no obliga a cambiar mucho la dificultad.
+- Las canciones de cada concierto quedan guardadas. Si una ya no está en el teléfono, otra ocupa su lugar; si falta a mitad
+  del concierto, se salta.
+- El público empieza a medias y cada lugar exige más. Si te echan, repites la canción, pero el concierto paga menos.
+- Tienda con once artículos (guitarras, baterías y fondos). Cambian el escenario y atraen más fans, no dan puntos. Sin pagos
+  reales.
+- La base de datos pasa a la versión 2 sin perder los récords.
+- **Lista cuando:** se puede avanzar del garaje al festival, y quitar una canción del teléfono no rompe la carrera.
+
+### 6. Editor de notas (hecha; falta probar el gesto de dos dedos en el teléfono)
+
+- Se abre desde la canción, con «Editar las notas», para cada instrumento y nivel. En vertical el tiempo sube, como en el
+  mástil; en horizontal va hacia la derecha.
+- Línea de tiempo con la onda, los pulsos y los segundos. Tocar un carril pone una nota y tocar una nota la elige; la elegida
+  se arrastra, se alarga por su tirador (solo guitarra), se mueve paso a paso con botones o se borra.
+- Ajuste libre, al pulso, a medios, a tercios o a cuartos. Deshacer y rehacer mientras el editor está abierto.
+- Escuchar la canción con un tic en cada nota, y «Jugar desde aquí» para probarla en el escenario sin guardar puntuación.
+- Dos notas del mismo carril nunca quedan a menos de 100 ms, y las largas dejan sitio a la siguiente.
+- Cada cambio se guarda al momento en su propia tabla (base de datos versión 3). La automática no se toca y se puede volver a
+  ella. Si Android cambia el número de la canción, se reconoce por título, artista y duración.
+- Las notas cambiadas se usan también en la carrera. Sus récords van aparte, con la marca «editada».
+- La onda obliga a escuchar otra vez, una sola, las canciones ya analizadas.
+- **Lista cuando:** se corrige una canción y se juega con esos cambios después de cerrar la app.
+
+### 7. Diseño UI/UX con `/nothing-design` (hecha; falta que apruebes las pantallas)
+
+- Solo modo oscuro: negro con datos en blanco. El rojo se guarda para la furia, los récords nuevos y los avisos.
+- Fuentes incluidas en la app: Doto (el dato principal de cada pantalla), Space Grotesk (textos) y Space Mono (etiquetas y cifras).
+- Componentes comunes en `ui/components/Parts.kt`; todas las pantallas usan los mismos.
+- Cada carril tiene su marca en la nota y en el botón (punto, raya, triángulo, dos barras, cruz), además del color. El bombo no
+  la necesita: es la única nota que cruza el mástil.
+- Partida: furia en bloques, combo de puntos sobre un fuego de puntos, confeti en grises y rojo.
+- Texto grande hasta el doble en los menús. En la partida crece hasta un 15 % y en los controles del editor hasta un 30 %,
+  porque sus sitios tienen un tamaño fijo.
+- **Lista cuando:** apruebas las pantallas clave y todas usan el mismo tema.
+
+### 8. Conexión y publicación
+
+- **Conexión (hecha; falta unir la rama de XpiderMetal).** «Jugar en Metal Hero», en el menú del reproductor, abre la canción en este
+  juego, en la elección de nivel. «Atrás» vuelve al reproductor.
+  - Acción `com.jehutyx.apps.trvehero.action.PLAY_SONG`, con la dirección de la canción en MediaStore (`SongRequests`). No puede
+    cambiar: XpiderMetal la conoce.
+  - Si el juego no está instalado, o la canción solo está en el servidor de Jellyfin, se abre el Metal Hero de siempre.
+  - XpiderMetal pausa la música antes, o su ventana flotante taparía los botones.
+  - En XpiderMetal está en la rama `trve_hero`, desde la 1.0.123. Solo cambia ese botón: el menú lateral, Ajustes y los accesos
+    directos siguen abriendo Metal Hero. Lo que se toca aquí no entra en su playlist *Xpider Metal Hero*.
+- **Publicación.** GitHub Actions pasa los tests y compila; la firma se hace en el Mac, con una clave propia que no se sube. Los pasos
+  están en [PUBLICAR.md](PUBLICAR.md).
+- **Lista cuando:** se instala desde Obtainium y el botón del reproductor abre la canción correcta.
+
+## Riesgos
+
+| Riesgo | Cómo se controla |
+| --- | --- |
+| La batería deducida de una mezcla densa falla | Fase propia, evaluación con canciones reales y editor para corregir |
+| Las capas y los efectos bajan los fotogramas y empeoran el ritmo | Calidades gráficas y medición en cada fase |
+| El audio Bluetooth llega tarde | Calibración separada para Bluetooth, como en la base |
+
+## Decisiones tomadas por defecto
+
+Se pueden cambiar:
+
+- Nombre visible «Xpider Metal Trve Hero» y paquete `com.jehutyx.apps.trvehero`.
+- Metal Hero sigue dentro de XpiderMetal, y sus récords no se importan.
+- Sin compras, anuncios, cuentas ni internet.
