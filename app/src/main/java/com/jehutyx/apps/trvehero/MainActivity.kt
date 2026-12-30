@@ -1,0 +1,191 @@
+package com.jehutyx.apps.trvehero
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.Window
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.jehutyx.apps.trvehero.data.library.LibraryRepository
+import com.jehutyx.apps.trvehero.data.library.SongRequests
+import com.jehutyx.apps.trvehero.ui.career.BandScreen
+import com.jehutyx.apps.trvehero.ui.career.CareerScreen
+import com.jehutyx.apps.trvehero.ui.career.GigScreen
+import com.jehutyx.apps.trvehero.ui.career.GigViewModel
+import com.jehutyx.apps.trvehero.ui.career.ShopScreen
+import com.jehutyx.apps.trvehero.ui.components.Choice
+import com.jehutyx.apps.trvehero.ui.editor.EditorScreen
+import com.jehutyx.apps.trvehero.ui.editor.EditorViewModel
+import com.jehutyx.apps.trvehero.ui.game.BackupScreen
+import com.jehutyx.apps.trvehero.ui.game.GameRecordsScreen
+import com.jehutyx.apps.trvehero.ui.game.GameScreen
+import com.jehutyx.apps.trvehero.ui.game.GameViewModel
+import com.jehutyx.apps.trvehero.ui.game.Wordmark
+import com.jehutyx.apps.trvehero.ui.theme.TrveHeroTheme
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.launch
+
+@AndroidEntryPoint
+class MainActivity : ComponentActivity() {
+    @Inject lateinit var library: LibraryRepository
+    @Inject lateinit var requests: SongRequests
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Otherwise it was already taken, before the activity was made again
+        if (savedInstanceState == null) requests.take(intent)
+        val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
+        setContent {
+            TrveHeroTheme {
+                HideBarsLyingDown(window)
+                Box(Modifier.fillMaxSize().background(Color.Black)) {
+                    MusicPermission(onGranted = library::refresh) { Screens(requests, onExit = ::finish) }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        requests.take(intent)
+    }
+}
+
+/** There is little height then, and the thumbs are where the bars would be. */
+@Composable
+private fun HideBarsLyingDown(window: Window) {
+    val isWide = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    LaunchedEffect(isWide) {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (isWide) hide(WindowInsetsCompat.Type.systemBars()) else show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+}
+
+@Composable
+private fun Screens(requests: SongRequests, onExit: () -> Unit) {
+    val navigation = rememberNavController()
+    val wanted by requests.wanted.collectAsStateWithLifecycle()
+    // The first screen takes the song. What was edited is already saved
+    LaunchedEffect(wanted) { if (wanted != null && navigation.currentDestination != null) navigation.popBackStack(GAME, inclusive = false) }
+    NavHost(navigation, startDestination = GAME) {
+        fun open(route: String) = navigation.navigate(route) { launchSingleTop = true }
+        composable(GAME) { GameScreen(hiltViewModel(), onExit = onExit, onOpenRecords = { open(RECORDS) }, onOpenBackup = { open(BACKUP) }, onOpenCareer = { open(CAREER) }, onEdit = { track, instrument, level -> open("$EDITOR/${track.id}/${instrument.name}/${level.name}") }) }
+        composable("$EDITOR/{${EditorViewModel.TRACK}}/{${EditorViewModel.INSTRUMENT}}/{${EditorViewModel.LEVEL}}") {
+            EditorScreen(
+                hiltViewModel(),
+                onTest = { track, instrument, level, fromMs -> open("$TEST/${track.id}/${instrument.name}/${level.name}/$fromMs") },
+                onBack = { navigation.popBackStack(GAME, inclusive = false) }
+            )
+        }
+        composable("$TEST/{${GameViewModel.TRACK}}/{${GameViewModel.INSTRUMENT}}/{${GameViewModel.LEVEL}}/{${GameViewModel.FROM}}") {
+            GameScreen(hiltViewModel(), onExit = { if (navigation.currentDestination?.route?.startsWith(TEST) == true) navigation.popBackStack() }, onOpenRecords = {}, onOpenBackup = {}, onOpenCareer = {}, onEdit = { _, _, _ -> })
+        }
+        composable(CAREER) {
+            CareerScreen(hiltViewModel(), { open("$GIG/${it.key}") }, onOpenShop = { open(SHOP) }, onOpenBand = { open(BAND) }, onBack = { navigation.popBackStack(CAREER, inclusive = true) })
+        }
+        composable(SHOP) { ShopScreen(hiltViewModel(), onBack = { navigation.popBackStack(SHOP, inclusive = true) }) }
+        composable(BAND) {
+            val onBack: () -> Unit = { navigation.popBackStack(BAND, inclusive = true) }
+            BandScreen(hiltViewModel(), onBack = onBack, onSaved = onBack)
+        }
+        composable("$GIG/{${GigViewModel.GIG}}") {
+            GigScreen(hiltViewModel(), onPlay = { gig, level -> open("$STAGE/${gig.key}/${level.name}") }, onBack = { navigation.popBackStack(CAREER, inclusive = false) })
+        }
+        composable("$STAGE/{${GameViewModel.GIG}}/{${GameViewModel.LEVEL}}") {
+            GameScreen(hiltViewModel(), onExit = { navigation.popBackStack(CAREER, inclusive = false) }, onOpenRecords = {}, onOpenBackup = {}, onOpenCareer = {}, onEdit = { _, _, _ -> })
+        }
+        composable(RECORDS) { GameRecordsScreen(hiltViewModel(), onBack = { navigation.popBackStack(RECORDS, inclusive = true) }) }
+        composable(BACKUP) { BackupScreen(hiltViewModel(), onBack = { navigation.popBackStack(BACKUP, inclusive = true) }) }
+    }
+}
+
+/** Shows [content] once the songs of the phone can be read. */
+@Composable
+private fun MusicPermission(onGranted: () -> Unit, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    var isGranted by remember { mutableStateOf(context.canReadMusic()) }
+    var wasDenied by rememberSaveable { mutableStateOf(false) }
+    fun check() {
+        val isNow = context.canReadMusic()
+        if (isNow && !isGranted) onGranted()
+        isGranted = isNow
+    }
+    // It may have been allowed in the settings of Android
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { check() }
+    val asker = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        wasDenied = !it
+        check()
+    }
+    if (isGranted) return content()
+    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp).widthIn(max = 480.dp), Arrangement.spacedBy(24.dp)) {
+        Wordmark(Modifier.padding(top = 48.dp, bottom = 24.dp), 96)
+        Text(stringResource(if (wasDenied) R.string.permission_denied else R.string.permission_why))
+        Choice(stringResource(if (wasDenied) R.string.permission_settings else R.string.permission_allow), isMain = true) { if (wasDenied) context.openAppSettings() else asker.launch(MUSIC) }
+    }
+}
+
+private val MUSIC = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+
+private fun Context.canReadMusic() = checkSelfPermission(MUSIC) == PackageManager.PERMISSION_GRANTED
+
+private fun Context.openAppSettings() =
+    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+
+private const val GAME = "game"
+private const val RECORDS = "records"
+private const val BACKUP = "backup"
+private const val CAREER = "career"
+private const val SHOP = "shop"
+private const val BAND = "band"
+private const val GIG = "gig"
+private const val STAGE = "stage"
+private const val EDITOR = "editor"
+private const val TEST = "test"
