@@ -59,6 +59,7 @@ import com.jehutyx.apps.trvehero.data.library.SongRequests
 import com.jehutyx.apps.trvehero.data.prefs.GameSettingsRepository
 import com.jehutyx.apps.trvehero.ui.career.BandScreen
 import com.jehutyx.apps.trvehero.ui.career.CareerScreen
+import com.jehutyx.apps.trvehero.ui.career.CareersScreen
 import com.jehutyx.apps.trvehero.ui.career.GigScreen
 import com.jehutyx.apps.trvehero.ui.career.GigViewModel
 import com.jehutyx.apps.trvehero.ui.career.ShopScreen
@@ -145,12 +146,19 @@ private fun Screens(requests: SongRequests, onExit: () -> Unit) {
             GameScreen(hiltViewModel(), onExit = { if (navigation.currentDestination?.route?.startsWith(TEST) == true) navigation.popBackStack() }, onOpenOptions = {}, onOpenRecords = {}, onOpenCareer = {}, onEdit = { _, _, _ -> })
         }
         composable(CAREER) {
-            CareerScreen(hiltViewModel(), { open("$GIG/${it.key}") }, onOpenShop = { open(SHOP) }, onOpenBand = { open(BAND) }, onBack = { navigation.popBackStack(CAREER, inclusive = true) })
+            CareerScreen(hiltViewModel(), { open("$GIG/${it.key}") }, onOpenShop = { open(SHOP) }, onOpenBand = { open(BAND) }, onOpenCareers = { open(CAREERS) }, onBack = { navigation.popBackStack(CAREER, inclusive = true) })
         }
         composable(SHOP) { ShopScreen(hiltViewModel(), onBack = { navigation.popBackStack(SHOP, inclusive = true) }) }
         composable(BAND) {
             val onBack: () -> Unit = { navigation.popBackStack(BAND, inclusive = true) }
-            BandScreen(hiltViewModel(), onBack = onBack, onSaved = onBack)
+            BandScreen(hiltViewModel(), isNew = false, onBack = onBack, onSaved = onBack)
+        }
+        composable(CAREERS) {
+            val toCareer: () -> Unit = { navigation.popBackStack(CAREER, inclusive = false) }
+            CareersScreen(hiltViewModel(), onOpened = toCareer, onNew = { open(NEW_BAND) }, onBack = toCareer)
+        }
+        composable(NEW_BAND) {
+            BandScreen(hiltViewModel(), isNew = true, onBack = { navigation.popBackStack(NEW_BAND, inclusive = true) }, onSaved = { navigation.popBackStack(CAREER, inclusive = false) })
         }
         composable("$GIG/{${GigViewModel.GIG}}") {
             GigScreen(hiltViewModel(), onPlay = { gig, level -> open("$STAGE/${gig.key}/${level.name}") }, onBack = { navigation.popBackStack(CAREER, inclusive = false) })
@@ -204,6 +212,8 @@ private const val BACKUP = "backup"
 private const val CAREER = "career"
 private const val SHOP = "shop"
 private const val BAND = "band"
+private const val CAREERS = "careers"
+private const val NEW_BAND = "new_band"
 private const val GIG = "gig"
 private const val STAGE = "stage"
 private const val EDITOR = "editor"

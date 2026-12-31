@@ -14,7 +14,10 @@ enum class GameLevel(
 ) {
     EASY(lanes = 3, minGapMs = 420, maxNotesPerSecond = 1.5f, chords = 0.05f),
     NORMAL(lanes = 4, minGapMs = 240, maxNotesPerSecond = 2.75f, chords = 0.1f),
-    HARD(lanes = 5, minGapMs = 140, maxNotesPerSecond = 4.5f, chords = 0.15f)
+    HARD(lanes = 5, minGapMs = 140, maxNotesPerSecond = 4.5f, chords = 0.15f),
+
+    /** Everything that is heard in the song, as it is: nothing is left out for being too fast. */
+    EXPERT(lanes = 5, minGapMs = 1, maxNotesPerSecond = Float.POSITIVE_INFINITY, chords = 0.15f)
 }
 
 /** @property lengthMs 0 if it is only tapped, or for how long it is held. Both notes of a chord have the same time. */

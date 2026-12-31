@@ -57,7 +57,7 @@ docs/       Plan, decisiones y capturas
 - **Tiempo:** manda la posición de ExoPlayer, que `GameClock` suaviza en cada fotograma. Cada toque usa la hora exacta que
   da Android, y no la del fotograma.
 - **Dibujo:** mástil y escenario en `Canvas`, leyendo el tiempo solo al dibujar para no recomponer en cada fotograma.
-- **Privacidad:** sin permiso de internet; todo ocurre en el teléfono.
+- **Privacidad:** las canciones y los resultados no salen del teléfono. Internet, desde la fase 12, solo para buscar la imagen de la banda.
 
 ## Fases
 
@@ -207,9 +207,9 @@ Inspirada en los cuadros de estambre del pueblo wixárika. Los dibujos son propi
   `HuicholScheme`, y botones, cordones, triángulos y medallones en `ui/components/YarnParts.kt`. Los textos van sobre fondo liso.
   Con «Nothing» quedan como estaban.
 - **Fuente de los títulos (pendiente):** sigue la de puntos hasta que elijas otra.
-- **Escenario (Club, Teatro y Arena hechos; faltan Bar y Festival):** detrás de la banda va la imagen de cada lugar
+- **Escenario (hechos todos menos Bar, que espera su imagen):** detrás de la banda va la imagen de cada lugar
   (`drawable-nodpi/stage_*.webp`), oscurecida para que se lean las notas. Se aclara con la música y se tiñe con la furia. Las medidas
-  de cada una están en `Backdrop.kt`; para añadir otra basta la imagen y una línea ahí. Con «Nothing», en el garaje y fuera de la
+  de cada una están en `Backdrop.kt`; para añadir otra basta la imagen y una línea ahí. En el bar y fuera de la
   carrera sigue el muro de puntos.
   - Medido en el emulador, en Arena, en vertical, unos 13 segundos: 0,51 % de fotogramas tardíos (4 de 780).
 - **Lista cuando:** apruebas las pantallas y mantiene los 60 fps en el teléfono.
@@ -241,6 +241,24 @@ Sustituye al estambre de la fase 10 y a «Nothing». Sigue la skill `.claude/ski
    uso. Quien tuviera elegido «Nothing» pasa al neón. Comprobado con capturas de antes y después de 14 pantallas: solo cambia
    «Botones y efectos», que ya no tiene la fila «Estilo». En la partida, ningún fotograma tardío de 627.
 
+### 12. Experto, conciertos a tu gusto e imagen de la banda (hecha; falta que la pruebes jugando)
+
+- **Experto:** todos los golpes que se encuentran, sin filtrar por fuerza ni por velocidad. En batería cada golpe va en su tambor, sin
+  repartir los blast beats, y puede haber tres a la vez. Se paga 2,5 veces lo de Fácil. Los niveles van en cuatro fichas, de dos en dos.
+- **Conciertos:** tres canciones en todos los lugares. Al azar, del mismo género si hay suficientes y con la dificultad del lugar; el
+  Festival, solo black metal, death metal y derivados (`Genres.kt`). Si faltan, completa con otras de metal y luego con cualquiera.
+- **A tu gusto:** al crear la banda se decide quién elige las canciones. Si es el jugador, antes de comenzar ve los 18 conciertos y
+  elige en cada uno las que quiera; los que no toque quedan al azar. Una vez que comienza la carrera ya no se pueden cambiar: solo se
+  sustituyen las que falten en el teléfono. Los conciertos más largos pagan más dinero en proporción.
+- **Varias carreras (`CareersScreen.kt`):** cada una con su banda, de nombre distinto, y sus estrellas, dinero, equipo y canciones. Se
+  juega la última que se abrió, que es también la del escenario al tocar una canción suelta. Se pueden borrar, con aviso.
+- **Imagen de la banda:** del teléfono, con el selector de Android y sin permisos nuevos, o de Openverse, elegido por el usuario
+  (`BandImages.kt`). Se guarda una copia cuadrada en la app, con el crédito del autor, y sale en la carrera y en el escenario.
+  Openverse permite 10 búsquedas al día por conexión sin cuenta.
+- La base de datos pasa a la versión 5 sin perder nada; la carrera que hubiera cuenta como empezada.
+- Medido en el emulador, en Experto y sin tocar notas: 0 fotogramas tardíos de 503, y 2 de 379 en un concierto.
+- **Lista cuando:** Experto se deja jugar en el teléfono y los conciertos salen variados.
+
 ## Riesgos
 
 | Riesgo | Cómo se controla |
@@ -255,4 +273,4 @@ Se pueden cambiar:
 
 - Nombre visible «Xpider Metal Trve Hero» y paquete `com.jehutyx.apps.trvehero`.
 - Metal Hero sigue dentro de XpiderMetal, y sus récords no se importan.
-- Sin compras, anuncios, cuentas ni internet.
+- Sin compras, anuncios ni cuentas. Internet solo para buscar la imagen de la banda.

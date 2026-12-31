@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +41,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -82,6 +85,38 @@ internal fun SongPickerSheet(tracks: List<Track>, recent: List<RecentGame>, onPi
         }
     }
 }
+
+/** As many songs as wanted, in the order in which they are touched. The ones that were [chosen] are first. Without any, they will be by chance. */
+@Composable
+internal fun SongsSheet(tracks: List<Track>, chosen: List<Long>, onDone: (List<Long>) -> Unit, onDismiss: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var picked by rememberSaveable { mutableStateOf(chosen) }
+    val sorted = remember(tracks) { tracks.sortedBy { track -> chosen.indexOf(track.id).let { if (it < 0) chosen.size else it } } }
+    Sheet(stringResource(R.string.gig_choose), Neon.Green, onDismiss) {
+        Column(Modifier.fillMaxHeight().imePadding().navigationBarsPadding()) {
+            SearchField(query) { query = it }
+            val words = query.trim()
+            val shown = remember(sorted, words) { sorted.filter { track -> words.isEmpty() || listOf(track.title, track.artist, track.album, track.genre).any { it.contains(words, true) } } }
+            if (shown.isEmpty()) Hint(stringResource(R.string.no_songs), Modifier.padding(24.dp))
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
+                items(shown, key = { it.id }) { track ->
+                    val place = picked.indexOf(track.id)
+                    Row(
+                        Modifier.semantics { toggleableState = ToggleableState(place >= 0) }.songRow { picked = if (place >= 0) picked - track.id else picked + track.id },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        NeonCheck(place >= 0, Modifier.padding(end = 14.dp))
+                        SongLabel(track.title, track.detail, track.albumArtUri, Modifier.weight(1f), end = if (place >= 0) "${place + 1}" else null)
+                    }
+                }
+            }
+            Choice(if (picked.isEmpty()) stringResource(R.string.gig_songs_none) else stringResource(R.string.gig_songs_done, picked.size), Modifier.padding(horizontal = 24.dp, vertical = 12.dp), isMain = true) { onDone(picked) }
+        }
+    }
+}
+
+/** With its genre, which is what the concerts look at. */
+internal val Track.detail: String get() = if (genre.isEmpty()) artist else "$artist · $genre"
 
 @Composable
 private fun Modifier.songRow(onClick: () -> Unit): Modifier =

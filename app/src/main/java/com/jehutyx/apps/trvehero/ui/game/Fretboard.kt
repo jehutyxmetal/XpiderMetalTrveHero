@@ -49,6 +49,7 @@ internal val GameLevel.approachMs: Float
         GameLevel.EASY -> 2_000f
         GameLevel.NORMAL -> 1_700f
         GameLevel.HARD -> 1_400f
+        GameLevel.EXPERT -> 1_150f
     }
 
 /** Where things are on a neck that goes away from the player. */

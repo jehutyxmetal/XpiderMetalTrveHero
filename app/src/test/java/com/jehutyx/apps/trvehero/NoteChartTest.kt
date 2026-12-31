@@ -1,6 +1,8 @@
 package com.jehutyx.apps.trvehero
 
 import com.jehutyx.apps.trvehero.core.game.GameLevel
+import com.jehutyx.apps.trvehero.core.game.GameNote
+import com.jehutyx.apps.trvehero.core.game.GameSession
 import com.jehutyx.apps.trvehero.core.game.HitFinder
 import com.jehutyx.apps.trvehero.core.game.NoteChart
 import com.jehutyx.apps.trvehero.core.game.SongHits
@@ -91,6 +93,24 @@ class NoteChartTest {
         }
         assertEquals(counts.sorted().distinct(), counts)
         assertEquals(NoteChart.of(dense, GameLevel.HARD), NoteChart.of(dense, GameLevel.HARD))
+    }
+
+    @Test
+    fun anExpertPlaysEveryHit() {
+        assertEquals(dense.map { it.timeMs }, NoteChart.of(dense, GameLevel.EXPERT).map { it.timeMs }.distinct())
+    }
+
+    /** Sixteen a second are nearer than what is allowed to a touch, and each one still finds its own note. */
+    @Test
+    fun aVeryFastRollCanBePlayedWhole() {
+        val notes = List(160) { GameNote(1_000 + it * 62, 0) }
+        val session = GameSession(notes, 1, 0f)
+        for (note in notes) {
+            session.press(0, note.timeMs + 8f)
+            session.release(0, note.timeMs + 30f)
+            session.advance(note.timeMs + 30f)
+        }
+        assertEquals(160, session.bestCombo)
     }
 
     @Test

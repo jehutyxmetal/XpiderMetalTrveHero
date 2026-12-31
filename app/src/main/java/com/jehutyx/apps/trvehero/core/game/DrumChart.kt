@@ -3,7 +3,7 @@ package com.jehutyx.apps.trvehero.core.game
 import java.util.TreeMap
 import kotlin.math.abs
 
-/** Turns the drums of a song into notes for two thumbs. The same song always has the same ones. */
+/** Turns the drums of a song into notes for two thumbs, or for whoever can in the last level. The same song always has the same ones. */
 object DrumChart {
     /** What sounds as one hit is touched as one. */
     private const val TOGETHER_MS = 45
@@ -20,7 +20,8 @@ object DrumChart {
     private enum class Rules(val laneGapMs: Int, val cymbalGapMs: Int, val gapMs: Int, val atOnce: Int) {
         EASY(laneGapMs = 330, cymbalGapMs = 0, gapMs = 330, atOnce = 1),
         NORMAL(laneGapMs = 240, cymbalGapMs = 440, gapMs = 220, atOnce = 2),
-        HARD(laneGapMs = 120, cymbalGapMs = 150, gapMs = 90, atOnce = 2)
+        HARD(laneGapMs = 120, cymbalGapMs = 150, gapMs = 90, atOnce = 2),
+        EXPERT(laneGapMs = 1, cymbalGapMs = 1, gapMs = 1, atOnce = 3)
     }
 
     fun of(drums: Map<Drum, List<SoundHit>>, level: GameLevel): List<GameNote> {
@@ -49,7 +50,8 @@ object DrumChart {
                 last = timeMs
             }
         }
-        shareBlasts(chosen)
+        // An expert plays each hit with its own drum
+        if (level != GameLevel.EXPERT) shareBlasts(chosen)
         return chosen.flatMap { (timeMs, together) -> together.sorted().map { GameNote(timeMs, it.ordinal) } }
     }
 

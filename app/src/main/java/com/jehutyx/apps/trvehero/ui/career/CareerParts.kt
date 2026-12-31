@@ -1,21 +1,45 @@
 package com.jehutyx.apps.trvehero.ui.career
 
+import android.graphics.BitmapFactory
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.core.career.BandColor
 import com.jehutyx.apps.trvehero.core.career.Gear
 import com.jehutyx.apps.trvehero.core.career.GearKind
 import com.jehutyx.apps.trvehero.core.career.Logo
 import com.jehutyx.apps.trvehero.core.career.Venue
+import com.jehutyx.apps.trvehero.data.career.BandImages
+import com.jehutyx.apps.trvehero.ui.components.beadFrame
+import com.jehutyx.apps.trvehero.ui.theme.Neon
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @get:StringRes
 internal val Venue.label: Int
@@ -80,4 +104,24 @@ private fun DrawScope.drawLogo(logo: Logo, color: Color, off: Color) {
             drawCircle(Color.White, gap * 0.09f, center - Offset(gap * 0.2f, gap * 0.2f), alpha = 0.7f)
         }
     }
+}
+
+/** The picture of the band, or its logo if it has none. */
+@Composable
+internal fun BandFace(image: String, logo: Logo, color: BandColor, modifier: Modifier, corner: Dp = 16.dp, inside: Dp = 24.dp) {
+    val picture = bandPicture(image)
+    val shape = RoundedCornerShape(corner)
+    if (picture == null) LogoView(logo, color, modifier.beadFrame().background(Neon.Panel, shape).padding(inside))
+    else Image(picture, stringResource(R.string.band_image), modifier.beadFrame().clip(shape), contentScale = ContentScale.Crop)
+}
+
+/** Null if there is none, or while it is read. */
+@Composable
+internal fun bandPicture(name: String): ImageBitmap? {
+    val context = LocalContext.current
+    var picture by remember(name) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(name) {
+        if (name.isNotEmpty()) picture = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(File(BandImages.folderOf(context), name).path)?.asImageBitmap() }
+    }
+    return picture
 }

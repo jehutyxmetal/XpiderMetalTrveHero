@@ -47,17 +47,20 @@ private val GameLevel.color: Color
     get() = when (this) {
         GameLevel.EASY -> Neon.Green
         GameLevel.NORMAL -> Neon.Solar
-        GameLevel.HARD -> Neon.Peyote
+        GameLevel.HARD -> Neon.Marigold
+        GameLevel.EXPERT -> Neon.Peyote
     }
 
-/** The levels side by side, or one under the other with a big text. Touching one plays it, and the [last] one shines more. */
+/** The levels in two rows, or one under the other with a big text. Touching one plays it, and the [last] one shines more. */
 @Composable
 internal fun LevelTiles(last: GameLevel, scoreOf: (GameLevel) -> Long?, edited: Set<GameLevel>, onStart: (GameLevel) -> Unit) {
-    if (LocalDensity.current.fontScale <= 1.3f) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), Arrangement.spacedBy(10.dp)) {
-        for (level in GameLevel.entries) Column(
-            Modifier.weight(1f).fillMaxHeight().levelTile(level.color, level == last) { onStart(level) }.heightIn(min = 108.dp).padding(horizontal = 6.dp, vertical = 14.dp),
-            Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally
-        ) { LevelFacts(level, scoreOf(level), level in edited) }
+    if (LocalDensity.current.fontScale <= 1.3f) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (pair in GameLevel.entries.chunked(2)) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), Arrangement.spacedBy(10.dp)) {
+            for (level in pair) Column(
+                Modifier.weight(1f).fillMaxHeight().levelTile(level.color, level == last) { onStart(level) }.heightIn(min = 84.dp).padding(horizontal = 6.dp, vertical = 10.dp),
+                Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally
+            ) { LevelFacts(level, scoreOf(level), level in edited) }
+        }
     } else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         for (level in GameLevel.entries) Row(
             Modifier.fillMaxWidth().levelTile(level.color, level == last) { onStart(level) }.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),

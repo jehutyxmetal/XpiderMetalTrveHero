@@ -27,9 +27,11 @@ import kotlinx.coroutines.withContext
  * @property dim how much darker it is, for the notes and the band to be seen over it. More by day
  */
 internal enum class Backdrop(@param:DrawableRes val picture: Int, val focus: Float, val ground: Float, val sky: Float, val dim: Float) {
+    GARAGE(R.drawable.stage_garage, focus = 0.5f, ground = 0.48f, sky = 0.12f, dim = 0.3f),
     CLUB(R.drawable.stage_club, focus = 0.36f, ground = 0.82f, sky = 0.04f, dim = 0.42f),
     THEATER(R.drawable.stage_theater, focus = 0.45f, ground = 0.73f, sky = 0.02f, dim = 0.42f),
-    ARENA(R.drawable.stage_arena, focus = 0.5f, ground = 0.53f, sky = 0.06f, dim = 0.18f);
+    ARENA(R.drawable.stage_arena, focus = 0.5f, ground = 0.53f, sky = 0.06f, dim = 0.18f),
+    FESTIVAL(R.drawable.stage_festival, focus = 0.5f, ground = 0.64f, sky = 0.08f, dim = 0.28f);
 
     /** Where the whole [picture] goes for its floor to be at [floor], with no hole at any side. */
     fun place(picture: Size, screen: Size, floor: Float): Rect {
@@ -46,12 +48,14 @@ internal enum class Backdrop(@param:DrawableRes val picture: Int, val focus: Flo
     companion object {
         const val SPARE = 0.02f
 
-        /** The other places still have the wall of dots. */
+        /** The bar, and a song out of the career, still have the wall of dots. */
         fun of(venue: Venue?): Backdrop? = when (venue) {
+            Venue.GARAGE -> GARAGE
             Venue.CLUB -> CLUB
             Venue.THEATER -> THEATER
             Venue.ARENA -> ARENA
-            else -> null
+            Venue.FESTIVAL -> FESTIVAL
+            Venue.BAR, null -> null
         }
     }
 }

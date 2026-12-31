@@ -119,6 +119,7 @@ internal val GameLevel.label: Int
         GameLevel.EASY -> R.string.game_easy
         GameLevel.NORMAL -> R.string.game_normal
         GameLevel.HARD -> R.string.game_hard
+        GameLevel.EXPERT -> R.string.game_expert
     }
 
 @get:StringRes

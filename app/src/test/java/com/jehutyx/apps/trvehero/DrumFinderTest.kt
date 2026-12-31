@@ -51,7 +51,9 @@ class DrumFinderTest {
         val every = 0.0625f
         val kicks = find(10) { time -> kick(time % every) }.getValue(Drum.KICK).filter { it.timeMs in 2_000..8_000 }
         assertTrue("${kicks.size}", kicks.size in 90..98)
-        for (level in GameLevel.entries) {
+        // An expert plays all of them
+        assertEquals(kicks.map { it.timeMs }, DrumChart.of(mapOf(Drum.KICK to kicks), GameLevel.EXPERT).map { it.timeMs })
+        for (level in GameLevel.entries - GameLevel.EXPERT) {
             val notes = DrumChart.of(mapOf(Drum.KICK to kicks), level)
             val gaps = notes.zipWithNext { one, next -> next.timeMs - one.timeMs }
             // It keeps its pulse, and a thumb can follow it
@@ -110,6 +112,9 @@ class DrumFinderTest {
         // Too near to be another touch, and too far to be the same
         assertTrue(hard.none { it.timeMs == 2_060 })
         assertEquals(hard.sortedBy { it.timeMs }, hard)
+        // Whoever can plays the three of them, and the one that is near
+        val expert = DrumChart.of(drums, GameLevel.EXPERT)
+        assertEquals(drums.values.sumOf { it.size }, expert.size)
         val easy = DrumChart.of(drums, GameLevel.EASY)
         assertTrue("$easy", easy.none { it.lane == Drum.CYMBAL.ordinal } && easy.map { it.timeMs }.distinct().size == easy.size)
     }

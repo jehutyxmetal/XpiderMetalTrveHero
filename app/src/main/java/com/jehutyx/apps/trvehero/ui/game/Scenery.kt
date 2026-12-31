@@ -36,6 +36,7 @@ import com.jehutyx.apps.trvehero.core.career.Logo
 import com.jehutyx.apps.trvehero.core.career.StageLook
 import com.jehutyx.apps.trvehero.core.game.GameOptions
 import com.jehutyx.apps.trvehero.core.game.StageQuality
+import com.jehutyx.apps.trvehero.ui.career.bandPicture
 import com.jehutyx.apps.trvehero.ui.components.lit
 import com.jehutyx.apps.trvehero.ui.theme.Neon
 import com.jehutyx.apps.trvehero.ui.theme.Signal
@@ -45,6 +46,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -58,8 +60,9 @@ internal fun Scenery(viewModel: GameViewModel, options: GameOptions, look: Stage
     val pieces = bandPieces()
     val backdrop = Backdrop.of(look.venue)
     val picture = backdropPicture(backdrop)
+    val face = bandPicture(look.band?.image.orEmpty())
     Spacer(modifier.drawWithCache {
-        val place = StagePlace(size, options.quality, 1.dp.toPx(), look, backdrop, picture)
+        val place = StagePlace(size, options.quality, 1.dp.toPx(), look, backdrop, picture, face)
         val tools = StageTools(place)
         onDrawBehind {
             val show = viewModel.show ?: return@onDrawBehind
@@ -121,12 +124,14 @@ private enum class Musician { DRUMMER, SINGER, GUITARIST, BASSIST }
 private class Spot(val who: Musician, val x: Float, val floor: Float, val height: Float, val light: Float)
 
 /** Where everything is. Upright the band is over the neck, and lying down at both sides of it. */
-private class StagePlace(val size: Size, quality: StageQuality, val unit: Float, val look: StageLook, val backdrop: Backdrop?, picture: ImageBitmap?) {
+private class StagePlace(val size: Size, quality: StageQuality, val unit: Float, val look: StageLook, val backdrop: Backdrop?, picture: ImageBitmap?, val face: ImageBitmap?) {
     val accent = look.band?.let { Color(it.color.argb) } ?: Signal
     val isWide = size.width > size.height
 
     /** Where the wall ends and the stage begins. */
     val floor = size.height * if (isWide) 0.44f else 0.335f
+
+    val logoCenters = (if (isWide) listOf(0.82f) else listOf(0.17f, 0.83f)).map { Offset(size.width * it, size.height * if (isWide) 0.085f else 0.17f) }
 
     /** Where the picture of the place goes. */
     val area: Rect? = picture?.let { backdrop?.place(Size(it.width.toFloat(), it.height.toFloat()), size, floor) }
@@ -183,9 +188,9 @@ private class StageTools(place: StagePlace) {
     val logoGap = place.unit * if (place.backdrop != null) 4.5f else if (place.isWide) 6f else 7f
     val logo: FloatArray = ArrayList<Float>().apply {
         val logo = place.look.band?.logo ?: return@apply
-        for (side in if (place.isWide) floatArrayOf(0.82f) else floatArrayOf(0.17f, 0.83f)) for (row in 0 until Logo.SIDE) for (column in 0 until Logo.SIDE) if (logo.isOn(column, row)) {
-            add(place.size.width * side + (column - Logo.SIDE / 2) * logoGap)
-            add(place.size.height * (if (place.isWide) 0.085f else 0.17f) + (row - Logo.SIDE / 2) * logoGap)
+        for (center in place.logoCenters) for (row in 0 until Logo.SIDE) for (column in 0 until Logo.SIDE) if (logo.isOn(column, row)) {
+            add(center.x + (column - Logo.SIDE / 2) * logoGap)
+            add(center.y + (row - Logo.SIDE / 2) * logoGap)
         }
     }.toFloatArray()
 
@@ -324,6 +329,7 @@ private fun DrawScope.drawWall(place: StagePlace, tools: StageTools, now: StageM
 }
 
 private fun DrawScope.drawLogo(place: StagePlace, tools: StageTools, now: StageMoment) {
+    if (place.face != null) return drawFace(place, place.face, tools, now)
     if (tools.logo.isEmpty()) return
     val canvas = drawContext.canvas.nativeCanvas
     // Over a shadow, to be read on any backdrop
@@ -333,6 +339,17 @@ private fun DrawScope.drawLogo(place: StagePlace, tools: StageTools, now: StageM
     tools.paint.strokeWidth = tools.logoGap * 0.8f
     tools.paint.color = lerp(place.accent, Signal, now.fury).copy(alpha = 0.75f + 0.25f * now.pulse).toArgb()
     canvas.drawPoints(tools.logo, tools.paint)
+}
+
+/** The picture of the band, where the logo would be. */
+private fun DrawScope.drawFace(place: StagePlace, face: ImageBitmap, tools: StageTools, now: StageMoment) {
+    val side = tools.logoGap * Logo.SIDE
+    val color = lerp(place.accent, Signal, now.fury).copy(alpha = 0.75f + 0.25f * now.pulse)
+    for (center in place.logoCenters) {
+        val corner = center - Offset(side / 2, side / 2)
+        drawImage(face, dstOffset = IntOffset(corner.x.roundToInt(), corner.y.roundToInt()), dstSize = IntSize(side.roundToInt(), side.roundToInt()), alpha = 0.9f)
+        drawRect(color, corner, Size(side, side), style = Stroke(1.5f * place.unit))
+    }
 }
 
 private fun DrawScope.drawBeams(place: StagePlace, tools: StageTools, now: StageMoment) {

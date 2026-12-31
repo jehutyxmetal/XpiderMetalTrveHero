@@ -288,7 +288,7 @@ class GameViewModel @Inject constructor(
         val concert = savedState.get<String>(GIG)?.let(Gig::of)
         if (concert != null) viewModelScope.launch {
             val chosen = GameLevel.entries.find { it.name == savedState.get<String>(LEVEL) } ?: GameLevel.NORMAL
-            gig = GigRun(concert, career.setlist(concert).map { it.id }, chosen)
+            gig = GigRun(concert, career.setlist(concert).tracks.map { it.id }, chosen)
             playNext()
         }
     }

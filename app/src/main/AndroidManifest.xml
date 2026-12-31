@@ -2,11 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- To play with the songs of the phone. There is no internet permission: nothing leaves it -->
+    <!-- To play with the songs of the phone, which never leave it -->
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <!-- Only to search a picture for the band, when the player asks for it. See BandImages -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Media3 asks for it, but only to stream -->
     <uses-permission
         android:name="android.permission.ACCESS_NETWORK_STATE"

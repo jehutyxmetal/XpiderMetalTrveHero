@@ -4,6 +4,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.database.ContentObserver
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.core.model.Track
@@ -61,7 +62,8 @@ class LibraryRepository @Inject constructor(@ApplicationContext private val cont
         val columns = arrayOf(
             MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.ALBUM_ID, MediaStore.Audio.Media.DURATION
-        )
+        ) + if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) arrayOf(MediaStore.Audio.Media.GENRE) else emptyArray()
+        val genres = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) emptyMap() else oldGenres()
         val chosen = "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} >= $SHORTEST_MS"
         context.contentResolver.query(SONGS, columns, chosen, null, null)?.use { cursor ->
             buildList {
@@ -74,13 +76,28 @@ class LibraryRepository @Inject constructor(@ApplicationContext private val cont
                         album = known(cursor.getString(3), R.string.unknown_album),
                         durationMs = cursor.getLong(5),
                         contentUri = ContentUris.withAppendedId(SONGS, id).toString(),
-                        albumArtUri = ContentUris.withAppendedId(COVERS, cursor.getLong(4)).toString()
+                        albumArtUri = ContentUris.withAppendedId(COVERS, cursor.getLong(4)).toString(),
+                        genre = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) cursor.getString(6) else genres[id]).orEmpty().trim()
                     )
                 }
             }.sortedBy { it.title.lowercase() }
         }.orEmpty()
     } catch (_: SecurityException) {
         emptyList()
+    }
+
+    /** Android 10 has them only the other way round: the songs of each genre. */
+    private fun oldGenres(): Map<Long, String> {
+        val found = HashMap<Long, String>()
+        val columns = arrayOf(MediaStore.Audio.Genres._ID, MediaStore.Audio.Genres.NAME)
+        context.contentResolver.query(MediaStore.Audio.Genres.EXTERNAL_CONTENT_URI, columns, null, null, null)?.use { genres ->
+            while (genres.moveToNext()) {
+                val name = genres.getString(1) ?: continue
+                val songs = MediaStore.Audio.Genres.Members.getContentUri("external", genres.getLong(0))
+                context.contentResolver.query(songs, arrayOf(MediaStore.Audio.Genres.Members.AUDIO_ID), null, null, null)?.use { while (it.moveToNext()) found[it.getLong(0)] = name }
+            }
+        }
+        return found
     }
 
     private fun known(name: String?, unknown: Int): String =

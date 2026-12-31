@@ -9,5 +9,7 @@ data class Track(
     val album: String,
     val durationMs: Long,
     val contentUri: String,
-    val albumArtUri: String
+    val albumArtUri: String,
+    /** As it is written in the file. Empty if it is not. */
+    val genre: String = ""
 )
