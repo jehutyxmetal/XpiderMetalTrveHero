@@ -33,11 +33,18 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jehutyx.apps.trvehero.R
@@ -119,27 +126,65 @@ internal fun Boo(onSkip: () -> Unit) {
     }
 }
 
-/** A checkered flag goes by and leaves confetti. Nothing once it is over. */
+/** The axolotl celebrates under the confetti. Nothing once it is over. */
 @Composable
-internal fun FinishParty(finishedAtNs: Long, modifier: Modifier = Modifier) {
+internal fun FinishParty(finishedAtNs: Long, isCalm: Boolean, modifier: Modifier = Modifier) {
+    val axolotl = picture(R.drawable.axolotl)
+    val path = remember { Path() }
     var now by remember(finishedAtNs) { mutableLongStateOf(System.nanoTime()) }
     LaunchedEffect(finishedAtNs) { while (now - finishedAtNs < PARTY_NS) withFrameNanos { now = System.nanoTime() } }
     Canvas(modifier) {
         val seconds = (now - finishedAtNs) / 1e9f
         if (seconds > PARTY_NS / 1e9f) return@Canvas
         drawConfetti(seconds)
-        drawFlag(seconds)
+        drawAxolotl(axolotl, path, seconds, isCalm)
     }
 }
 
-private fun DrawScope.drawFlag(seconds: Float) {
-    val gone = seconds / 1.3f
-    if (gone > 1f) return
-    val side = size.width / 10f
-    val top = -side * 4f + (size.height + side * 4f) * gone * gone
-    for (row in 0 until 4) for (column in 0 until 10) {
-        val wave = sin(column * 0.8f + seconds * 9f) * side * 0.3f
-        drawRect(if ((row + column) % 2 == 0) Color.White else Color.Black, Offset(column * side, top + row * side + wave), Size(side + 1f, side + 1f))
+/** It comes in jumping, jumps where it is with a turn in the air, and goes away at the other side. */
+private fun DrawScope.drawAxolotl(image: ImageBitmap, path: Path, seconds: Float, isCalm: Boolean) {
+    val isWide = size.width > size.height
+    val wide = if (isWide) size.height * 0.6f else size.width * 0.62f
+    val tall = wide * image.height / image.width
+    val lasts = PARTY_NS / 1e9f
+    val place = when {
+        isCalm -> 0.5f
+        seconds < AXOLOTL_COMES -> -0.4f + 0.9f * seconds / AXOLOTL_COMES
+        seconds > lasts - AXOLOTL_COMES -> 0.5f + 0.9f * (seconds - lasts + AXOLOTL_COMES) / AXOLOTL_COMES
+        else -> 0.5f
+    }
+    val hop = (seconds / HOP_SECONDS) % 1f
+    val number = (seconds / HOP_SECONDS).toInt()
+    val isTurning = number == TURNING_HOP
+    val height = if (isCalm) 0f else 4f * hop * (1f - hop)
+    // It crouches when it lands
+    val squash = if (isCalm) 1f else 0.86f + 0.14f * (height * 4f).coerceAtMost(1f)
+    val feet = Offset(size.width * place, size.height * 0.95f - height * tall * if (isTurning) 1f else 0.42f)
+    val turn = if (isCalm) 0f else if (isTurning) 360f * hop else (if (number % 2 == 0) -9f else 9f) * height
+    withTransform({
+        translate(feet.x - wide / 2, feet.y - tall)
+        rotate(turn, Offset(wide / 2, tall / 2))
+        scale(2f - squash, squash, Offset(wide / 2, tall))
+    }) {
+        // Its party hat goes behind its head
+        val base = Offset(wide * 0.35f, tall * 0.27f)
+        val half = wide * 0.085f
+        val top = Offset(base.x - wide * 0.03f, base.y - wide * 0.27f)
+        path.reset()
+        path.moveTo(base.x - half, base.y)
+        path.lineTo(top.x, top.y)
+        path.lineTo(base.x + half, base.y)
+        path.close()
+        drawPath(path, Signal)
+        for (stripe in 1..2) {
+            val part = stripe / 3f
+            val middle = base + (top - base) * part
+            drawLine(Color.White, middle - Offset(half * (1f - part), 0f), middle + Offset(half * (1f - part), 0f), wide * 0.022f)
+        }
+        drawPath(path, Color.Black, style = Stroke(wide * 0.014f, join = StrokeJoin.Round))
+        drawCircle(Color.Black, wide * 0.034f, top)
+        drawCircle(Color.White, wide * 0.024f, top)
+        drawImage(image, dstSize = IntSize(wide.toInt(), tall.toInt()), filterQuality = FilterQuality.Medium)
     }
 }
 
@@ -163,3 +208,8 @@ private fun DrawScope.drawConfetti(seconds: Float) {
 }
 
 private const val PARTY_NS = 4_500_000_000L
+private const val HOP_SECONDS = 0.5f
+
+/** Which of its jumps has a whole turn. */
+private const val TURNING_HOP = 4
+private const val AXOLOTL_COMES = 0.75f

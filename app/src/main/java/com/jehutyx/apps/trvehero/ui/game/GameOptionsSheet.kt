@@ -105,6 +105,7 @@ internal fun GameOptionsSheet(options: GameOptions, onChange: (GameOptions) -> U
             Options(R.string.game_size, TapSize.entries, options.size, { it.label }) { onChange(options.copy(size = it)) }
             Options(R.string.game_area, TapArea.entries, options.area, { it.label }) { onChange(options.copy(area = it)) }
             Options(R.string.game_quality, StageQuality.entries, options.quality, { it.label }) { onChange(options.copy(quality = it)) }
+            Toggle(stringResource(R.string.game_auto_fury), stringResource(R.string.game_auto_fury_desc), options.startsFury) { onChange(options.copy(startsFury = it)) }
             Toggle(stringResource(R.string.game_breaks), stringResource(R.string.game_breaks_desc), options.breaksNotes) { onChange(options.copy(breaksNotes = it)) }
             Toggle(stringResource(R.string.game_moves), stringResource(R.string.game_moves_desc), options.movesStage) { onChange(options.copy(movesStage = it)) }
         }

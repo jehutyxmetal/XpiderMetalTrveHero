@@ -78,6 +78,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.jehutyx.apps.trvehero.R
+import com.jehutyx.apps.trvehero.core.game.Ending
 import com.jehutyx.apps.trvehero.core.game.GameLevel
 import com.jehutyx.apps.trvehero.core.game.GameOptions
 import com.jehutyx.apps.trvehero.core.game.GameSession
@@ -169,6 +170,7 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onOpenRecords: () -
             modifier = Modifier.fillMaxSize()
         )
         if (isOnStage) Scenery(viewModel, options, look, Modifier.fillMaxSize())
+        if (isOnStage) Rooster(viewModel, isCalm = !options.movesStage, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             if (isOnStage) Stage(viewModel, options, isRunning)
             if (phase == GamePhase.Countdown) {
@@ -182,7 +184,7 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onOpenRecords: () -
                 else -> Panel(viewModel, phase, onExit, onOpenRecords = onOpenRecords, onChangeButtons = { isChangingButtons = true }, onEdit)
             }
         }
-        if (phase is GamePhase.Finished) FinishParty(viewModel.finishedAtNs, Modifier.fillMaxSize())
+        if (phase is GamePhase.Finished) FinishParty(viewModel.finishedAtNs, isCalm = !options.movesStage, Modifier.fillMaxSize())
     }
     if (isPicking) {
         val songs by viewModel.songs.collectAsStateWithLifecycle()
@@ -443,6 +445,12 @@ private fun Panel(
             GamePhase.Countdown, GamePhase.Playing, GamePhase.Booed -> Unit
         }
     }
+    val options by viewModel.options.collectAsStateWithLifecycle()
+    val ending = when (phase) {
+        is GamePhase.Finished -> Ending.of(phase.result)
+        GamePhase.ThrownOut -> Ending.THROW
+        else -> null
+    }
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (phase == GamePhase.Paused || phase == GamePhase.ThrownOut) 0.92f else 0f))) {
         val canClose = phase != GamePhase.Paused && phase != GamePhase.ThrownOut
         val top: @Composable () -> Unit = {
@@ -456,6 +464,7 @@ private fun Panel(
                 Column(Modifier.weight(0.8f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
                     top()
                     song()
+                    ending?.let { HeroShow(it, viewModel.finishedAtNs, isCalm = !options.movesStage, height = 220.dp, Modifier.padding(top = 16.dp)) }
                 }
                 PanelColumn(Modifier.weight(1f).padding(vertical = 16.dp), content = choices)
             }
@@ -463,7 +472,8 @@ private fun Panel(
             PanelColumn(Modifier.align(Alignment.TopCenter).widthIn(max = 480.dp).padding(horizontal = 24.dp, vertical = 8.dp)) {
                 Box(Modifier.offset(x = (-8).dp)) { top() }
                 song()
-                Spacer(Modifier.height(if (isSmall) 32.dp else 12.dp))
+                ending?.let { HeroShow(it, viewModel.finishedAtNs, isCalm = !options.movesStage, height = 300.dp, Modifier.padding(top = 12.dp)) }
+                Spacer(Modifier.height(if (isSmall && ending == null) 32.dp else 12.dp))
                 choices()
             }
         }

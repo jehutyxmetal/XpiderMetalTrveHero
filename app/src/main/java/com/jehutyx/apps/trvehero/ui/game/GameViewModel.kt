@@ -252,7 +252,11 @@ class GameViewModel @Inject constructor(
     var isSongMissing by mutableStateOf(false)
         private set
 
-    /** When the song was finished, for its party. */
+    /** When the last fury of this game began, for the rooster. 0 if there was none. */
+    var furyAtNs = 0L
+        private set
+
+    /** When the song was finished, or the band thrown out, for the party and the hero. */
     var finishedAtNs = 0L
         private set
 
@@ -431,6 +435,7 @@ class GameViewModel @Inject constructor(
             show = withContext(Dispatchers.Default) { StageShow(found?.beats.orEmpty(), found?.hits.orEmpty()) }
             if (!isTest) settings.addRecent(song.id)
             bursts.clear()
+            furyAtNs = 0L
             isBluetooth.value = gamePlayer.isBluetooth()
             session = GameSession(notes, lanes, gig?.gig?.venue?.demand ?: 0f)
             flashes = arrayOfNulls(lanes)
@@ -569,6 +574,7 @@ class GameViewModel @Inject constructor(
     private fun throwOut() {
         gig?.throwOut()
         gamePlayer.pause()
+        finishedAtNs = System.nanoTime()
         phase = GamePhase.ThrownOut
         sounds.play(GameSound.BOO)
     }
@@ -617,10 +623,20 @@ class GameViewModel @Inject constructor(
 
     fun startFury(): Boolean {
         val game = session ?: return false
-        return (phase == GamePhase.Playing && game.startFury()).also { showNumbers(game) }
+        if (phase != GamePhase.Playing || !beginFury(game)) return false
+        showNumbers(game)
+        return true
+    }
+
+    private fun beginFury(game: GameSession): Boolean {
+        if (!game.startFury()) return false
+        furyAtNs = System.nanoTime()
+        sounds.play(GameSound.CROW)
+        return true
     }
 
     private fun showNumbers(game: GameSession) {
+        if (options.value.startsFury) beginFury(game)
         numbers = GameNumbers(game.score, game.combo, game.multiplier, game.isFurious, game.canStartFury, game.crowd)
     }
 

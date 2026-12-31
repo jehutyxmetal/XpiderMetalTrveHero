@@ -8,8 +8,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -19,7 +23,10 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.core.career.Gear
 import com.jehutyx.apps.trvehero.core.career.GearKind
 import com.jehutyx.apps.trvehero.core.career.Logo
@@ -43,6 +50,7 @@ import kotlin.random.Random
 @Composable
 internal fun Scenery(viewModel: GameViewModel, options: GameOptions, look: StageLook, modifier: Modifier = Modifier) {
     val mood = remember { StageMood() }
+    val pieces = bandPieces()
     Spacer(modifier.drawWithCache {
         val place = StagePlace(size, options.quality, 1.dp.toPx(), look)
         val tools = StageTools(place)
@@ -63,7 +71,7 @@ internal fun Scenery(viewModel: GameViewModel, options: GameOptions, look: Stage
             )
             layer(place, now, depth = 0.25f) { drawWall(place, tools, now) }
             layer(place, now, depth = 0.4f) { drawBeams(place, tools, now) }
-            layer(place, now, depth = 0.6f) { drawBand(place, tools, now) }
+            layer(place, now, depth = 0.6f) { drawBand(place, tools, now, pieces) }
             for (row in 0 until place.crowdRows) layer(place, now, depth = 0.8f + 0.3f * row) { drawCrowd(place, tools, now, row) }
         }
     })
@@ -112,10 +120,10 @@ private class StagePlace(val size: Size, quality: StageQuality, val unit: Float,
 
     /** From the farthest to the nearest. */
     val spots = if (isWide) listOf(
-        Spot(Musician.DRUMMER, 0.39f, 0.40f, 0.30f, 0.5f), Spot(Musician.SINGER, 0.63f, 0.43f, 0.33f, 0.75f),
-        Spot(Musician.GUITARIST, 0.285f, 0.53f, 0.44f, 1f), Spot(Musician.BASSIST, 0.695f, 0.55f, 0.42f, 1f)
+        Spot(Musician.DRUMMER, 0.39f, 0.40f, 0.30f, 0.72f), Spot(Musician.SINGER, 0.615f, 0.43f, 0.33f, 0.87f),
+        Spot(Musician.GUITARIST, 0.285f, 0.53f, 0.44f, 1f), Spot(Musician.BASSIST, 0.67f, 0.55f, 0.42f, 1f)
     ) else listOf(
-        Spot(Musician.DRUMMER, 0.325f, 0.295f, 0.115f, 0.5f), Spot(Musician.SINGER, 0.735f, 0.325f, 0.135f, 0.75f),
+        Spot(Musician.DRUMMER, 0.325f, 0.295f, 0.115f, 0.72f), Spot(Musician.SINGER, 0.735f, 0.325f, 0.135f, 0.87f),
         Spot(Musician.GUITARIST, 0.14f, 0.40f, 0.17f, 1f), Spot(Musician.BASSIST, 0.89f, 0.40f, 0.165f, 1f)
     )
 
@@ -302,115 +310,164 @@ private fun DrawScope.drawBeams(place: StagePlace, tools: StageTools, now: Stage
     }
 }
 
-private fun DrawScope.drawBand(place: StagePlace, tools: StageTools, now: StageMoment) {
+private fun DrawScope.drawBand(place: StagePlace, tools: StageTools, now: StageMoment, pieces: Pieces) {
     val margin = size.width * StageTools.MARGIN
     drawRect(tools.ground, Offset(-margin, place.floor), Size(size.width + 2 * margin, size.height - place.floor))
     drawLine(Color.White.copy(alpha = 0.35f), Offset(-margin, place.floor), Offset(size.width + margin, place.floor), place.unit)
     for (spot in place.spots) {
-        val body = Body(this, Offset(size.width * spot.x, size.height * spot.floor), size.height * spot.height, spot.light, now, place)
-        // First a black edge, to be told from the lights behind
-        for (isEdge in listOf(true, false)) body.draw(spot.who, isEdge)
+        Player(this, Offset(size.width * spot.x, size.height * spot.floor), size.height * spot.height, spot.light, now, place, tools, pieces, spot.who).draw()
     }
 }
 
-/** Somebody made of a few lines. All the measures are parts of how tall it is, from between its feet. */
-private class Body(private val scope: DrawScope, private val at: Offset, private val tall: Float, light: Float, private val now: StageMoment, private val place: StagePlace) {
-    private val skin = lerp(Color.Black, Color(0xFFE8E8E8), light * 0.85f)
-    private val accent = lerp(Color.Black, place.accent, 0.35f + 0.65f * light)
-    private val edge = tall * 0.035f
+/** What the band is made of: each one is the hero with other clothes and hair, and their arms are the same. */
+private class Pieces(val members: Map<Musician, MemberPieces>, val openHand: ImageBitmap, val fist: ImageBitmap)
+
+/** Half as big as those of the hero. */
+private class MemberPieces(val body: ImageBitmap, val shoulders: ImageBitmap, val head: ImageBitmap)
+
+@Composable
+private fun bandPieces() = Pieces(
+    mapOf(
+        Musician.GUITARIST to MemberPieces(picture(R.drawable.band_guitarist_body), picture(R.drawable.band_guitarist_shoulders), picture(R.drawable.band_guitarist_head)),
+        Musician.BASSIST to MemberPieces(picture(R.drawable.band_bassist_body), picture(R.drawable.band_bassist_shoulders), picture(R.drawable.band_bassist_head)),
+        Musician.SINGER to MemberPieces(picture(R.drawable.band_singer_body), picture(R.drawable.band_singer_shoulders), picture(R.drawable.band_singer_head)),
+        Musician.DRUMMER to MemberPieces(picture(R.drawable.band_drummer_body), picture(R.drawable.band_drummer_shoulders), picture(R.drawable.band_drummer_head))
+    ),
+    picture(R.drawable.hero_arm_strumming), picture(R.drawable.hero_arm_holding)
+)
+
+/**
+ * Somebody of the band, with what they play. The instruments are made of lines, whose measures are parts of how tall the
+ * player is, from between the feet. The player is in the pixels of the drawing of the hero.
+ */
+private class Player(
+    private val scope: DrawScope, private val at: Offset, private val tall: Float, private val light: Float,
+    private val now: StageMoment, private val place: StagePlace, private val tools: StageTools, private val pieces: Pieces, private val who: Musician
+) {
+    private val metal = lerp(Color.Black, Color(0xFFE8E8E8), light)
+    private val accent = lerp(Color.Black, place.accent, light)
+    private val filter = if (light == 1f) null else ColorFilter.tint(Color(light, light, light), BlendMode.Modulate)
+    private val edge = tall * 0.012f
     private var isEdge = false
+
+    /** The bassist is turned around, for its neck to go to the other side. */
+    private val side = if (who == Musician.BASSIST) -1f else 1f
 
     /** 1 with the head down, on the beat. */
     private val bang = (0.5f + 0.5f * cos(now.beat * TURN)) * (0.25f + 0.75f * now.energy)
-    private val knees = 0.03f * bang
 
-    private fun point(x: Float, y: Float) = Offset(at.x + x * tall, at.y - y * tall)
+    private fun point(x: Float, y: Float) = Offset(at.x + x * side * tall, at.y - y * tall)
 
-    private fun line(fromX: Float, fromY: Float, toX: Float, toY: Float, width: Float, color: Color = skin) = scope.drawLine(
+    private fun line(fromX: Float, fromY: Float, toX: Float, toY: Float, width: Float, color: Color = metal) = scope.drawLine(
         if (isEdge) Color.Black else color, point(fromX, fromY), point(toX, toY), width * tall + if (isEdge) edge * 2 else 0f, StrokeCap.Round
     )
 
-    private fun disc(x: Float, y: Float, radius: Float, color: Color = skin) =
+    private fun disc(x: Float, y: Float, radius: Float, color: Color = metal) =
         scope.drawCircle(if (isEdge) Color.Black else color, radius * tall + if (isEdge) edge else 0f, point(x, y))
 
-    fun draw(who: Musician, isEdge: Boolean) {
-        this.isEdge = isEdge
-        when (who) {
-            Musician.DRUMMER -> drummer()
-            Musician.SINGER -> singer()
-            Musician.GUITARIST -> guitarist(side = 1f, isBass = false)
-            Musician.BASSIST -> guitarist(side = -1f, isBass = true)
+    /** First all of it in black and a little bigger, to have an outline as the player does. */
+    private inline fun outlined(draw: () -> Unit) {
+        isEdge = true
+        draw()
+        isEdge = false
+        draw()
+    }
+
+    /** In the pixels of the drawing. */
+    private inline fun inDrawing(draw: DrawScope.() -> Unit) = with(scope) {
+        withTransform({
+            translate(at.x - FEET.x, at.y - FEET.y)
+            scale(side * tall / HERO_TALL, tall / HERO_TALL, FEET)
+        }) { draw() }
+    }
+
+    fun draw() = when (who) {
+        Musician.DRUMMER -> drummer()
+        Musician.SINGER -> singer()
+        Musician.GUITARIST, Musician.BASSIST -> guitarist()
+    }
+
+    private fun DrawScope.half(image: ImageBitmap, x: Int, y: Int) = drawImage(
+        image, dstOffset = IntOffset(x, y), dstSize = IntSize(image.width * 2, image.height * 2), colorFilter = filter, filterQuality = FilterQuality.Medium
+    )
+
+    /** All but the hands, which go over the instrument. */
+    private fun body(leftElbow: Offset, leftHand: Offset, leftLength: Float, rightElbow: Offset, rightHand: Offset, turn: Float) = inDrawing {
+        val mine = pieces.members.getValue(who)
+        half(mine.body, 258, 296)
+        drawSleeve(tools.path, LEFT_SHOULDER, leftElbow, leftHand, leftLength, light)
+        drawSleeve(tools.path, RIGHT_SHOULDER, rightElbow, rightHand, HOLDING_LENGTH, light)
+        half(mine.shoulders, 258, 296)
+        withTransform({
+            translate(0f, 24f * bang)
+            rotate(turn, Offset(FEET.x, 345f))
+        }) { half(mine.head, 340, 100) }
+    }
+
+    private fun guitarist() {
+        val isBass = who == Musician.BASSIST
+        val hip = 0.50f
+        val reach = if (isBass) 0.50f else 0.42f
+        val strum = 30f * sin(now.beat * TURN * if (isBass) 1f else 2f) * (0.3f + 0.7f * now.energy)
+        val leftElbow = Offset(312f, 545f)
+        val leftHand = Offset(415f, 572f + strum)
+        // On the neck, which goes up from the hip
+        val rightHand = Offset(FEET.x + reach * 0.62f * HERO_TALL, FEET.y - (hip + 0.124f) * HERO_TALL)
+        val rightElbow = Offset(632f, 552f)
+        body(leftElbow, leftHand, HANGING_LENGTH, rightElbow, rightHand, turn = 5f * sin(now.beat * TURN / 2) * bang)
+        outlined { guitar(hip, reach) }
+        // Its strings
+        line(-0.10f, hip - 0.05f, reach - 0.01f, hip + 0.195f, 0.006f)
+        inDrawing {
+            drawOpenHand(pieces.openHand, leftElbow, leftHand, filter)
+            drawFist(pieces.fist, rightElbow, rightHand, filter)
         }
     }
 
-    private fun trunk(lean: Float) {
-        val hip = 0.47f - knees
-        for (side in intArrayOf(-1, 1)) {
-            line(side * 0.05f, hip, side * 0.13f, 0.24f, 0.075f)
-            line(side * 0.13f, 0.24f, side * 0.15f, 0.02f, 0.065f)
-        }
-        line(0f, hip, lean * 0.5f, 0.76f - knees, 0.15f)
-        head(lean, 0.90f - knees)
-    }
-
-    /** The hair is what is seen of a head that goes up and down. */
-    private fun head(lean: Float, y: Float) {
-        val x = lean + 0.05f * bang * if (lean < 0f) -1 else 1
-        val down = y - 0.05f * bang
-        disc(x, down, 0.065f)
-        for (hair in -1..1) line(x + hair * 0.035f, down + 0.02f, x + hair * 0.055f + 0.04f * bang * if (lean < 0f) -1 else 1, down - 0.13f + 0.03f * bang, 0.03f)
-    }
-
-    /** @param side where the neck of the guitar goes: 1 is to the right */
-    private fun guitarist(side: Float, isBass: Boolean) {
-        trunk(lean = 0.03f * side)
-        val shoulder = 0.76f - knees
-        val hip = 0.50f - knees
-        val reach = if (isBass) 0.46f else 0.38f
-        // As abstract as the rest
+    private fun guitar(hip: Float, reach: Float) {
         val gear = place.look.gear(GearKind.GUITAR)
         if (gear == Gear.CLASSIC || gear == Gear.TWO_NECKS) {
-            disc(-0.10f * side, hip - 0.04f, 0.10f, accent)
-            disc(0.01f * side, hip + 0.01f, 0.075f, accent)
+            disc(-0.10f, hip - 0.04f, 0.10f, accent)
+            disc(0.01f, hip + 0.01f, 0.075f, accent)
         } else {
-            line(0f, hip, -0.20f * side, hip + 0.06f, 0.07f, accent)
-            line(0f, hip, -0.17f * side, hip - 0.11f, 0.07f, accent)
+            line(0f, hip, -0.20f, hip + 0.06f, 0.07f, accent)
+            line(0f, hip, -0.17f, hip - 0.11f, 0.07f, accent)
         }
         if (gear == Gear.SPIKES) {
-            line(-0.02f * side, hip, 0.08f * side, hip + 0.15f, 0.03f, accent)
-            line(-0.02f * side, hip, 0.13f * side, hip - 0.10f, 0.03f, accent)
-            line(-0.20f * side, hip + 0.06f, -0.27f * side, hip + 0.16f, 0.025f, accent)
-            line(-0.17f * side, hip - 0.11f, -0.22f * side, hip - 0.21f, 0.025f, accent)
+            line(-0.02f, hip, 0.08f, hip + 0.15f, 0.03f, accent)
+            line(-0.02f, hip, 0.13f, hip - 0.10f, 0.03f, accent)
+            line(-0.20f, hip + 0.06f, -0.27f, hip + 0.16f, 0.025f, accent)
+            line(-0.17f, hip - 0.11f, -0.22f, hip - 0.21f, 0.025f, accent)
         }
-        if (gear == Gear.TWO_NECKS) line(0f, hip - 0.05f, (reach + 0.03f) * side, hip + 0.09f, 0.03f, accent)
-        line(0f, hip, reach * side, hip + 0.20f, 0.03f, accent)
-        val strum = 0.035f * sin(now.beat * TURN * if (isBass) 1f else 2f) * (0.3f + 0.7f * now.energy)
-        line(-0.07f * side, shoulder, -0.19f * side, hip + 0.10f, 0.05f)
-        line(-0.19f * side, hip + 0.10f, -0.05f * side, hip + strum, 0.045f)
-        line(0.08f * side, shoulder, 0.20f * side, hip + 0.03f, 0.05f)
-        line(0.20f * side, hip + 0.03f, reach * 0.72f * side, hip + 0.15f, 0.045f)
+        if (gear == Gear.TWO_NECKS) line(0f, hip - 0.05f, (reach + 0.03f), hip + 0.09f, 0.03f, accent)
+        line(0f, hip, reach, hip + 0.20f, 0.032f, accent)
+        line(reach, hip + 0.20f, reach + 0.05f, hip + 0.235f, 0.05f, accent)
     }
 
     private fun singer() {
-        trunk(lean = -0.03f)
-        val shoulder = 0.76f - knees
-        line(-0.17f, 0.02f, -0.17f, 0.79f, 0.018f)
-        line(-0.25f, 0.01f, -0.09f, 0.01f, 0.018f)
-        disc(-0.165f, 0.82f, 0.024f, accent)
-        line(-0.07f, shoulder, -0.20f, 0.60f, 0.05f)
-        line(-0.20f, 0.60f, -0.17f, 0.73f, 0.045f)
         // The other arm goes up when the song does
         val up = now.energy * (0.75f + 0.25f * now.joy)
-        val hand = 0.48f + 0.58f * up
-        line(0.07f, shoulder, 0.19f, 0.60f + 0.20f * up, 0.05f)
-        line(0.19f, 0.60f + 0.20f * up, 0.20f, hand, 0.045f)
-        if (up > 0.6f) for (finger in intArrayOf(-1, 1)) line(0.20f + finger * 0.015f, hand, 0.20f + finger * 0.04f, hand + 0.06f, 0.016f)
+        val leftElbow = Offset(332f - 42f * up, 505f - 75f * up)
+        val leftHand = Offset(328f - 60f * up, 640f - 345f * up)
+        val rightElbow = Offset(598f, 520f)
+        val rightHand = Offset(512f, 432f + 10f * bang)
+        body(leftElbow, leftHand, HANGING_LENGTH, rightElbow, rightHand, turn = -4f * up)
+        inDrawing {
+            // The microphone, up to the mouth
+            val end = Offset(478f, 352f + 24f * bang)
+            for (extra in floatArrayOf(10f, 0f)) {
+                val isInk = extra > 0f
+                drawLine(if (isInk) Color.Black else metal, rightHand + Offset(8f, 24f), end, 15f + extra, StrokeCap.Round)
+                drawCircle(if (isInk) Color.Black else accent, 18f + extra / 2, end)
+            }
+            drawOpenHand(pieces.openHand, leftElbow, leftHand, filter)
+            drawFist(pieces.fist, rightElbow, rightHand, filter)
+        }
     }
 
     /** @param x of its middle */
     private fun kick(x: Float) {
-        disc(x, 0.22f, 0.22f)
-        if (isEdge) return
+        outlined { disc(x, 0.22f, 0.22f) }
         // It sounds on the beat
         scope.drawCircle(Color.Black, 0.19f * tall, point(x, 0.22f))
         scope.drawCircle(accent, (0.10f + 0.06f * now.pulse) * tall, point(x, 0.22f), style = Stroke(0.02f * tall))
@@ -419,26 +476,36 @@ private class Body(private val scope: DrawScope, private val at: Offset, private
     private fun drummer() {
         val gear = place.look.gear(GearKind.DRUMS)
         if (gear == Gear.GONG) {
-            disc(0f, 0.86f, 0.40f, accent)
-            if (!isEdge) scope.drawCircle(Color.Black, 0.36f * tall, point(0f, 0.86f))
-            if (!isEdge) scope.drawCircle(accent, 0.10f * tall, point(0f, 1.12f))
+            outlined { disc(0f, 0.86f, 0.42f, accent) }
+            scope.drawCircle(Color.Black, 0.38f * tall, point(0f, 0.86f))
         }
-        line(0f, 0.40f, 0f, 0.74f, 0.17f)
-        head(0.01f, 0.90f)
-        for (side in intArrayOf(-1, 1)) {
-            // One hand and then the other
-            val up = (0.5f + 0.5f * sin(now.beat * TURN + side * PI.toFloat() / 2)) * (0.3f + 0.7f * now.energy)
-            val hand = 0.52f + 0.20f * up
-            line(side * 0.09f, 0.74f, side * 0.24f, 0.58f, 0.055f)
-            line(side * 0.24f, 0.58f, side * 0.26f, hand, 0.05f)
-            line(side * 0.26f, hand, side * 0.36f, hand + 0.02f + 0.16f * up, 0.018f)
-            line(side * 0.46f, 0.02f, side * 0.46f, 0.70f, 0.016f)
-            line(side * 0.36f, 0.71f, side * 0.56f, 0.67f, 0.025f)
-            disc(side * 0.30f, 0.42f, 0.09f)
+        // One hand and then the other
+        fun up(which: Int) = (0.5f + 0.5f * sin(now.beat * TURN + which * PI.toFloat() / 2)) * (0.3f + 0.7f * now.energy)
+        fun hand(which: Int) = Offset(FEET.x + which * 205f, 505f - 150f * up(which))
+        fun elbow(which: Int) = Offset(FEET.x + which * 178f, 600f)
+        body(elbow(-1), hand(-1), HOLDING_LENGTH, elbow(1), hand(1), turn = 3f * sin(now.beat * TURN / 2))
+        outlined {
+            for (which in intArrayOf(-1, 1)) {
+                line(which * 0.47f, 0.02f, which * 0.47f, 0.62f, 0.016f)
+                line(which * 0.36f, 0.64f, which * 0.58f, 0.60f, 0.025f, accent)
+                disc(which * 0.27f, 0.40f, 0.10f)
+            }
         }
-        if (gear == Gear.ONE_KICK) kick(0f) else for (side in intArrayOf(-1, 1)) kick(side * 0.23f)
+        if (gear == Gear.ONE_KICK) kick(0f) else for (which in intArrayOf(-1, 1)) kick(which * 0.23f)
+        inDrawing {
+            for (which in intArrayOf(-1, 1)) {
+                val hand = hand(which)
+                val tip = hand + Offset(which * 95f, 15f - 110f * up(which))
+                drawLine(Color.Black, hand, tip, 20f, StrokeCap.Round)
+                drawLine(metal, hand, tip, 11f, StrokeCap.Round)
+                drawFist(pieces.fist, elbow(which), hand, filter)
+            }
+        }
     }
 }
+
+/** How tall the hero is, in the pixels of the drawing. */
+private const val HERO_TALL = 830f
 
 /** Heads, shoulders and arms, darker the nearer they are. With more notes in a row more people jump and lift their arms. */
 private fun DrawScope.drawCrowd(place: StagePlace, tools: StageTools, now: StageMoment, row: Int) {

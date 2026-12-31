@@ -161,7 +161,7 @@ Cada fase termina en algo que se puede instalar y comprobar.
 
 ### 8. Conexión y publicación
 
-- **Conexión (hecha; falta unir la rama de XpiderMetal).** «Jugar en Metal Hero», en el menú del reproductor, abre la canción en este
+- **Conexión (hecha, en XpiderMetal 1.0.127).** «Jugar en Metal Hero», en el menú del reproductor, abre la canción en este
   juego, en la elección de nivel. «Atrás» vuelve al reproductor.
   - Acción `com.jehutyx.apps.trvehero.action.PLAY_SONG`, con la dirección de la canción en MediaStore (`SongRequests`). No puede
     cambiar: XpiderMetal la conoce.
@@ -172,6 +172,19 @@ Cada fase termina en algo que se puede instalar y comprobar.
 - **Publicación.** GitHub Actions pasa los tests y compila; la firma se hace en el Mac, con una clave propia que no se sube. Los pasos
   están en [PUBLICAR.md](PUBLICAR.md).
 - **Lista cuando:** se instala desde Obtainium y el botón del reproductor abre la canción correcta.
+
+### 9. Personajes y efectos (hecha; falta probarla en el teléfono)
+
+- Salen de la hoja de modelo del héroe, recortada en piezas (`drawable-nodpi`) que el código mueve. Van a todo color, aunque el resto
+  siga en negro, blanco y rojo. El ajolote es también el icono de la app.
+- **Furia automática:** opción en «Botones y efectos», apagada al principio. Con ella, la Furia empieza en cuanto está lista.
+- **Furia:** las cuerdas sueltan chispas, y el gallo sale unos dos segundos detrás del mástil con un canto corto hecho por código.
+- **Nota mantenida:** su barra brilla, la cuerda vibra y la energía baja hasta el dedo.
+- **Final:** con 70 % de precisión o más el héroe toca la escoba como guitarra; con menos, la levanta; si el público echa a la
+  banda, la tira. El ajolote celebra bajo el confeti en lugar de la bandera de cuadros.
+- **Banda:** cuatro variaciones del héroe (pelo, capa y accesorios). Los instrumentos de la tienda y el color de la banda se siguen viendo.
+- Sin «Escenario con movimiento» no hay chispas, y el gallo, el héroe y el ajolote se quedan quietos.
+- **Lista cuando:** mantiene los 60 fps en el teléfono y te convencen los personajes al jugar.
 
 ## Riesgos
 

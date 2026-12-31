@@ -21,15 +21,17 @@ Las canciones, bandas y portadas de las capturas son inventadas.
 
 ## Qué tiene
 
-- **Guitarra y batería**, en tres niveles, con notas largas, combos y Furia. En vertical y en horizontal.
+- **Guitarra y batería**, en tres niveles, con notas largas, combos y Furia, que también puede activarse sola. En vertical y en horizontal.
 - **Blast beats:** las ráfagas de caja se reparten entre los dos pulgares.
 - **Carrera:** crea tu banda, dibuja su logo y llévala del garaje al festival. Los conciertos se arman con tus canciones.
 - **Editor de notas:** corrige a mano lo que el juego no haya encontrado bien, y pruébalo al momento.
 - **Escenario 2.5D** dibujado por código, en tres calidades y con un interruptor para quitar los movimientos y los destellos.
+- **Personajes:** una banda de esqueletos con capa, un gallo que canta al empezar la Furia, y un héroe y un ajolote que celebran al
+  terminar la canción.
 - **Calibración** del retraso del sonido, aparte para Bluetooth.
 - **Respaldo** de los ritmos y de tus notas editadas en un archivo `.zip`.
-- **Conexión con XpiderMetal:** el juego puede abrir la canción que suena en el reproductor. Llegará en una próxima versión de
-  XpiderMetal.
+- **Conexión con XpiderMetal:** desde el menú del reproductor, *Jugar en Metal Hero* abre aquí la canción que suena. Hace
+  falta XpiderMetal 1.0.127 o posterior.
 - En español y en inglés.
 
 ## Instalar con Obtainium

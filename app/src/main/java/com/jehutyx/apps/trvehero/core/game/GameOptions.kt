@@ -22,7 +22,8 @@ enum class Hold { AUTO, UPRIGHT, LYING }
 enum class StageQuality { LOW, MEDIUM, HIGH }
 
 /** How the user likes to play, and what. [breaksNotes] is whether the ones that are touched fall to pieces, and
- * [movesStage] whether the stage sways, shakes and has lights that beat. */
+ * [movesStage] whether the stage sways, shakes and has lights that beat. With [startsFury] the fury begins by itself as
+ * soon as it can. */
 data class GameOptions(
     val instrument: Instrument = Instrument.GUITAR,
     val shape: TapShape = TapShape.BAR,
@@ -31,5 +32,6 @@ data class GameOptions(
     val breaksNotes: Boolean = true,
     val hold: Hold = Hold.AUTO,
     val quality: StageQuality = StageQuality.MEDIUM,
-    val movesStage: Boolean = true
+    val movesStage: Boolean = true,
+    val startsFury: Boolean = false
 )

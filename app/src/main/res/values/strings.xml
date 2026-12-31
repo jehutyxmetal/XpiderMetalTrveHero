@@ -20,6 +20,11 @@
     <string name="game_best_combo">Best combo</string>
     <string name="game_boo">Booo!</string>
     <string name="game_boo_skip">Touch to go on</string>
+    <string name="game_auto_fury">Automatic Fury</string>
+    <string name="game_auto_fury_desc">It begins by itself as soon as it is ready, without touching its bar.</string>
+    <string name="hero_rocks">The hero plays the broom as a guitar</string>
+    <string name="hero_raises">The hero raises the broom</string>
+    <string name="hero_throws">The hero throws the broom away, let down</string>
     <string name="game_breaks">Break the notes</string>
     <string name="game_breaks_desc">The ones that you hit fall to pieces.</string>
     <string name="game_buttons">Buttons and effects</string>

@@ -34,6 +34,7 @@ import com.jehutyx.apps.trvehero.core.game.GameNote
 import com.jehutyx.apps.trvehero.core.game.GameOptions
 import com.jehutyx.apps.trvehero.core.game.Instrument
 import com.jehutyx.apps.trvehero.core.game.NoteState
+import com.jehutyx.apps.trvehero.core.game.StageQuality
 import com.jehutyx.apps.trvehero.core.game.TapShape
 import com.jehutyx.apps.trvehero.core.game.TapSize
 import com.jehutyx.apps.trvehero.core.game.Touch
@@ -132,9 +133,10 @@ internal fun Fretboard(viewModel: GameViewModel, options: GameOptions, isWide: B
             if (from >= 0) {
                 for (index in last downTo from) {
                     val note = game.notes[index]
-                    drawNote(view, look.of(view, note.lane), path, note, game.stateOf(index), timeMs, level.approachMs, game.isFurious)
+                    drawNote(view, look.of(view, note.lane), path, note, game.stateOf(index), timeMs, level.approachMs, game.isFurious, isCalm = !options.movesStage)
                 }
             }
+            if (game.isFurious && options.movesStage) drawStringSparks(view, if (options.quality == StageQuality.LOW) 5 else 10)
             drawBursts(view, look, path, viewModel.bursts)
             if (viewModel.phase == GamePhase.Countdown) warmUp(view, look, path)
         }
@@ -208,9 +210,10 @@ private fun DrawScope.warmUp(view: NeckView, look: TapLook, path: Path) = clipRe
     val burst = NoteBurst(0, now - now % NoteBurst.LASTS_NS.toLong(), NoteBurst.FURIOUS)
     translate(-view.x(0.5f, 1f), -view.touchY) {
         drawBursts(view, look, path, listOf(burst))
+        drawStringSparks(view, 1)
         drawHeld(look, path, view.colors[0], Offset(view.x(0.5f, 1f), view.touchY), now)
         val held = GameNote(0, 0, 1_000)
-        drawNote(view, look, path, held, NoteState.HELD, 0f, 1_000f, isFurious = true)
+        drawNote(view, look, path, held, NoteState.HELD, 0f, 1_000f, isFurious = true, isCalm = false)
     }
 }
 
@@ -455,7 +458,7 @@ private fun DrawScope.drawCross(center: Offset, reach: Float, light: Float) {
 }
 
 private fun DrawScope.drawNote(
-    view: NeckView, look: TapLook, path: Path, note: GameNote, state: NoteState, timeMs: Float, approachMs: Float, isFurious: Boolean
+    view: NeckView, look: TapLook, path: Path, note: GameNote, state: NoteState, timeMs: Float, approachMs: Float, isFurious: Boolean, isCalm: Boolean
 ) {
     val isLost = state == NoteState.MISSED || state == NoteState.LET_GO
     val color = if (isLost) Color(0xFF666666) else view.colors[note.lane]
@@ -463,12 +466,10 @@ private fun DrawScope.drawNote(
         val start = if (state == NoteState.HELD) 0f else (note.timeMs - timeMs) / approachMs
         val end = ((note.endMs - timeMs) / approachMs).coerceAtMost(1f)
         if (end > start) {
-            path.trapezoid(view, note.lane + 0.36f, note.lane + 0.64f, view.scale(end), view.scale(start))
-            if (state == NoteState.HELD) {
-                // It melts into its button
-                val last = view.touchY - look.button.height * 0.2f
-                drawPath(path, Brush.verticalGradient(listOf(color.copy(alpha = 0.9f), color.copy(alpha = 0f)), last - look.button.height * 1.4f, last))
-            } else drawPath(path, color.copy(alpha = 0.4f))
+            if (state == NoteState.HELD) drawHeldBar(view, look, path, note.lane + 0.5f, color, end, isCalm) else {
+                path.trapezoid(view, note.lane + 0.36f, note.lane + 0.64f, view.scale(end), view.scale(start))
+                drawPath(path, color.copy(alpha = 0.4f))
+            }
         }
     }
     val ahead = (note.timeMs - timeMs) / approachMs
@@ -484,6 +485,84 @@ private fun DrawScope.drawNote(
         drawShape(path, look.shape, Color.White.copy(alpha = alpha), center, Size(size.width * 0.6f, size.height * 0.62f))
     }
     if (note.lane != view.across) drawMark(path, LaneMark.of(note.lane), Color.Black.copy(alpha = alpha), center, look.markSide * scale)
+}
+
+/**
+ * The bar of a note while it is held: it shines, its string shakes, and its energy runs down to the finger.
+ *
+ * @param end how far its end is
+ */
+private fun DrawScope.drawHeldBar(view: NeckView, look: TapLook, path: Path, middle: Float, color: Color, end: Float, isCalm: Boolean) {
+    val seconds = (System.nanoTime() % HELD_TURN_NS) / 1e9f
+    val turn = seconds * 2f * PI.toFloat()
+    val beat = if (isCalm) 0.5f else 0.5f + 0.5f * sin(turn * 3f)
+    val far = view.scale(end)
+    // It melts into its button
+    val last = view.touchY - look.button.height * 0.2f
+    val first = last - look.button.height * 1.4f
+    fun melting(tint: Color, alpha: Float) = Brush.verticalGradient(listOf(tint.copy(alpha = alpha), tint.copy(alpha = 0f)), first, last)
+    for (halo in 3 downTo 1) {
+        val half = 0.14f + (0.07f + 0.03f * beat) * halo
+        path.trapezoid(view, middle - half, middle + half, far, 1f)
+        drawPath(path, melting(color, 0.16f))
+    }
+    path.trapezoid(view, middle - 0.15f, middle + 0.15f, far, 1f)
+    drawPath(path, melting(lerp(color, Color.White, 0.12f + 0.13f * beat), 1f))
+    if (isCalm) {
+        path.trapezoid(view, middle - 0.05f, middle + 0.05f, far, 1f)
+        return drawPath(path, melting(Color.White, 0.85f))
+    }
+    for (pulse in 0 until HELD_PULSES) {
+        val ahead = 1f - (seconds * 2f + pulse / HELD_PULSES.toFloat()) % 1f
+        if (ahead >= end) continue
+        path.trapezoid(view, middle - 0.15f, middle + 0.15f, view.scale((ahead + 0.07f).coerceAtMost(end)), view.scale(ahead))
+        drawPath(path, melting(Color.White, 0.6f))
+    }
+    // It is still at its end, and at the finger
+    path.reset()
+    for (step in 0..HELD_STEPS) {
+        val part = step / HELD_STEPS.toFloat()
+        val scale = far + (1f - far) * part
+        val x = view.x(middle + 0.12f * sin(part * PI.toFloat()) * sin(part * 26f - turn * 9f), scale)
+        if (step == 0) path.moveTo(x, view.y(scale)) else path.lineTo(x, view.y(scale))
+    }
+    drawPath(path, melting(Color.White, 0.95f), style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+}
+
+/** From 0 to 1, always the same for the same three. */
+private fun chance(string: Int, spark: Int, time: Int, which: Int): Float {
+    var mixed = string * 374_761_393 + spark * 668_265_263 + time * 1_274_126_177 + which * 1_103_515_245
+    mixed = (mixed xor (mixed ushr 13)) * 1_274_126_177
+    return ((mixed xor (mixed ushr 16)) and 0xFFFF) / 65_535f
+}
+
+/** With the fury, the strings throw sparks. [each] is how many of them a string has at once. Thin, not to be taken for notes. */
+private fun DrawScope.drawStringSparks(view: NeckView, each: Int) {
+    val now = System.nanoTime() / 1e9
+    val unit = 1.dp.toPx()
+    for (string in 0..view.lanes) for (spark in 0 until each) {
+        val turns = now / SPARK_SECONDS + spark / each.toDouble() + string * 0.37
+        val time = (turns.toLong() % 100_000).toInt()
+        val gone = (turns % 1.0).toFloat()
+        fun chance(which: Int) = chance(string, spark, time, which)
+        // The near ones are the big ones
+        val scale = view.scale(0.9f * chance(0))
+        val from = Offset(view.x(string.toFloat(), scale), view.y(scale))
+        val side = if (chance(1) < 0.5f) -1f else 1f
+        val speed = Offset(side * (45f + 95f * chance(2)), -(60f + 140f * chance(3))) * (unit * (0.35f + 0.65f * scale))
+        val left = 1f - gone
+        fun at(part: Float) = from + speed * part + Offset(0f, 120f * unit * scale * part * part)
+        // Where it comes out of the string
+        val flash = 1f - gone * 4f
+        if (flash > 0f) {
+            drawCircle(FuriousSpark, 16f * unit * scale, from, alpha = 0.4f * flash)
+            drawCircle(Color.White, 6f * unit * scale, from, alpha = flash)
+        }
+        drawLine(
+            lerp(FuriousSpark, Color.White, left * left), at((gone - 0.22f).coerceAtLeast(0f)), at(gone),
+            strokeWidth = (1.2f + 2.6f * left) * unit * (0.35f + 0.65f * scale), cap = StrokeCap.Round, alpha = left
+        )
+    }
 }
 
 private fun Path.trapezoid(view: NeckView, left: Float, right: Float, far: Float, near: Float) {
@@ -505,4 +584,10 @@ private val FretMetal = Color(0xFF9A9AA2)
 /** How many are seen at once. */
 private const val FRETS = 6
 private const val HELD_WAVES = 3
+private const val HELD_PULSES = 3
+private const val HELD_STEPS = 40
+
+/** All that moves in a held bar begins again with it. */
+private const val HELD_TURN_NS = 1_000_000_000L
+private const val SPARK_SECONDS = 0.45
 private const val HELD_WAVE_NS = 900_000_000L

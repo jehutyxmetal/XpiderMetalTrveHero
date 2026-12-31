@@ -20,6 +20,11 @@
     <string name="game_best_combo">Mejor combo</string>
     <string name="game_boo">¡Buuu!</string>
     <string name="game_boo_skip">Toca para continuar</string>
+    <string name="game_auto_fury">Furia automática</string>
+    <string name="game_auto_fury_desc">Se activa sola en cuanto está lista, sin tocar su barra.</string>
+    <string name="hero_rocks">El héroe toca la escoba como una guitarra</string>
+    <string name="hero_raises">El héroe levanta la escoba</string>
+    <string name="hero_throws">El héroe tira la escoba, decepcionado</string>
     <string name="game_breaks">Desintegrar las notas</string>
     <string name="game_breaks_desc">Las que aciertas se rompen en pedazos.</string>
     <string name="game_buttons">Botones y efectos</string>

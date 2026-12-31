@@ -18,6 +18,9 @@ enum class GameSound {
     /** A note goes by, in the editor. */
     TICK,
 
+    /** The rooster, when the fury begins. */
+    CROW,
+
     /** The song was left before its end. */
     BOO,
 
@@ -30,14 +33,17 @@ enum class GameSound {
             COUNT -> beep(880f, 0.16f)
             GO -> beep(1_320f, 0.34f)
             TICK -> beep(1_760f, 0.045f)
+            CROW -> crow()
             BOO -> boo()
             CHEER -> cheer()
         },
-        peak = if (this == COUNT || this == GO || this == TICK) 0.5f else 0.8f
+        // The crow is heard over the song, which has to go on being heard
+        peak = if (this == BOO || this == CHEER) 0.8f else 0.5f
     )
 
     companion object {
         const val RATE = 22_050
+        private const val CROW_SECONDS = 1.25f
         private const val TURN = 2f * PI.toFloat()
 
         private fun toSamples(sound: FloatArray, peak: Float): ShortArray {
@@ -49,6 +55,38 @@ enum class GameSound {
             val time = it / RATE.toFloat()
             // Rises at once but not from one sample to the next, which would be a click
             (time / 0.004f).coerceAtMost(1f) * exp(-time * 5f / seconds) * (sin(TURN * pitch * time) + 0.3f * sin(TURN * pitch * 2 * time))
+        }
+
+        /** Three short cries and a long one that falls: "ki-ki-ri-kí". */
+        private fun crow(): FloatArray {
+            val sound = FloatArray((CROW_SECONDS * RATE).toInt())
+            // When it begins, how long it lasts, and its pitch at the beginning, at its highest and at the end
+            val cries = listOf(
+                floatArrayOf(0f, 0.12f, 520f, 640f, 600f),
+                floatArrayOf(0.15f, 0.11f, 620f, 760f, 700f),
+                floatArrayOf(0.29f, 0.13f, 680f, 820f, 760f),
+                floatArrayOf(0.45f, 0.75f, 700f, 960f, 520f)
+            )
+            for ((begins, lasts, first, highest, last) in cries) {
+                var phase = 0f
+                for (index in 0 until (lasts * RATE).toInt()) {
+                    val time = index / RATE.toFloat()
+                    val part = time / lasts
+                    val pitch = if (part < 0.25f) first + (highest - first) * part / 0.25f else highest + (last - highest) * ((part - 0.25f) / 0.75f).let { it * it }
+                    phase += pitch * (1f + 0.012f * sin(TURN * 27f * time)) / RATE
+                    var voice = 0f
+                    for (harmonic in 1..9) {
+                        // An open beak: what is near these two pitches is what is heard
+                        val low = (pitch * harmonic - 1_500f) / 600f
+                        val high = (pitch * harmonic - 3_000f) / 700f
+                        voice += (exp(-low * low) + 0.55f * exp(-high * high) + 0.12f) * sin(TURN * phase * harmonic)
+                    }
+                    // Hoarse
+                    val rasp = 1f - 0.35f * (0.5f + 0.5f * sin(TURN * 74f * time))
+                    sound[(begins * RATE).toInt() + index] += voice * rasp * swell(time, 0.018f, lasts, lasts * 0.4f)
+                }
+            }
+            return sound
         }
 
         /** Many low voices with the mouth closed as in an "oo", each one with its own pitch, that go down. */

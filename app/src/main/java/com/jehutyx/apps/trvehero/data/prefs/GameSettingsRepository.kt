@@ -46,7 +46,8 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
             breaksNotes = prefs[BREAKS_NOTES] ?: usual.breaksNotes,
             hold = Hold.entries.find { it.name == prefs[HOLD] } ?: usual.hold,
             quality = StageQuality.entries.find { it.name == prefs[QUALITY] } ?: usual.quality,
-            movesStage = prefs[MOVES_STAGE] ?: usual.movesStage
+            movesStage = prefs[MOVES_STAGE] ?: usual.movesStage,
+            startsFury = prefs[STARTS_FURY] ?: usual.startsFury
         )
     }.distinctUntilChanged()
 
@@ -60,6 +61,7 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
             it[HOLD] = options.hold.name
             it[QUALITY] = options.quality.name
             it[MOVES_STAGE] = options.movesStage
+            it[STARTS_FURY] = options.startsFury
         }
     }
 
@@ -83,6 +85,7 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
         val HOLD = stringPreferencesKey("hold")
         val QUALITY = stringPreferencesKey("stage_quality")
         val MOVES_STAGE = booleanPreferencesKey("moves_stage")
+        val STARTS_FURY = booleanPreferencesKey("starts_fury")
         val RECENT = stringPreferencesKey("recent_songs")
         const val MAX_RECENT = 60
     }
