@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.jehutyx.apps.trvehero.core.game.GameClock
 import com.jehutyx.apps.trvehero.core.game.GameOptions
 import com.jehutyx.apps.trvehero.core.game.TapCalibration
+import com.jehutyx.apps.trvehero.data.career.SongPreparer
 import com.jehutyx.apps.trvehero.data.prefs.GameSettingsRepository
 import com.jehutyx.apps.trvehero.player.ClickPlayer
 import com.jehutyx.apps.trvehero.player.GamePlayer
@@ -30,7 +31,8 @@ data class Calibration(val taps: Int = 0, val isOver: Boolean = false, val delay
 class OptionsViewModel @Inject constructor(
     private val settings: GameSettingsRepository,
     private val gamePlayer: GamePlayer,
-    private val clickPlayer: ClickPlayer
+    private val clickPlayer: ClickPlayer,
+    private val preparer: SongPreparer
 ) : ViewModel() {
 
     /** Null until they are read. */
@@ -72,6 +74,7 @@ class OptionsViewModel @Inject constructor(
         endJob?.cancel()
         taps = TapCalibration()
         calibration = Calibration()
+        preparer.hold(this, isBusy = true)
         clickPlayer.start()
         clock.start(0f, System.nanoTime())
     }
@@ -110,9 +113,10 @@ class OptionsViewModel @Inject constructor(
         endJob?.cancel()
         clickPlayer.stop()
         calibration = null
+        preparer.hold(this, isBusy = false)
     }
 
-    override fun onCleared() = clickPlayer.stop()
+    override fun onCleared() = closeCalibration()
 
     private companion object {
         const val MIN_DELAY_MS = -200

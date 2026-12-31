@@ -1,5 +1,6 @@
 package com.jehutyx.apps.trvehero
 
+import com.jehutyx.apps.trvehero.core.game.FuryStart
 import com.jehutyx.apps.trvehero.core.game.GameClock
 import com.jehutyx.apps.trvehero.core.game.GameNote
 import com.jehutyx.apps.trvehero.core.game.GameSession
@@ -122,7 +123,7 @@ class GameSessionTest {
 
     @Test
     fun furyFillsWithNotesInARowAndDoublesThePoints() {
-        val session = GameSession(row(80), 3)
+        val session = GameSession(row(80), 3, furyStart = FuryStart.HALF)
         session.playAll(to = 28)
         assertFalse(session.startFury())
         session.playAll(from = 28, to = 30)
@@ -137,6 +138,16 @@ class GameSessionTest {
         session.playAll(from = 41, to = 43)
         assertFalse(session.isFurious)
         assertEquals(4, session.multiplier)
+    }
+
+    @Test
+    fun furyWaitsForItsWholeBarUnlessItIsToldOtherwise() {
+        val session = GameSession(row(80), 3)
+        // The first four only begin the row, and then each note is a fiftieth
+        session.playAll(to = 53)
+        assertFalse(session.startFury())
+        session.playAll(from = 53, to = 54)
+        assertTrue(session.startFury())
     }
 
     @Test

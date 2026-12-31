@@ -18,6 +18,7 @@ import com.jehutyx.apps.trvehero.core.game.GameSound
 import com.jehutyx.apps.trvehero.core.game.Instrument
 import com.jehutyx.apps.trvehero.core.game.SongHits
 import com.jehutyx.apps.trvehero.core.model.Track
+import com.jehutyx.apps.trvehero.data.career.SongPreparer
 import com.jehutyx.apps.trvehero.data.game.ChartRepository
 import com.jehutyx.apps.trvehero.data.game.SongHitsRepository
 import com.jehutyx.apps.trvehero.data.library.LibraryRepository
@@ -43,6 +44,7 @@ class EditorViewModel @Inject constructor(
     private val charts: ChartRepository,
     private val library: LibraryRepository,
     private val settings: GameSettingsRepository,
+    private val preparer: SongPreparer,
     savedState: SavedStateHandle
 ) : ViewModel() {
     var track by mutableStateOf<Track?>(null)
@@ -106,6 +108,7 @@ class EditorViewModel @Inject constructor(
     private var heardMs = 0f
 
     init {
+        preparer.hold(this, isBusy = true)
         viewModelScope.launch { sounds.prepare() }
         viewModelScope.launch {
             val id = savedState.get<String>(TRACK)?.toLongOrNull()
@@ -309,6 +312,7 @@ class EditorViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        preparer.hold(this, isBusy = false)
         stop()
         sounds.release()
     }

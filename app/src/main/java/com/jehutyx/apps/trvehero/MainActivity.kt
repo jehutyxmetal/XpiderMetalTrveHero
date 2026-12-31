@@ -20,8 +20,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -51,9 +56,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.jehutyx.apps.trvehero.data.career.Preparation
+import com.jehutyx.apps.trvehero.data.career.SongPreparer
 import com.jehutyx.apps.trvehero.data.library.LibraryRepository
 import com.jehutyx.apps.trvehero.data.library.SongRequests
 import com.jehutyx.apps.trvehero.data.prefs.GameSettingsRepository
@@ -62,6 +70,7 @@ import com.jehutyx.apps.trvehero.ui.career.CareerScreen
 import com.jehutyx.apps.trvehero.ui.career.CareersScreen
 import com.jehutyx.apps.trvehero.ui.career.GigScreen
 import com.jehutyx.apps.trvehero.ui.career.GigViewModel
+import com.jehutyx.apps.trvehero.ui.career.PreparationBar
 import com.jehutyx.apps.trvehero.ui.career.ShopScreen
 import com.jehutyx.apps.trvehero.ui.components.Choice
 import com.jehutyx.apps.trvehero.ui.components.SacredBackground
@@ -86,6 +95,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var library: LibraryRepository
     @Inject lateinit var requests: SongRequests
     @Inject lateinit var settings: GameSettingsRepository
+    @Inject lateinit var preparer: SongPreparer
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -102,7 +112,7 @@ class MainActivity : ComponentActivity() {
                 val backstage = LocalBackstage.current
                 // Android has no blur before 12, and there it is only darker
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).graphicsLayer { renderEffect = if (backstage.windows > 0) BlurEffect(8.dp.toPx(), 8.dp.toPx()) else null }) {
-                    MusicPermission(onGranted = library::refresh) { Screens(requests, onExit = ::finish) }
+                    MusicPermission(onGranted = library::refresh) { Screens(requests, preparer, onExit = ::finish) }
                 }
             }
         }
@@ -127,13 +137,29 @@ private fun HideBarsLyingDown(window: Window) {
 }
 
 @Composable
-private fun Screens(requests: SongRequests, onExit: () -> Unit) {
+private fun Screens(requests: SongRequests, preparer: SongPreparer, onExit: () -> Unit) {
     val navigation = rememberNavController()
     val wanted by requests.wanted.collectAsStateWithLifecycle()
     // The first screen takes the song. What was edited is already saved
     LaunchedEffect(wanted) { if (wanted != null && navigation.currentDestination != null) navigation.popBackStack(GAME, inclusive = false) }
+    fun open(route: String) = navigation.navigate(route) { launchSingleTop = true }
+    val prepared by preparer.state.collectAsStateWithLifecycle()
+    val isStageBusy by preparer.isWaiting.collectAsStateWithLifecycle(true)
+    val told = if (isStageBusy) Preparation.None else prepared
+    // The bar is already over the buttons of Android
+    val under = if (told == Preparation.None) Modifier else Modifier.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).then(under)) { Destinations(navigation, ::open, onExit) }
+        PreparationBar(told, preparer.progress, onPlay = {
+            preparer.onSeen()
+            if (!navigation.popBackStack(CAREER, inclusive = false)) open(CAREER)
+        }, onClose = preparer::onSeen)
+    }
+}
+
+@Composable
+private fun Destinations(navigation: NavHostController, open: (String) -> Unit, onExit: () -> Unit) {
     NavHost(navigation, startDestination = GAME) {
-        fun open(route: String) = navigation.navigate(route) { launchSingleTop = true }
         composable(GAME) { GameScreen(hiltViewModel(), onExit = onExit, onOpenOptions = { open(OPTIONS) }, onOpenRecords = { open(RECORDS) }, onOpenCareer = { open(CAREER) }, onEdit = { track, instrument, level -> open("$EDITOR/${track.id}/${instrument.name}/${level.name}") }) }
         composable("$EDITOR/{${EditorViewModel.TRACK}}/{${EditorViewModel.INSTRUMENT}}/{${EditorViewModel.LEVEL}}") {
             EditorScreen(

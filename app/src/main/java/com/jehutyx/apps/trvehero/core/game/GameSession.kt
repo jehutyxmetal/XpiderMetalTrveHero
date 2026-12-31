@@ -33,8 +33,9 @@ data class GameResult(
  * come at the same time.
  *
  * @param demand how hard the crowd is to please. With 0 it never leaves
+ * @param furyStart how full the bar has to be for the fury to begin
  */
-class GameSession(val notes: List<GameNote>, lanes: Int, private val demand: Float = 0f) {
+class GameSession(val notes: List<GameNote>, lanes: Int, private val demand: Float = 0f, private val furyStart: FuryStart = FuryStart.FULL) {
     private val states = Array(notes.size) { NoteState.WAITING }
     private val held = IntArray(lanes) { NONE }
 
@@ -70,7 +71,8 @@ class GameSession(val notes: List<GameNote>, lanes: Int, private val demand: Flo
         crowd = (crowd + if (by < 0f) by * demand else by).coerceIn(0f, 1f)
     }
 
-    val canStartFury: Boolean get() = !isFurious && fury >= ENOUGH_FURY
+    // Its steps don't add up to exactly 1
+    val canStartFury: Boolean get() = !isFurious && fury >= furyStart.part - FURY_STEP / 2
     val score: Long get() = points.roundToLong()
     val multiplier: Int get() = (1 + combo / COMBO_STEP).coerceAtMost(MAX_MULTIPLIER) * if (isFurious) 2 else 1
 
@@ -206,7 +208,6 @@ class GameSession(val notes: List<GameNote>, lanes: Int, private val demand: Flo
 
         private const val FURY_COMBO = 5
         private const val FURY_STEP = 1f / 50
-        const val ENOUGH_FURY = 0.5f
         private const val FURY_LASTS_MS = 12_000f
 
         private const val FIRST_CROWD = 0.6f

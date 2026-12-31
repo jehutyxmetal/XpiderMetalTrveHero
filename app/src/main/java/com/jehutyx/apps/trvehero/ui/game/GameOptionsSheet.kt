@@ -117,7 +117,7 @@ internal fun GameOptionsSheet(options: GameOptions, onChange: (GameOptions) -> U
 }
 
 @Composable
-private fun <T> Options(@StringRes title: Int, all: List<T>, chosen: T, labelOf: (T) -> Int, onChoose: (T) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+internal fun <T> Options(@StringRes title: Int, all: List<T>, chosen: T, labelOf: (T) -> Int, onChoose: (T) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Label(title)
     Segments(all, chosen, { stringResource(labelOf(it)) }, onChoose = onChoose)
 }

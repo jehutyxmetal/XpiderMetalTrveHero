@@ -21,14 +21,15 @@ Las canciones, bandas y portadas de las capturas son inventadas.
 
 ## Qué tiene
 
-- **Guitarra y batería**, en cuatro niveles, con notas largas, combos y Furia, que también puede activarse sola. En vertical y en horizontal.
+- **Guitarra y batería**, en cuatro niveles, con notas largas, combos y Furia, que también puede activarse sola, con la barra llena o a la mitad. En vertical y en horizontal.
 - **Experto:** todas las notas que el juego encuentra en la canción, sin quitar ninguna por ser rápida.
 - **Blast beats:** las ráfagas de caja se reparten entre los dos pulgares.
 - **Carrera:** crea tu banda, dibuja su logo o ponle una imagen, y llévala del garaje al festival. Cada concierto tiene tres canciones tuyas al
   azar, según su género y su dificultad, o las que tú elijas antes de empezar. Puedes tener varias carreras, cada una con su banda.
+  Las canciones se preparan en segundo plano mientras usas el juego, que te avisa cuando ya puedes tocar.
 - **Editor de notas:** corrige a mano lo que el juego no haya encontrado bien, y pruébalo al momento.
 - **Escenario 2.5D** dibujado por código, en tres calidades y con un interruptor para quitar los movimientos y los destellos.
-- **Personajes:** una banda de esqueletos con capa, un gallo que canta al empezar la Furia, y un héroe y un ajolote que celebran al
+- **Personajes:** una banda de esqueletos con capa, un gallo que canta al empezar la Furia (se puede quitar), y un héroe y un ajolote que celebran al
   terminar la canción.
 - **Calibración** del retraso del sonido, aparte para Bluetooth.
 - **Respaldo** de los ritmos y de tus notas editadas en un archivo `.zip`.

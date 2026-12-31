@@ -22,6 +22,11 @@
     <string name="game_boo_skip">Toca para continuar</string>
     <string name="game_auto_fury">Furia automática</string>
     <string name="game_auto_fury_desc">Se activa sola en cuanto está lista, sin tocar su barra.</string>
+    <string name="game_fury_start">La Furia se activa con su barra al</string>
+    <string name="game_fury_half">50 %</string>
+    <string name="game_fury_full">100 %</string>
+    <string name="game_rooster">Gallo de la Furia</string>
+    <string name="game_rooster_desc">Sale y canta al empezar la Furia.</string>
     <string name="hero_rocks">El héroe toca la escoba como una guitarra</string>
     <string name="hero_raises">El héroe levanta la escoba</string>
     <string name="hero_throws">El héroe tira la escoba, decepcionado</string>
@@ -115,7 +120,10 @@
     <string name="career_fans">%1$s fans</string>
     <string name="career_money">%1$s $</string>
     <string name="career_locked">Faltan %1$d estrellas para tocar aquí</string>
-    <string name="career_measuring">Escuchando tus canciones para saber qué tan difíciles son: %1$d de %2$d. Solo se hace en esta pantalla.</string>
+    <string name="songs_preparing">Preparando tus canciones: %1$d de %2$d</string>
+    <string name="songs_preparing_desc">Puedes seguir usando el juego: te avisará cuando los conciertos estén listos. Se detiene mientras tocas una canción.</string>
+    <string name="songs_ready">¡Tus canciones están listas! Ya puedes tocar en los conciertos.</string>
+    <string name="songs_ready_play">Jugar</string>
     <string name="career_no_songs">No hay canciones en el teléfono que se puedan tocar.</string>
     <string name="venue_garage">Garaje</string>
     <string name="venue_bar">Bar</string>

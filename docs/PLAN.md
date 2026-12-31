@@ -180,6 +180,7 @@ Sustituida por la fase 11: ni este estilo ni sus fuentes están ya en la app.
 - Salen de la hoja de modelo del héroe, recortada en piezas (`drawable-nodpi`) que el código mueve. Van a todo color, aunque el resto
   siga en negro, blanco y rojo. El ajolote es también el icono de la app.
 - **Furia automática:** opción en «Opciones», apagada al principio. Con ella, la Furia empieza en cuanto está lista.
+- **Inicio de la Furia:** con la barra al 100 % o al 50 %, a elegir en «Opciones»; al principio, al 100 %. El gallo se puede quitar ahí también.
 - **Furia:** las cuerdas sueltan chispas, y el gallo sale unos dos segundos detrás del mástil con un canto corto hecho por código.
 - **Nota mantenida:** su barra brilla, la cuerda vibra y la energía baja hasta el dedo.
 - **Final:** con 70 % de precisión o más el héroe toca la escoba como guitarra; con menos, la levanta; si el público echa a la
@@ -258,6 +259,16 @@ Sustituye al estambre de la fase 10 y a «Nothing». Sigue la skill `.claude/ski
 - La base de datos pasa a la versión 5 sin perder nada; la carrera que hubiera cuenta como empezada.
 - Medido en el emulador, en Experto y sin tocar notas: 0 fotogramas tardíos de 503, y 2 de 379 en un concierto.
 - **Lista cuando:** Experto se deja jugar en el teléfono y los conciertos salen variados.
+
+### 13. Preparación en segundo plano y ajustes de la partida (hecha; falta probarla en el teléfono)
+
+- **Canciones de los conciertos (`SongPreparer.kt`):** desde que se crea la banda se escuchan en cualquier pantalla del juego, no solo
+  en Carrera. Una barra abajo dice cuántas van, y luego que ya se puede tocar. Se detiene mientras se toca una canción, se abre el
+  editor o se calibra. Sin permisos nuevos: con el juego cerrado o en pausa por Android no avanza, y sigue al volver.
+- Un concierto con canciones elegidas se puede tocar sin esperar a las demás.
+- **Inicio de la canción:** dos segundos entre el último número y la canción. Al continuar tras una pausa, no.
+- **«Salir»** de una canción vuelve a sus niveles en lugar de cerrar el juego.
+- **Lista cuando:** la preparación no se nota en los menús del teléfono y el aviso llega.
 
 ## Riesgos
 

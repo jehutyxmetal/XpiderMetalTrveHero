@@ -1,6 +1,7 @@
 package com.jehutyx.apps.trvehero.ui.game
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -42,6 +43,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jehutyx.apps.trvehero.R
+import com.jehutyx.apps.trvehero.core.game.FuryStart
 import com.jehutyx.apps.trvehero.core.game.TapCalibration
 import com.jehutyx.apps.trvehero.ui.components.Choice
 import com.jehutyx.apps.trvehero.ui.components.Hero
@@ -53,6 +55,13 @@ import com.jehutyx.apps.trvehero.ui.components.Toggle
 import com.jehutyx.apps.trvehero.ui.components.bigGem
 import com.jehutyx.apps.trvehero.ui.components.neonCard
 import com.jehutyx.apps.trvehero.ui.theme.Neon
+
+@get:StringRes
+private val FuryStart.label: Int
+    get() = when (this) {
+        FuryStart.HALF -> R.string.game_fury_half
+        FuryStart.FULL -> R.string.game_fury_full
+    }
 
 /** How the game is, when it sounds, and a copy of what was made in it. */
 @Composable
@@ -70,6 +79,8 @@ fun OptionsScreen(viewModel: OptionsViewModel, onOpenBackup: () -> Unit, onBack:
         item {
             Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 Toggle(stringResource(R.string.game_auto_fury), stringResource(R.string.game_auto_fury_desc), options.startsFury) { viewModel.change(options.copy(startsFury = it)) }
+                Options(R.string.game_fury_start, FuryStart.entries, options.furyStart, { it.label }) { viewModel.change(options.copy(furyStart = it)) }
+                Toggle(stringResource(R.string.game_rooster), stringResource(R.string.game_rooster_desc), options.hasRooster) { viewModel.change(options.copy(hasRooster = it)) }
                 Toggle(stringResource(R.string.game_breaks), stringResource(R.string.game_breaks_desc), options.breaksNotes) { viewModel.change(options.copy(breaksNotes = it)) }
                 Toggle(stringResource(R.string.game_moves), stringResource(R.string.game_moves_desc), options.movesStage) { viewModel.change(options.copy(movesStage = it)) }
             }
