@@ -52,7 +52,6 @@
     <string name="game_fury_ready">Fury: touch here</string>
     <string name="game_good">Good</string>
     <string name="game_hard">Hard</string>
-    <string name="game_home_empty">The songs that you play will be here. Choose one to begin.</string>
     <string name="game_loading">Finding the notes…</string>
     <string name="game_missed">Missed</string>
     <string name="game_never_finished">Not played yet</string>
@@ -69,8 +68,8 @@
     <string name="game_perfect">Perfect</string>
     <string name="game_pick_other">Choose another song</string>
     <string name="game_pick_song">Choose a song</string>
-    <string name="game_points">%1$s points</string>
     <string name="game_recent">Played recently</string>
+    <string name="game_all_songs">All the songs</string>
     <string name="game_restart">Start again</string>
     <string name="game_resume">Go on</string>
     <string name="game_shape">Shape</string>
@@ -84,12 +83,13 @@
     <string name="game_size_normal">Normal</string>
     <string name="game_song_finished">Song finished!</string>
     <string name="game_unreadable">No notes could be made from this song.</string>
-    <string name="game_was_early">You touched the notes about %1$d ms early. If they did not match the music, lower the delay by that much.</string>
-    <string name="game_was_late">You touched the notes about %1$d ms late. If they did not match the music, raise the delay by that much.</string>
+    <string name="game_was_early">You touched the notes about %1$d ms early. If they did not match the music, lower the delay by that much. You can change it in Options.</string>
+    <string name="game_was_late">You touched the notes about %1$d ms late. If they did not match the music, raise the delay by that much. You can change it in Options.</string>
     <string name="game_which_part">How much of the song?</string>
     <string name="pause">Pause</string>
     <string name="records_new">New record</string>
     <string name="records_none">No records yet.</string>
+    <string name="options_title">Options</string>
     <string name="records_title">Records</string>
     <string name="game_hold">Hold the phone</string>
     <string name="game_hold_auto">Automatic</string>
@@ -100,9 +100,6 @@
     <string name="game_snare">Snare</string>
     <string name="game_cymbals">Cymbals</string>
     <string name="game_kick">Kick</string>
-    <string name="game_art">Style</string>
-    <string name="game_art_huichol">Huichol</string>
-    <string name="game_art_nothing">Nothing</string>
     <string name="game_notes">Notes</string>
     <string name="game_notes_outlined">Shape and symbol</string>
     <string name="game_notes_figures">Figures</string>
@@ -212,7 +209,7 @@
     <string name="editor_do_it">Go on</string>
     <string name="editor_zoom_in">Zoom in</string>
     <string name="editor_zoom_out">Zoom out</string>
-    <string name="backup_title">Backup</string>
+    <string name="backup_title">Backup and restore</string>
     <string name="backup_count">songs with their rhythm saved</string>
     <string name="backup_what">Each song is only analyzed the first time, and then opens at once. Save a backup to keep the rhythms, and the notes that you edited, outside the game. It has no music, records or band.</string>
     <string name="backup_save">Save a backup</string>

@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" width="600" height="420">
+    <defs>
+        <!-- Gradiente de Telaraña y Patas de Araña -->
+        <linearGradient id="gradWeb" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#00F0FF"/>
+            <stop offset="50%" stop-color="#FF007F"/>
+            <stop offset="100%" stop-color="#FFD700"/>
+        </linearGradient>
+
+        <!-- Gradiente Título XPIDER -->
+        <linearGradient id="gradXpider" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#FFD700"/>
+            <stop offset="40%" stop-color="#FF6600"/>
+            <stop offset="75%" stop-color="#FF007F"/>
+            <stop offset="100%" stop-color="#00F0FF"/>
+        </linearGradient>
+
+        <!-- Gradiente Subtítulo TRVE HERO -->
+        <linearGradient id="gradHero" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#00F0FF"/>
+            <stop offset="55%" stop-color="#0044FF"/>
+            <stop offset="100%" stop-color="#FF007F"/>
+        </linearGradient>
+
+        <!-- Filtros de Brillo Neón -->
+        <filter id="neonGlow" x="-25%" y="-25%" width="150%" height="150%">
+            <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+            <feMerge>
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+        </filter>
+        <filter id="textGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="4" result="blur"/>
+            <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+        </filter>
+
+        <!-- Importación de fuentes para renderizado directo -->
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=Metal+Mania&amp;family=Rajdhani:wght@700&amp;display=swap');
+            .title-xpider {
+                font-family: 'Metal Mania', 'Impact', serif;
+                font-size: 98px;
+                letter-spacing: 6px;
+                text-anchor: middle;
+                fill: url(#gradXpider);
+            }
+            .title-hero {
+                font-family: 'Metal Mania', 'Impact', serif;
+                font-size: 58px;
+                letter-spacing: 10px;
+                text-anchor: middle;
+                fill: url(#gradHero);
+            }
+            .subtitle-badge {
+                font-family: 'Rajdhani', sans-serif;
+                font-size: 16px;
+                font-weight: 700;
+                letter-spacing: 7px;
+                text-anchor: middle;
+                fill: #00F0FF;
+            }
+        </style>
+    </defs>
+
+    <!-- Emblema Sagrado: Araña Geométrica Wixárika + Ojo de Dios -->
+    <g transform="translate(200, 10) scale(1)">
+        <!-- Rombos Ojo de Dios -->
+        <polygon points="100,8 192,100 100,192 8,100" fill="none" stroke="#FF6600" stroke-width="3" stroke-dasharray="6,4" filter="url(#neonGlow)"/>
+        <polygon points="100,24 176,100 100,176 24,100" fill="none" stroke="#00F0FF" stroke-width="2.5"/>
+        <polygon points="100,42 158,100 100,158 42,100" fill="none" stroke="#FFD700" stroke-width="2"/>
+
+        <!-- Patas Simétricas de la Araña -->
+        <g stroke="url(#gradWeb)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" filter="url(#neonGlow)">
+            <!-- Izquierda -->
+            <polyline points="82,92 52,65 30,38"/>
+            <polyline points="78,100 40,92 18,75"/>
+            <polyline points="78,108 42,118 22,138"/>
+            <polyline points="85,118 55,145 36,172"/>
+            <!-- Derecha -->
+            <polyline points="118,92 148,65 170,38"/>
+            <polyline points="122,100 160,92 182,75"/>
+            <polyline points="122,108 158,118 178,138"/>
+            <polyline points="115,118 145,145 164,172"/>
+        </g>
+
+        <!-- Cuerpo de la Araña (Rombo de Chaquira y Ojo Central) -->
+        <polygon points="100,66 122,95 100,136 78,95" fill="#1a0612" stroke="#FFD700" stroke-width="3"/>
+        <polygon points="100,76 113,95 100,122 87,95" fill="#FF007F" opacity="0.9"/>
+        <circle cx="100" cy="95" r="7" fill="#00F0FF" filter="url(#neonGlow)"/>
+        <circle cx="100" cy="95" r="3" fill="#07040a"/>
+
+        <!-- Cuentas Sagradas en las Puntas -->
+        <circle cx="100" cy="8" r="4.5" fill="#FFD700"/>
+        <circle cx="192" cy="100" r="4.5" fill="#00F0FF"/>
+        <circle cx="100" cy="192" r="4.5" fill="#FF007F"/>
+        <circle cx="8" cy="100" r="4.5" fill="#FF6600"/>
+    </g>
+
+    <!-- Tipografía del Logo -->
+    <text x="300" y="226" class="subtitle-badge" filter="url(#neonGlow)">★ EDICIÓN SAGRADA ★</text>
+
+    <!-- Sombra dura inferior + Texto Principal XPIDER -->
+    <text x="300" y="318" class="title-xpider" fill="#1a0612" style="fill:#1a0612;">XPIDER</text>
+    <text x="300" y="314" class="title-xpider" filter="url(#textGlow)">XPIDER</text>
+
+    <!-- Sombra dura inferior + Texto Secundario TRVE HERO -->
+    <text x="300" y="378" class="title-hero" fill="#060e1f" style="fill:#060e1f;">TRVE HERO</text>
+    <text x="300" y="374" class="title-hero" filter="url(#textGlow)">TRVE HERO</text>
+</svg>

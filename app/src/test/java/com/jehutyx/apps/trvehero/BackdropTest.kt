@@ -2,7 +2,6 @@ package com.jehutyx.apps.trvehero
 
 import androidx.compose.ui.geometry.Size
 import com.jehutyx.apps.trvehero.core.career.Venue
-import com.jehutyx.apps.trvehero.core.game.ArtStyle
 import com.jehutyx.apps.trvehero.ui.game.Backdrop
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -14,9 +13,8 @@ class BackdropTest {
 
     @Test
     fun eachPlaceHasItsPicture() {
-        assertEquals(listOf(null, null, Backdrop.CLUB, Backdrop.THEATER, Backdrop.ARENA, null), Venue.entries.map { Backdrop.of(it, ArtStyle.HUICHOL) })
-        assertNull(Backdrop.of(null, ArtStyle.HUICHOL))
-        for (venue in Venue.entries) assertNull(Backdrop.of(venue, ArtStyle.NOTHING))
+        assertEquals(listOf(null, null, Backdrop.CLUB, Backdrop.THEATER, Backdrop.ARENA, null), Venue.entries.map { Backdrop.of(it) })
+        assertNull(Backdrop.of(null))
     }
 
     @Test

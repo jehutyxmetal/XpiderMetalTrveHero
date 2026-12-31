@@ -12,11 +12,11 @@ Parte de *Metal Hero*, el juego incluido en XpiderMetal.
 | Orientación | Vertical y horizontal |
 | Tecnología | Kotlin y Jetpack Compose, como Metal Hero. Sin motor de juegos |
 | Escenario | 2.5D: capas planas con profundidad, sin modelos 3D |
-| Estilo | Abstracto Nothing: siluetas geométricas y de puntos en negro, blanco y rojo, generadas por código |
+| Estilo | Neón huichol: cuentas de vidrio sobre obsidiana, dibujadas por código (fase 11). Al principio fue abstracto, en negro, blanco y rojo |
 | Carrera | Banda propia: nombre, logo, fans, dinero, instrumentos y escenarios |
 | Distribución | App independiente, por releases de GitHub para Obtainium |
 | Relación con XpiderMetal | El botón «Jugar en Metal Hero» del reproductor abre la canción en este juego |
-| Diseño UI/UX | Skill `/nothing-design`, cuando el juego ya se pueda tocar |
+| Diseño UI/UX | Skill `/huichol-design` desde la fase 11. Antes, `/nothing-design` |
 
 Fuera de la primera versión: multijugador, importar canciones de Clone Hero, guitarras USB o Bluetooth, Google Play y el
 Puzle de portadas.
@@ -100,7 +100,7 @@ Cada fase termina en algo que se puede instalar y comprobar.
   analizarla, aunque se esté midiendo otra.
 - Una canción se reconoce por su tamaño y un trozo del centro de su archivo, no por el número que le da Android ni por el título.
   Así vale en otro teléfono con el mismo archivo. Otra copia con otra calidad se analiza de nuevo.
-- «Respaldo», en la portada, guarda un `.zip` con los ritmos y las notas editadas a mano. No lleva música, récords ni la banda.
+- «Respaldo y restauración», en Opciones, guarda un `.zip` con los ritmos y las notas editadas a mano. No lleva música, récords ni la banda.
 - Al restaurar, un nivel que ya está editado en el teléfono no se cambia.
 - Si mejora la detección (`SongHits.VERSION`), los ritmos anteriores se analizan de nuevo; las notas editadas se conservan.
 
@@ -149,6 +149,8 @@ Cada fase termina en algo que se puede instalar y comprobar.
 
 ### 7. Diseño UI/UX con `/nothing-design` (hecha; falta que apruebes las pantallas)
 
+Sustituida por la fase 11: ni este estilo ni sus fuentes están ya en la app.
+
 - Solo modo oscuro: negro con datos en blanco. El rojo se guarda para la furia, los récords nuevos y los avisos.
 - Fuentes incluidas en la app: Doto (el dato principal de cada pantalla), Space Grotesk (textos) y Space Mono (etiquetas y cifras).
 - Componentes comunes en `ui/components/Parts.kt`; todas las pantallas usan los mismos.
@@ -177,7 +179,7 @@ Cada fase termina en algo que se puede instalar y comprobar.
 
 - Salen de la hoja de modelo del héroe, recortada en piezas (`drawable-nodpi`) que el código mueve. Van a todo color, aunque el resto
   siga en negro, blanco y rojo. El ajolote es también el icono de la app.
-- **Furia automática:** opción en «Botones y efectos», apagada al principio. Con ella, la Furia empieza en cuanto está lista.
+- **Furia automática:** opción en «Opciones», apagada al principio. Con ella, la Furia empieza en cuanto está lista.
 - **Furia:** las cuerdas sueltan chispas, y el gallo sale unos dos segundos detrás del mástil con un canto corto hecho por código.
 - **Nota mantenida:** su barra brilla, la cuerda vibra y la energía baja hasta el dedo.
 - **Final:** con 70 % de precisión o más el héroe toca la escoba como guitarra; con menos, la levanta; si el público echa a la
@@ -187,6 +189,8 @@ Cada fase termina en algo que se puede instalar y comprobar.
 - **Lista cuando:** mantiene los 60 fps en el teléfono y te convencen los personajes al jugar.
 
 ### 10. Estética huichol (en curso)
+
+El estambre y «Nothing» se quitaron en la fase 11; se conservan las figuras, los estilos de nota y los escenarios.
 
 Inspirada en los cuadros de estambre del pueblo wixárika. Los dibujos son propios, hechos por código.
 
@@ -209,6 +213,33 @@ Inspirada en los cuadros de estambre del pueblo wixárika. Los dibujos son propi
   carrera sigue el muro de puntos.
   - Medido en el emulador, en Arena, en vertical, unos 13 segundos: 0,51 % de fotogramas tardíos (4 de 780).
 - **Lista cuando:** apruebas las pantallas y mantiene los 60 fps en el teléfono.
+
+### 11. Diseño neón huichol (hecha; falta que apruebes las capturas)
+
+Sustituye al estambre de la fase 10 y a «Nothing». Sigue la skill `.claude/skills/huichol-design`.
+
+1. **Base (hecha; falta que apruebes las capturas):** colores en `ui/theme/Neon.kt`, Metal Mania y Rajdhani en `Type.kt`, y la araña de
+   `imgs/logo.svg` como icono y al abrir la app. El logo completo es `drawable-nodpi/logo.webp`.
+2. **Componentes y portada (hechos; falta que apruebes las capturas):** en `ui/components/NeonParts.kt`: botones con gema, marco y
+   filas de cuentas, interruptor, deslizador, medallones, ventanas y fondo de telaraña. El fondo se queda quieto sin «Escenario con
+   movimiento» o con una ventana encima. Lo que hay tras una ventana se desenfoca desde Android 12; antes solo se oscurece.
+   Con la skill ampliada: casillas, botones de opción, campo de texto, selectores en dorado y ventanas con título y botón de cerrar.
+   Dos colores tienen más luz que en la skill, para que se lean: el borde de lo apagado y el texto de ayuda de los campos.
+   La portada tiene Carrera, Elegir una canción, Récords y Opciones. En Opciones (`OptionsScreen.kt`): Botones y efectos, Furia
+   automática, Desintegrar las notas, Escenario con movimiento, retraso del sonido, calibrar y respaldo; las jugadas hace poco están al principio de la pantalla de elegir.
+   La pantalla de la canción tiene la portada grande y los niveles en tres fichas con llamas (`LevelTiles.kt`).
+   Medido en el emulador, 8 segundos en la portada: ningún fotograma tardío de 483.
+3. **Resto de los menús (hechos; falta que apruebes las capturas):** carrera, tienda, banda, concierto, récords, respaldo, elección de
+   nivel, calibrador y editor. Fondo de telaraña más tenue donde hay texto; quieto, sin fondo, en el calibrador y el editor. Los colores
+   de los carriles están en `NeonLanes` (`Neon.kt`): los usan el editor y la partida.
+4. **Partida en chaquira neón (hecha; falta que apruebes las capturas):** mástil, notas, botones, furia, combo, golpes, gallo, pausa y
+   final. Se conservan las cinco figuras, los dos estilos de nota y el sitio de cada control. Está en `ui/game/NeonNeck.kt`, que
+   sustituye a `YarnNeck.kt`: las cuentas se dibujan una vez y luego solo se mueven.
+   Medido en el emulador con un jugador automático: ningún fotograma tardío de 1.893 con golpes y furia, de 1.058 con notas largas, ni
+   de 474 tumbado. Sin tocar nada tarda lo mismo que con el estambre. Falta un teléfono real.
+5. **Limpieza (hecha):** fuera «Nothing» con su opción, el estambre, las fuentes Doto, Space Grotesk y Space Mono, y los textos sin
+   uso. Quien tuviera elegido «Nothing» pasa al neón. Comprobado con capturas de antes y después de 14 pantallas: solo cambia
+   «Botones y efectos», que ya no tiene la fila «Estilo». En la partida, ningún fotograma tardío de 627.
 
 ## Riesgos
 

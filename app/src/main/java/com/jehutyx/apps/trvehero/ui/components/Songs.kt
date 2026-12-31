@@ -1,7 +1,8 @@
 package com.jehutyx.apps.trvehero.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,9 +25,7 @@ import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,22 +38,26 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.core.model.Track
+import com.jehutyx.apps.trvehero.core.util.withThousands
+import com.jehutyx.apps.trvehero.ui.game.RecentGame
+import com.jehutyx.apps.trvehero.ui.game.part
+import com.jehutyx.apps.trvehero.ui.theme.Neon
 import kotlin.math.min
 
-/** Only one song, chosen by touching it. */
+/** Only one song, chosen by touching it. The [recent] ones are first, until something is searched. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SongPickerSheet(tracks: List<Track>, onPick: (Track) -> Unit, onDismiss: () -> Unit) {
+internal fun SongPickerSheet(tracks: List<Track>, recent: List<RecentGame>, onPick: (Track) -> Unit, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    Sheet(stringResource(R.string.game_pick_song), Neon.Green, onDismiss) {
         Column(Modifier.fillMaxHeight().imePadding().navigationBarsPadding()) {
             SearchField(query) { query = it }
             val words = query.trim()
@@ -64,33 +67,41 @@ fun SongPickerSheet(tracks: List<Track>, onPick: (Track) -> Unit, onDismiss: () 
             }
             if (shown.isEmpty()) Hint(stringResource(R.string.no_songs), Modifier.padding(24.dp))
             LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
-                items(shown, key = { it.id }) { track ->
-                    SongLabel(
-                        track.title, "${track.artist} · ${track.album}", track.albumArtUri,
-                        Modifier.fillMaxWidth().clickable { onPick(track) }.padding(horizontal = 24.dp, vertical = 10.dp)
-                    )
+                if (words.isEmpty() && recent.isNotEmpty()) {
+                    item { Label(R.string.game_recent, Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 4.dp).semantics { heading() }) }
+                    items(recent, key = { "recent ${it.track.id}" }) { game ->
+                        SongLabel(
+                            game.track.title, game.record?.part() ?: stringResource(R.string.game_never_finished), game.track.albumArtUri,
+                            Modifier.songRow { onPick(game.track) }, end = game.record?.best?.score?.withThousands()
+                        )
+                    }
+                    item { Label(R.string.game_all_songs, Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 4.dp).semantics { heading() }) }
                 }
+                items(shown, key = { it.id }) { track -> SongLabel(track.title, "${track.artist} · ${track.album}", track.albumArtUri, Modifier.songRow { onPick(track) }) }
             }
         }
     }
 }
 
 @Composable
-private fun SearchField(query: String, onChange: (String) -> Unit) = LineField(query, onChange, stringResource(R.string.search_hint), Modifier.padding(horizontal = 24.dp))
+private fun Modifier.songRow(onClick: () -> Unit): Modifier =
+    padding(horizontal = 24.dp, vertical = 4.dp).neonRow(onClick = onClick).padding(10.dp)
 
-/** Something to write, over a line. */
 @Composable
-fun LineField(text: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.titleLarge) {
-    val colors = MaterialTheme.colorScheme
+private fun SearchField(query: String, onChange: (String) -> Unit) = LineField(query, onChange, stringResource(R.string.search_hint), Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp))
+
+/** Something to write, in a frame that shines while it is written. */
+@Composable
+fun LineField(text: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
+    val touches = remember { MutableInteractionSource() }
+    val isFocused by touches.collectIsFocusedAsState()
+    val neon = MaterialTheme.typography.bodyLarge.copy(color = Neon.Text)
     BasicTextField(
-        text, onChange, modifier.fillMaxWidth().semantics { contentDescription = hint }, textStyle = style.copy(color = colors.onBackground), singleLine = true, cursorBrush = SolidColor(colors.primary),
+        text, onChange, modifier.fillMaxWidth().semantics { contentDescription = hint }, textStyle = neon, singleLine = true, interactionSource = touches, cursorBrush = SolidColor(Neon.Turquoise),
         decorationBox = { field ->
-            Column {
-                Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), Alignment.CenterStart) {
-                    if (text.isEmpty()) Text(hint, color = colors.onSurfaceVariant, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    field()
-                }
-                Divider(if (text.isEmpty()) colors.outline else colors.onBackground)
+            Box(Modifier.fillMaxWidth().neonField(isFocused).heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp), Alignment.CenterStart) {
+                if (text.isEmpty()) Text(hint, color = Neon.Hint, style = neon, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                field()
             }
         }
     )
@@ -108,7 +119,7 @@ fun SongLabel(title: String, detail: String, coverUri: String?, modifier: Modifi
                 maxLines = 2, overflow = TextOverflow.Ellipsis
             )
         }
-        if (end != null) Text(end, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        if (end != null) Text(end, Modifier.padding(start = 12.dp), Neon.Solar, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 

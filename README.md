@@ -71,6 +71,5 @@ El plan y las decisiones están en [docs/PLAN.md](docs/PLAN.md), y los pasos de 
 
 ## Licencia
 
-[GPL-3.0](LICENSE). Las fuentes [Doto](https://github.com/oliverlalan/Doto),
-[Space Grotesk](https://github.com/floriankarsten/space-grotesk) y [Space Mono](https://github.com/googlefonts/spacemono) son de sus
-autores, con la [SIL Open Font License 1.1](https://openfontlicense.org).
+[GPL-3.0](LICENSE). Las fuentes [Metal Mania](https://github.com/google/fonts/tree/main/ofl/metalmania) y
+[Rajdhani](https://github.com/google/fonts/tree/main/ofl/rajdhani) son de sus autores, con la [SIL Open Font License 1.1](https://openfontlicense.org).

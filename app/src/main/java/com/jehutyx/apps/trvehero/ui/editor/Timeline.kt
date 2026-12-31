@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
@@ -20,9 +21,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -42,16 +43,11 @@ import com.jehutyx.apps.trvehero.core.game.GameNote
 import com.jehutyx.apps.trvehero.core.game.Instrument
 import com.jehutyx.apps.trvehero.core.game.WaveFinder
 import com.jehutyx.apps.trvehero.core.util.DurationFormatter
-import com.jehutyx.apps.trvehero.ui.components.isYarn
-import com.jehutyx.apps.trvehero.ui.game.DrumColors
-import com.jehutyx.apps.trvehero.ui.game.LaneColors
-import com.jehutyx.apps.trvehero.ui.game.LaneMark
-import com.jehutyx.apps.trvehero.ui.game.drawMark
 import com.jehutyx.apps.trvehero.ui.game.label
 import com.jehutyx.apps.trvehero.ui.theme.Motif
-import com.jehutyx.apps.trvehero.ui.theme.Yarn
-import com.jehutyx.apps.trvehero.ui.theme.Yarns
-import com.jehutyx.apps.trvehero.ui.theme.signal
+import com.jehutyx.apps.trvehero.ui.theme.Neon
+import com.jehutyx.apps.trvehero.ui.theme.NeonDrums
+import com.jehutyx.apps.trvehero.ui.theme.NeonLanes
 import kotlin.math.abs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.map
@@ -129,10 +125,9 @@ internal fun Timeline(viewModel: EditorViewModel, isWide: Boolean, modifier: Mod
     val said = stringResource(R.string.editor_timeline)
     val loudest = remember(viewModel.wave) { (viewModel.wave.maxOrNull() ?: 0).coerceAtLeast(1).toFloat() }
     val job = remember { arrayOfNulls<Job>(1) }
-    val isYarn = isYarn
-    val signal = signal()
+    val signal = Neon.Peyote
     val screen = LocalDensity.current
-    val ink = remember(isYarn, instrument, screen) { TimelineInk(isYarn, instrument, with(screen) { TimelineView.NOTE.dp.toPx() }) }
+    val ink = remember(instrument, screen) { TimelineInk(instrument, with(screen) { TimelineView.NOTE.dp.toPx() }) }
     Canvas(
         modifier.clipToBounds().semantics { contentDescription = said }.systemGestureExclusion().pointerInput(viewModel, isWide, lanes) {
             fun view() = TimelineView(Size(size.width.toFloat(), size.height.toFloat()), isWide, lanes, viewModel.cursorMs, viewModel.dpPerMs * density, density)
@@ -217,18 +212,16 @@ internal fun Timeline(viewModel: EditorViewModel, isWide: Boolean, modifier: Mod
     }
 }
 
-/** The colors of the picture in each style. What is made only once is here too. */
-private class TimelineInk(isYarn: Boolean, instrument: Instrument, noteSize: Float) {
-    private val isDrums = instrument == Instrument.DRUMS
-    val yarns: List<Yarn>? = if (!isYarn) null else if (isDrums) Yarns.drums else Yarns.lanes
-    val colors = yarns?.map { it.base } ?: if (isDrums) DrumColors else LaneColors
-    val motifs = yarns.orEmpty().indices.map { Motif.of(it).path(noteSize * 0.72f) }
-    val back = if (isYarn) Yarns.Ink else Color.Black
-    val wave = if (isYarn) Yarns.Turquoise.base else Color(0xFF8A8A8A)
-    val beat = if (isYarn) Color(0xFF6A4BB0) else Color(0xFF555555)
-    val part = if (isYarn) Color(0xFF2A1850) else Color(0xFF262626)
-    val edge = if (isYarn) Yarns.Pink.base else Color(0xFF999999)
-    val lane = if (isYarn) Color(0xFF3A2466) else Color(0xFF333333)
+/** The colors of the picture. What is made only once is here too. */
+private class TimelineInk(instrument: Instrument, noteSize: Float) {
+    val lanes = if (instrument == Instrument.DRUMS) NeonDrums else NeonLanes
+    val motifs = lanes.indices.map { Motif.of(it).path(noteSize * 0.72f) }
+    val back = Neon.Obsidian
+    val wave = Neon.Turquoise.copy(alpha = 0.7f)
+    val beat = Color(0xFF7A6A94)
+    val part = Color(0xFF2E2438)
+    val edge = Neon.Solar
+    val lane = Color(0xFF40324F)
 }
 
 /** @param loudest of all the song, for a quiet one to be seen as well */
@@ -263,23 +256,20 @@ private fun DrawScope.drawLines(view: TimelineView, viewModel: EditorViewModel, 
 }
 
 private fun DrawScope.drawNote(view: TimelineView, note: GameNote, ink: TimelineInk, isSelected: Boolean, hasLength: Boolean, hasMark: Boolean) {
-    val color = ink.colors[note.lane]
-    val yarn = ink.yarns?.get(note.lane)
+    val glass = ink.lanes[note.lane]
     val middle = view.middle(note.lane)
     val head = view.point(note.timeMs.toFloat(), middle)
-    if (note.isLong) drawLine(color.copy(alpha = 0.5f), head, view.point(note.endMs.toFloat(), middle), view.noteSize * 0.6f)
+    if (note.isLong) drawLine(glass.base.copy(alpha = 0.5f), head, view.point(note.endMs.toFloat(), middle), view.noteSize * 0.6f)
     val wide = view.laneSize * 0.78f
     val size = if (view.isWide) Size(view.noteSize, wide) else Size(wide, view.noteSize)
     val corner = CornerRadius(view.noteSize / 2)
     val from = head - Offset(size.width / 2, size.height / 2)
-    drawRoundRect(color, from, size, corner)
-    if (yarn != null) {
-        // From its edge to its middle
-        for ((inset, tint) in listOf(0.09f to yarn.deep, 0.18f to yarn.base, 0.32f to yarn.light)) (inset * view.noteSize).let {
-            drawRoundRect(tint, from + Offset(it, it), Size(size.width - 2 * it, size.height - 2 * it), CornerRadius(view.noteSize / 2 - it))
-        }
-        if (hasMark) translate(head.x, head.y) { drawPath(ink.motifs[note.lane], Yarns.Ink) }
-    } else if (hasMark) drawMark(Path(), LaneMark.of(note.lane), Color.Black, head, view.noteSize * 0.55f)
+    drawRoundRect(glass.base, from, size, corner)
+    // From its edge to its middle
+    for ((inset, tint) in listOf(0.09f to glass.deep, 0.18f to glass.base, 0.32f to glass.light)) (inset * view.noteSize).let {
+        drawRoundRect(tint, from + Offset(it, it), Size(size.width - 2 * it, size.height - 2 * it), CornerRadius(view.noteSize / 2 - it))
+    }
+    if (hasMark) translate(head.x, head.y) { drawPath(ink.motifs[note.lane], Neon.Obsidian) }
     if (!isSelected) return
     val edge = 4.dp.toPx()
     drawRoundRect(Color.White, from - Offset(edge, edge), Size(size.width + edge * 2, size.height + edge * 2), CornerRadius(view.noteSize / 2 + edge), style = Stroke(2.dp.toPx()))

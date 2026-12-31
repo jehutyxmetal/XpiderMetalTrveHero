@@ -2,6 +2,7 @@ package com.jehutyx.apps.trvehero.ui.career
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,7 +16,6 @@ import com.jehutyx.apps.trvehero.core.career.Gear
 import com.jehutyx.apps.trvehero.core.career.GearKind
 import com.jehutyx.apps.trvehero.core.career.Logo
 import com.jehutyx.apps.trvehero.core.career.Venue
-import com.jehutyx.apps.trvehero.ui.components.isYarn
 
 @get:StringRes
 internal val Venue.label: Int
@@ -64,19 +64,18 @@ internal val Gear.label: Int
 
 @Composable
 internal fun LogoView(logo: Logo, color: BandColor, modifier: Modifier) {
-    val isYarn = isYarn
-    val off = if (isYarn) MaterialTheme.colorScheme.outlineVariant else Color(0xFF2A2A2A)
-    Canvas(modifier) { drawLogo(logo, Color(color.argb), off, isYarn) }
+    val off = MaterialTheme.colorScheme.outlineVariant
+    Canvas(modifier) { drawLogo(logo, Color(color.argb), off) }
 }
 
-/** @param hasBeads each dot is a glass bead, with its light */
-private fun DrawScope.drawLogo(logo: Logo, color: Color, off: Color, hasBeads: Boolean) {
+/** Each dot is a glass bead, with its light. */
+private fun DrawScope.drawLogo(logo: Logo, color: Color, off: Color) {
     val gap = size.minDimension / Logo.SIDE
     for (row in 0 until Logo.SIDE) for (column in 0 until Logo.SIDE) {
         val isOn = logo.isOn(column, row)
         val center = Offset((column + 0.5f) * gap, (row + 0.5f) * gap)
         drawCircle(if (isOn) color else off, gap * if (isOn) 0.42f else 0.2f, center)
-        if (hasBeads && isOn) {
+        if (isOn) {
             drawCircle(lerp(color, Color.Black, 0.45f), gap * 0.14f, center)
             drawCircle(Color.White, gap * 0.09f, center - Offset(gap * 0.2f, gap * 0.2f), alpha = 0.7f)
         }

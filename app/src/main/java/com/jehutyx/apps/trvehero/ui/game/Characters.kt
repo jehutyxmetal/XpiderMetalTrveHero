@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
@@ -36,11 +38,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import com.jehutyx.apps.trvehero.R
-import com.jehutyx.apps.trvehero.core.game.ArtStyle
 import com.jehutyx.apps.trvehero.core.game.Ending
-import com.jehutyx.apps.trvehero.ui.theme.LocalArt
-import com.jehutyx.apps.trvehero.ui.theme.Signal
-import com.jehutyx.apps.trvehero.ui.theme.Yarns
+import com.jehutyx.apps.trvehero.ui.components.Beads
+import com.jehutyx.apps.trvehero.ui.components.drawBead
+import com.jehutyx.apps.trvehero.ui.theme.Neon
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -48,12 +49,18 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 
+/** The light behind the hero, with beads around it. A song that failed leaves only its embers. */
+private fun DrawScope.drawHeroSun(radius: Float, middle: Offset, isDim: Boolean) {
+    if (radius <= 0f) return
+    val colors = if (isDim) listOf(Neon.Marigold, Neon.Crimson) else listOf(Neon.Solar, Neon.Marigold)
+    drawCircle(Brush.radialGradient(colors, middle, radius), radius, middle)
+    for (at in 0 until SUN_BEADS) (at * 2f * PI.toFloat() / SUN_BEADS).let { drawBead(middle + Offset(cos(it), sin(it)) * radius, radius * 0.058f, Beads[at % Beads.size]) }
+}
+
 /** The rooster crows behind the neck when the fury begins, and goes away. Nothing the rest of the time. */
 @Composable
 internal fun Rooster(viewModel: GameViewModel, isCalm: Boolean, modifier: Modifier = Modifier) {
     val image = picture(R.drawable.rooster)
-    val isYarn = LocalArt.current == ArtStyle.HUICHOL
-    val path = remember { Path() }
     Spacer(modifier.drawBehind {
         // Read with each frame, only while drawing
         viewModel.timeMs
@@ -62,11 +69,11 @@ internal fun Rooster(viewModel: GameViewModel, isCalm: Boolean, modifier: Modifi
         val since = viewModel.furyAtNs
         if (since == 0L) return@drawBehind
         val seconds = (System.nanoTime() - since) / 1e9f
-        if (seconds in 0f..ROOSTER_SECONDS) drawRooster(image, path, seconds, isCalm, isYarn)
+        if (seconds in 0f..ROOSTER_SECONDS) drawRooster(image, seconds, isCalm)
     })
 }
 
-private fun DrawScope.drawRooster(image: ImageBitmap, path: Path, seconds: Float, isCalm: Boolean, isYarn: Boolean) {
+private fun DrawScope.drawRooster(image: ImageBitmap, seconds: Float, isCalm: Boolean) {
     val isWide = size.width > size.height
     // Behind the neck, where it hides no note
     val tall = if (isWide) size.height * 0.5f else minOf(size.height * 0.3f, size.width * 0.72f)
@@ -80,17 +87,7 @@ private fun DrawScope.drawRooster(image: ImageBitmap, path: Path, seconds: Float
     val crow = if (isCalm) 0f else maxOf(0.4f * crowing(seconds, 0.42f), crowing(seconds - 0.42f, 0.8f))
     val middle = feet - Offset(0f, tall * 0.52f)
 
-    if (isYarn) drawYarnSun(path, middle, tall * 0.5f * grown, if (isCalm) 0f else seconds * 0.5f, crow, alpha)
-    else drawCircle(Signal, tall * 0.62f * grown, middle, alpha = 0.85f * alpha)
-    if (!isCalm && !isYarn) for (ray in 0 until RAYS) {
-        val angle = ray * 2f * PI.toFloat() / RAYS + seconds * 0.5f
-        val way = Offset(cos(angle), sin(angle))
-        val reach = if (ray % 2 == 0) 0.98f else 0.82f
-        drawLine(
-            Signal, middle + way * (tall * 0.68f * grown), middle + way * (tall * (0.72f + (reach - 0.72f) * (0.6f + 0.4f * crow)) * grown),
-            strokeWidth = tall * 0.022f, cap = StrokeCap.Round, alpha = alpha
-        )
-    }
+    drawBeadSun(middle, tall * 0.5f * grown, if (isCalm) 0f else seconds * 0.5f, crow, alpha)
     withTransform({
         translate(feet.x - wide / 2, feet.y - tall)
         scale(grown * (1f - 0.04f * crow), grown * (1f + 0.09f * crow), Offset(wide / 2, tall))
@@ -105,19 +102,21 @@ private fun DrawScope.drawRooster(image: ImageBitmap, path: Path, seconds: Float
     }
 }
 
-/** A sun of threads, whose rays are flames that grow with the cry. */
-private fun DrawScope.drawYarnSun(path: Path, middle: Offset, radius: Float, turn: Float, crow: Float, alpha: Float) {
-    for ((part, color) in listOf(1f to Yarns.Pink.base, 0.7f to Yarns.Yellow.base)) for (ray in 0 until SUN_RAYS) {
+/** A sun of glass, whose rays are beads that go farther with the cry. */
+private fun DrawScope.drawBeadSun(middle: Offset, radius: Float, turn: Float, crow: Float, alpha: Float) {
+    for (ray in 0 until SUN_RAYS) {
         val angle = turn + ray * 2f * PI.toFloat() / SUN_RAYS
-        val long = radius * (0.24f + 0.16f * crow) * part
-        path.petal(middle + Offset(cos(angle), sin(angle)) * (radius * 1.04f + long * 0.7f), long, angle)
-        drawPath(path, color, alpha = alpha)
+        val way = Offset(cos(angle), sin(angle))
+        RayBeads.forEachIndexed { index, color -> drawBead(middle + way * (radius * (1.1f + (0.13f + 0.07f * crow) * index)), radius * (0.05f - 0.009f * index), color, alpha) }
     }
-    SunYarns.forEachIndexed { index, color -> drawCircle(color, radius * (1f - 0.09f * index), middle, alpha = alpha) }
+    SunRings.forEachIndexed { index, color -> drawCircle(color, radius * (1f - 0.13f * index), middle, alpha = alpha) }
+    for (at in 0 until SUN_BEADS) (at * 2f * PI.toFloat() / SUN_BEADS - turn).let { drawBead(middle + Offset(cos(it), sin(it)) * (radius * 0.935f), radius * 0.055f, Beads[at % Beads.size], alpha) }
 }
 
 private const val SUN_RAYS = 18
-private val SunYarns = listOf(Yarns.Ink, Yarns.Red.deep, Yarns.Red.base, Yarns.Orange.base, Yarns.Yellow.base, Yarns.Orange.base, Yarns.Red.base, Yarns.Pink.deep)
+private const val SUN_BEADS = 48
+private val RayBeads = listOf(Neon.Solar, Neon.Marigold, Neon.Peyote)
+private val SunRings = listOf(Neon.Obsidian, Neon.Crimson, Neon.Marigold, Neon.Solar, Neon.Marigold, Neon.Crimson)
 
 private fun crowing(seconds: Float, lasts: Float): Float = if (seconds !in 0f..lasts) 0f else sin(seconds / lasts * PI.toFloat())
 
@@ -153,7 +152,7 @@ internal fun HeroShow(ending: Ending, sinceNs: Long, isCalm: Boolean, height: Dp
             translate(-SHEET_CORNER.x, -SHEET_CORNER.y)
         }) {
             // His clothes are as dark as the screen
-            drawCircle(if (ending == Ending.THROW) Color(0xFF999999) else Color(0xFFF4F3EE), HALO * pose.halo, Offset(FEET.x, 645f))
+            drawHeroSun(HALO * pose.halo, Offset(FEET.x, 645f), isDim = ending == Ending.THROW)
             withTransform({
                 translate(0f, -pose.jump)
                 scale(2f - pose.squash, pose.squash, FEET)
@@ -306,7 +305,6 @@ internal fun DrawScope.drawSleeve(path: Path, shoulder: Offset, elbow: Offset, h
 }
 
 private const val ROOSTER_SECONDS = 2.1f
-private const val RAYS = 24
 
 /** What is seen of the drawing that the hero was cut from. */
 private val SHEET_CORNER = Offset(100f, 85f)

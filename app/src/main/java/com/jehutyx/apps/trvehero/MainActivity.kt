@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -36,7 +37,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -60,16 +63,20 @@ import com.jehutyx.apps.trvehero.ui.career.GigScreen
 import com.jehutyx.apps.trvehero.ui.career.GigViewModel
 import com.jehutyx.apps.trvehero.ui.career.ShopScreen
 import com.jehutyx.apps.trvehero.ui.components.Choice
+import com.jehutyx.apps.trvehero.ui.components.SacredBackground
 import com.jehutyx.apps.trvehero.ui.editor.EditorScreen
 import com.jehutyx.apps.trvehero.ui.editor.EditorViewModel
 import com.jehutyx.apps.trvehero.ui.game.BackupScreen
 import com.jehutyx.apps.trvehero.ui.game.GameRecordsScreen
 import com.jehutyx.apps.trvehero.ui.game.GameScreen
 import com.jehutyx.apps.trvehero.ui.game.GameViewModel
+import com.jehutyx.apps.trvehero.ui.game.OptionsScreen
 import com.jehutyx.apps.trvehero.ui.game.Wordmark
+import com.jehutyx.apps.trvehero.ui.theme.LocalBackstage
 import com.jehutyx.apps.trvehero.ui.theme.TrveHeroTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -86,11 +93,14 @@ class MainActivity : ComponentActivity() {
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         setContent {
-            // Nothing until it is read, or the other style would be seen for an instant
-            val art by remember { settings.options.map { it.art } }.collectAsStateWithLifecycle(null)
-            TrveHeroTheme(art ?: return@setContent) {
+            // Nothing until it is read, or what decorates would move for an instant
+            val asked by remember { settings.options.map { it.movesStage }.distinctUntilChanged() }.collectAsStateWithLifecycle(null)
+            val moves = asked ?: return@setContent
+            TrveHeroTheme(moves) {
                 HideBarsLyingDown(window)
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                val backstage = LocalBackstage.current
+                // Android has no blur before 12, and there it is only darker
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).graphicsLayer { renderEffect = if (backstage.windows > 0) BlurEffect(8.dp.toPx(), 8.dp.toPx()) else null }) {
                     MusicPermission(onGranted = library::refresh) { Screens(requests, onExit = ::finish) }
                 }
             }
@@ -123,7 +133,7 @@ private fun Screens(requests: SongRequests, onExit: () -> Unit) {
     LaunchedEffect(wanted) { if (wanted != null && navigation.currentDestination != null) navigation.popBackStack(GAME, inclusive = false) }
     NavHost(navigation, startDestination = GAME) {
         fun open(route: String) = navigation.navigate(route) { launchSingleTop = true }
-        composable(GAME) { GameScreen(hiltViewModel(), onExit = onExit, onOpenRecords = { open(RECORDS) }, onOpenBackup = { open(BACKUP) }, onOpenCareer = { open(CAREER) }, onEdit = { track, instrument, level -> open("$EDITOR/${track.id}/${instrument.name}/${level.name}") }) }
+        composable(GAME) { GameScreen(hiltViewModel(), onExit = onExit, onOpenOptions = { open(OPTIONS) }, onOpenRecords = { open(RECORDS) }, onOpenCareer = { open(CAREER) }, onEdit = { track, instrument, level -> open("$EDITOR/${track.id}/${instrument.name}/${level.name}") }) }
         composable("$EDITOR/{${EditorViewModel.TRACK}}/{${EditorViewModel.INSTRUMENT}}/{${EditorViewModel.LEVEL}}") {
             EditorScreen(
                 hiltViewModel(),
@@ -132,7 +142,7 @@ private fun Screens(requests: SongRequests, onExit: () -> Unit) {
             )
         }
         composable("$TEST/{${GameViewModel.TRACK}}/{${GameViewModel.INSTRUMENT}}/{${GameViewModel.LEVEL}}/{${GameViewModel.FROM}}") {
-            GameScreen(hiltViewModel(), onExit = { if (navigation.currentDestination?.route?.startsWith(TEST) == true) navigation.popBackStack() }, onOpenRecords = {}, onOpenBackup = {}, onOpenCareer = {}, onEdit = { _, _, _ -> })
+            GameScreen(hiltViewModel(), onExit = { if (navigation.currentDestination?.route?.startsWith(TEST) == true) navigation.popBackStack() }, onOpenOptions = {}, onOpenRecords = {}, onOpenCareer = {}, onEdit = { _, _, _ -> })
         }
         composable(CAREER) {
             CareerScreen(hiltViewModel(), { open("$GIG/${it.key}") }, onOpenShop = { open(SHOP) }, onOpenBand = { open(BAND) }, onBack = { navigation.popBackStack(CAREER, inclusive = true) })
@@ -146,8 +156,9 @@ private fun Screens(requests: SongRequests, onExit: () -> Unit) {
             GigScreen(hiltViewModel(), onPlay = { gig, level -> open("$STAGE/${gig.key}/${level.name}") }, onBack = { navigation.popBackStack(CAREER, inclusive = false) })
         }
         composable("$STAGE/{${GameViewModel.GIG}}/{${GameViewModel.LEVEL}}") {
-            GameScreen(hiltViewModel(), onExit = { navigation.popBackStack(CAREER, inclusive = false) }, onOpenRecords = {}, onOpenBackup = {}, onOpenCareer = {}, onEdit = { _, _, _ -> })
+            GameScreen(hiltViewModel(), onExit = { navigation.popBackStack(CAREER, inclusive = false) }, onOpenOptions = {}, onOpenRecords = {}, onOpenCareer = {}, onEdit = { _, _, _ -> })
         }
+        composable(OPTIONS) { OptionsScreen(hiltViewModel(), onOpenBackup = { open(BACKUP) }, onBack = { navigation.popBackStack(OPTIONS, inclusive = true) }) }
         composable(RECORDS) { GameRecordsScreen(hiltViewModel(), onBack = { navigation.popBackStack(RECORDS, inclusive = true) }) }
         composable(BACKUP) { BackupScreen(hiltViewModel(), onBack = { navigation.popBackStack(BACKUP, inclusive = true) }) }
     }
@@ -171,6 +182,7 @@ private fun MusicPermission(onGranted: () -> Unit, content: @Composable () -> Un
         check()
     }
     if (isGranted) return content()
+    SacredBackground()
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp).widthIn(max = 480.dp), Arrangement.spacedBy(24.dp)) {
         Wordmark(Modifier.padding(top = 48.dp, bottom = 24.dp), 96)
         Text(stringResource(if (wasDenied) R.string.permission_denied else R.string.permission_why))
@@ -186,6 +198,7 @@ private fun Context.openAppSettings() =
     startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
 
 private const val GAME = "game"
+private const val OPTIONS = "options"
 private const val RECORDS = "records"
 private const val BACKUP = "backup"
 private const val CAREER = "career"

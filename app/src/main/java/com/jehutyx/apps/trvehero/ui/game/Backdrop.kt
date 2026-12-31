@@ -2,6 +2,8 @@ package com.jehutyx.apps.trvehero.ui.game
 
 import android.graphics.ImageDecoder
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -13,7 +15,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.core.career.Venue
-import com.jehutyx.apps.trvehero.core.game.ArtStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -45,8 +46,8 @@ internal enum class Backdrop(@param:DrawableRes val picture: Int, val focus: Flo
     companion object {
         const val SPARE = 0.02f
 
-        /** The other places still have the wall of dots, and so do all of them with the other style. */
-        fun of(venue: Venue?, art: ArtStyle): Backdrop? = if (art != ArtStyle.HUICHOL) null else when (venue) {
+        /** The other places still have the wall of dots. */
+        fun of(venue: Venue?): Backdrop? = when (venue) {
             Venue.CLUB -> CLUB
             Venue.THEATER -> THEATER
             Venue.ARENA -> ARENA

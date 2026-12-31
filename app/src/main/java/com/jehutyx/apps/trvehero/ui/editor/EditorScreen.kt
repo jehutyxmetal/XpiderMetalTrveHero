@@ -30,7 +30,6 @@ import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDropDown
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
@@ -45,11 +44,8 @@ import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -62,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
@@ -82,12 +79,18 @@ import com.jehutyx.apps.trvehero.ui.components.Choice
 import com.jehutyx.apps.trvehero.ui.components.Hint
 import com.jehutyx.apps.trvehero.ui.components.Label
 import com.jehutyx.apps.trvehero.ui.components.LineSlider
+import com.jehutyx.apps.trvehero.ui.components.NeonCheck
+import com.jehutyx.apps.trvehero.ui.components.NeonRadio
 import com.jehutyx.apps.trvehero.ui.components.RoundButton
 import com.jehutyx.apps.trvehero.ui.components.SelectableChip
+import com.jehutyx.apps.trvehero.ui.components.SmallButton
 import com.jehutyx.apps.trvehero.ui.components.SmallerText
+import com.jehutyx.apps.trvehero.ui.components.WindowOver
 import com.jehutyx.apps.trvehero.ui.components.Working
+import com.jehutyx.apps.trvehero.ui.components.beadFrame
 import com.jehutyx.apps.trvehero.ui.game.Message
 import com.jehutyx.apps.trvehero.ui.game.label
+import com.jehutyx.apps.trvehero.ui.theme.Neon
 
 @get:StringRes
 private val Snap.label: Int
@@ -141,18 +144,25 @@ fun EditorScreen(viewModel: EditorViewModel, onTest: (Track, Instrument, GameLev
         }
     }
     question?.let { asked ->
+        WindowOver()
         AlertDialog(
             onDismissRequest = { question = null },
-            modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.extraLarge),
-            title = { Text(stringResource(asked.title)) },
+            titleContentColor = Neon.Crimson,
+            modifier = Modifier.beadFrame(),
+            title = { Text(stringResource(asked.title).uppercase()) },
             text = { Text(stringResource(asked.text)) },
             confirmButton = {
-                TextButton(onClick = {
+                val onAccept = {
                     if (asked == Question.AUTOMATIC) viewModel.backToAutomatic() else viewModel.clear()
                     question = null
-                }) { Text(stringResource(R.string.editor_do_it).uppercase()) }
+                }
+                val name = stringResource(R.string.editor_do_it).uppercase()
+                SmallButton(name, color = Neon.Crimson, onClick = onAccept)
             },
-            dismissButton = { TextButton(onClick = { question = null }) { Text(stringResource(R.string.cancel).uppercase()) } }
+            dismissButton = {
+                val name = stringResource(R.string.cancel).uppercase()
+                SmallButton(name) { question = null }
+            }
         )
     }
 }
@@ -160,13 +170,11 @@ fun EditorScreen(viewModel: EditorViewModel, onTest: (Track, Instrument, GameLev
 @Composable
 private fun LevelPicker(viewModel: EditorViewModel, modifier: Modifier = Modifier) = Box(modifier) {
     var isChoosing by remember { mutableStateOf(false) }
-    TextButton(onClick = { isChoosing = true }) {
-        Text("${stringResource(viewModel.instrument.label)} · ${stringResource(viewModel.level.label)}".uppercase(), maxLines = 1)
-        Icon(Icons.Outlined.ArrowDropDown, contentDescription = null)
-    }
+    val name = "${stringResource(viewModel.instrument.label)} · ${stringResource(viewModel.level.label)}".uppercase()
+    SmallButton(name, Modifier.padding(horizontal = 8.dp), icon = Icons.Outlined.ArrowDropDown) { isChoosing = true }
     Menu(isChoosing, { isChoosing = false }) {
         for (instrument in Instrument.entries) for (level in GameLevel.entries) {
-            Item("${stringResource(instrument.label)} · ${stringResource(level.label)}", isOn = instrument == viewModel.instrument && level == viewModel.level) {
+            Item("${stringResource(instrument.label)} · ${stringResource(level.label)}", isOn = instrument == viewModel.instrument && level == viewModel.level, mark = { isOn, place -> NeonRadio(isOn, place) }) {
                 isChoosing = false
                 viewModel.open(instrument, level)
             }
@@ -185,9 +193,9 @@ private fun TopRow(viewModel: EditorViewModel, isLying: Boolean, onBack: () -> U
     if (viewModel.notes == null) return@Row
     if (isLying) LevelPicker(viewModel)
     Box {
-        IconButton(onClick = { isMore = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.editor_more)) }
+        RoundButton(Icons.Outlined.MoreVert, stringResource(R.string.editor_more)) { isMore = true }
         Menu(isMore, { isMore = false }) {
-            Item(stringResource(R.string.editor_hear), isOn = viewModel.hearsNotes) { viewModel.hearsNotes = !viewModel.hearsNotes }
+            Item(stringResource(R.string.editor_hear), isOn = viewModel.hearsNotes, mark = { isOn, place -> NeonCheck(isOn, place) }) { viewModel.hearsNotes = !viewModel.hearsNotes }
             // The same as with two fingers
             Item(stringResource(R.string.editor_zoom_in)) { viewModel.zoom(1.5f) }
             Item(stringResource(R.string.editor_zoom_out)) { viewModel.zoom(1 / 1.5f) }
@@ -205,14 +213,19 @@ private fun TopRow(viewModel: EditorViewModel, isLying: Boolean, onBack: () -> U
 
 @Composable
 private fun Menu(isOpen: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = DropdownMenu(
-    isOpen, onDismiss, containerColor = MaterialTheme.colorScheme.surfaceVariant, shadowElevation = 0.dp, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline), content = content
+    isOpen, onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 0.dp,
+    border = BorderStroke(2.dp, Neon.Turquoise), content = content
 )
 
+/** @param mark what says if it is on */
 @Composable
-private fun Item(text: String, isOn: Boolean = false, isEnabled: Boolean = true, onClick: () -> Unit) = DropdownMenuItem(
-    text = { Text(text) }, onClick = onClick, enabled = isEnabled,
-    trailingIcon = if (isOn) ({ Icon(Icons.Outlined.Check, contentDescription = stringResource(R.string.editor_on)) }) else null
-)
+private fun Item(text: String, isOn: Boolean = false, isEnabled: Boolean = true, mark: (@Composable (Boolean, Modifier) -> Unit)? = null, onClick: () -> Unit) {
+    val said = stringResource(R.string.editor_on)
+    DropdownMenuItem(
+        text = { Text(text) }, onClick = onClick, enabled = isEnabled,
+        leadingIcon = if (mark != null) ({ mark(isOn, if (isOn) Modifier.semantics { contentDescription = said } else Modifier) }) else null
+    )
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -227,7 +240,7 @@ private fun Controls(viewModel: EditorViewModel, isWide: Boolean, onTest: (Track
             Hint(stringResource(R.string.editor_how))
         } else {
             FlowRow(Modifier.fillMaxWidth(), if (isWide) Arrangement.Start else Arrangement.SpaceBetween) {
-                Tool(Icons.Outlined.Delete, R.string.editor_delete, onClick = viewModel::delete)
+                Tool(Icons.Outlined.Delete, R.string.editor_delete, color = Neon.Crimson, onClick = viewModel::delete)
                 // As the time goes in the picture
                 Tool(if (isWide) Icons.AutoMirrored.Outlined.KeyboardArrowLeft else Icons.Outlined.KeyboardArrowDown, R.string.editor_earlier) { viewModel.nudge(isLater = false) }
                 Tool(if (isWide) Icons.AutoMirrored.Outlined.KeyboardArrowRight else Icons.Outlined.KeyboardArrowUp, R.string.editor_later) { viewModel.nudge(isLater = true) }
@@ -241,10 +254,10 @@ private fun Controls(viewModel: EditorViewModel, isWide: Boolean, onTest: (Track
     }
     Seeker(viewModel)
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        Tool(Icons.AutoMirrored.Outlined.Undo, R.string.editor_undo, viewModel.canUndo, viewModel::undo)
-        Tool(Icons.AutoMirrored.Outlined.Redo, R.string.editor_redo, viewModel.canRedo, viewModel::redo)
+        Tool(Icons.AutoMirrored.Outlined.Undo, R.string.editor_undo, viewModel.canUndo, onClick = viewModel::undo)
+        Tool(Icons.AutoMirrored.Outlined.Redo, R.string.editor_redo, viewModel.canRedo, onClick = viewModel::redo)
         Tool(Icons.Outlined.SkipPrevious, R.string.editor_previous) { viewModel.goToNote(isNext = false) }
-        Tool(if (viewModel.isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, if (viewModel.isPlaying) R.string.pause else R.string.editor_listen, onClick = viewModel::play)
+        Tool(if (viewModel.isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, if (viewModel.isPlaying) R.string.pause else R.string.editor_listen, color = Neon.Green, onClick = viewModel::play)
         Tool(Icons.Outlined.SkipNext, R.string.editor_next) { viewModel.goToNote(isNext = true) }
     }
     Choice(stringResource(R.string.editor_test), Modifier.padding(vertical = 8.dp), isMain = true) { viewModel.test(onTest) }
@@ -271,5 +284,5 @@ private fun SeekSlider(viewModel: EditorViewModel, modifier: Modifier) = LineSli
 )
 
 @Composable
-private fun Tool(icon: ImageVector, @StringRes name: Int, isEnabled: Boolean = true, onClick: () -> Unit) =
-    IconButton(onClick, enabled = isEnabled) { Icon(icon, contentDescription = stringResource(name)) }
+private fun Tool(icon: ImageVector, @StringRes name: Int, isEnabled: Boolean = true, color: Color = Neon.Turquoise, onClick: () -> Unit) =
+    RoundButton(icon, stringResource(name), isEnabled = isEnabled, color = color, onClick = onClick)

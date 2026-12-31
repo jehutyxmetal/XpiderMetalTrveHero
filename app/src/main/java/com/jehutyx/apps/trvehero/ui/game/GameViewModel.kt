@@ -21,7 +21,6 @@ import com.jehutyx.apps.trvehero.core.game.Instrument
 import com.jehutyx.apps.trvehero.core.game.NoteChart
 import com.jehutyx.apps.trvehero.core.game.SongHits
 import com.jehutyx.apps.trvehero.core.game.StageShow
-import com.jehutyx.apps.trvehero.core.game.TapCalibration
 import com.jehutyx.apps.trvehero.core.game.Touch
 import com.jehutyx.apps.trvehero.core.model.Track
 import com.jehutyx.apps.trvehero.data.career.CareerRepository
@@ -34,7 +33,6 @@ import com.jehutyx.apps.trvehero.data.game.SongRecord
 import com.jehutyx.apps.trvehero.data.library.LibraryRepository
 import com.jehutyx.apps.trvehero.data.library.SongRequests
 import com.jehutyx.apps.trvehero.data.prefs.GameSettingsRepository
-import com.jehutyx.apps.trvehero.player.ClickPlayer
 import com.jehutyx.apps.trvehero.player.GamePlayer
 import com.jehutyx.apps.trvehero.player.GameSoundPlayer
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -75,7 +73,6 @@ sealed interface GamePhase {
     data object Countdown : GamePhase
     data object Playing : GamePhase
     data object Paused : GamePhase
-    data object Calibrating : GamePhase
 
     /** The song was left before its end. */
     data object Booed : GamePhase
@@ -103,9 +100,6 @@ data class GameNumbers(
     /** From 0 to 1, how much the crowd likes it. */
     val crowd: Float = 1f
 )
-
-/** @property delayMs null until it is measured, or if the touches did not follow the clicks */
-data class Calibration(val taps: Int = 0, val isOver: Boolean = false, val delayMs: Int? = null)
 
 /** The last thing that happened in a lane, for its flash. */
 class LaneFlash(val touch: Touch, val atNs: Long)
@@ -137,7 +131,6 @@ class NoteBurst(val lane: Int, val atNs: Long, val power: Float = PERFECT) {
 @HiltViewModel
 class GameViewModel @Inject constructor(
     private val gamePlayer: GamePlayer,
-    private val clickPlayer: ClickPlayer,
     private val sounds: GameSoundPlayer,
     private val songHits: SongHitsRepository,
     private val records: GameRecordsRepository,
@@ -166,9 +159,6 @@ class GameViewModel @Inject constructor(
     var instrument by mutableStateOf(Instrument.GUITAR)
         private set
     val lanes: Int get() = instrument.lanes(level)
-
-    var calibration by mutableStateOf(Calibration())
-        private set
 
     /** Seconds until it begins. */
     var countdown by mutableStateOf(0)
@@ -212,9 +202,8 @@ class GameViewModel @Inject constructor(
 
     private val isBluetooth = MutableStateFlow(gamePlayer.isBluetooth())
     @OptIn(ExperimentalCoroutinesApi::class)
-    val delayMs: StateFlow<Int> = isBluetooth.flatMapLatest(settings::delayMs)
+    private val delayMs: StateFlow<Int> = isBluetooth.flatMapLatest(settings::delayMs)
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
-    val usesBluetooth: StateFlow<Boolean> = isBluetooth
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val chosen: Flow<Triple<Track?, Instrument, Set<GameLevel>>> = combine(snapshotFlow { track }, options) { song, chosen -> song to chosen.instrument }
@@ -261,10 +250,6 @@ class GameViewModel @Inject constructor(
         private set
 
     private val clock = GameClock()
-    private var taps = TapCalibration()
-
-    /** What was on the screen before calibrating. */
-    private var beforeCalibrating: GamePhase = GamePhase.Choosing
     private var hits = CompletableDeferred<SongHits?>()
     private var findJob: Job? = null
     private var startJob: Job? = null
@@ -383,7 +368,6 @@ class GameViewModel @Inject constructor(
         afterBoo = null
         startJob?.cancel()
         findJob?.cancel()
-        clickPlayer.stop()
         gamePlayer.release()
         sounds.stop()
         session = null
@@ -509,7 +493,6 @@ class GameViewModel @Inject constructor(
         when (phase) {
             GamePhase.Countdown -> onCountdown(now)
             GamePhase.Playing -> onPlaying(now)
-            GamePhase.Calibrating -> onCalibrating(now)
             else -> Unit
         }
     }
@@ -640,57 +623,7 @@ class GameViewModel @Inject constructor(
         numbers = GameNumbers(game.score, game.combo, game.multiplier, game.isFurious, game.canStartFury, game.crowd)
     }
 
-    fun changeDelay(byMs: Int) = setDelay(delayMs.value + byMs)
-
-    private fun setDelay(delayMs: Int) {
-        val delay = delayMs.coerceIn(MIN_DELAY_MS, MAX_DELAY_MS)
-        viewModelScope.launch { settings.setDelayMs(isBluetooth.value, delay) }
-    }
-
-    /** Begins, or begins again. */
-    fun calibrate() {
-        if (phase != GamePhase.Calibrating) {
-            beforeCalibrating = phase
-        }
-        isBluetooth.value = gamePlayer.isBluetooth()
-        taps = TapCalibration()
-        calibration = Calibration()
-        clickPlayer.start()
-        clock.start(0f, System.nanoTime())
-        phase = GamePhase.Calibrating
-    }
-
-    private fun onCalibrating(now: Long) {
-        if (calibration.isOver) return
-        timeMs = clock.update(clickPlayer.positionMs.toFloat(), now)
-        // Too few touches, or something else took the sound
-        if (clickPlayer.isOver) endClicks(delayMs = null)
-    }
-
-    fun tapClick(atNs: Long) {
-        if (phase != GamePhase.Calibrating || calibration.isOver) return
-        taps.tap(clock.timeAt(atNs))
-        if (taps.isComplete) endClicks(taps.delayMs()) else calibration = Calibration(taps.count)
-    }
-
-    private fun endClicks(delayMs: Int?) {
-        clickPlayer.stop()
-        calibration = Calibration(taps.count, isOver = true, delayMs = delayMs)
-    }
-
-    fun saveCalibration() {
-        calibration.delayMs?.let(::setDelay)
-        closeCalibration()
-    }
-
-    fun closeCalibration() {
-        if (phase != GamePhase.Calibrating) return
-        clickPlayer.stop()
-        phase = beforeCalibrating
-    }
-
     override fun onCleared() {
-        closeCalibration()
         gamePlayer.release()
         sounds.release()
     }
@@ -714,7 +647,5 @@ class GameViewModel @Inject constructor(
 
         private const val COUNTDOWN_SECONDS = 3
         private const val COUNTDOWN_NS = COUNTDOWN_SECONDS * 1_000_000_000L
-        private const val MIN_DELAY_MS = -200
-        private const val MAX_DELAY_MS = 600
     }
 }

@@ -2,6 +2,8 @@ package com.jehutyx.apps.trvehero.ui.game
 
 import android.graphics.Paint
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -34,8 +36,9 @@ import com.jehutyx.apps.trvehero.core.career.Logo
 import com.jehutyx.apps.trvehero.core.career.StageLook
 import com.jehutyx.apps.trvehero.core.game.GameOptions
 import com.jehutyx.apps.trvehero.core.game.StageQuality
+import com.jehutyx.apps.trvehero.ui.components.lit
+import com.jehutyx.apps.trvehero.ui.theme.Neon
 import com.jehutyx.apps.trvehero.ui.theme.Signal
-import com.jehutyx.apps.trvehero.ui.theme.Yarns
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -53,7 +56,7 @@ import kotlin.random.Random
 internal fun Scenery(viewModel: GameViewModel, options: GameOptions, look: StageLook, modifier: Modifier = Modifier) {
     val mood = remember { StageMood() }
     val pieces = bandPieces()
-    val backdrop = Backdrop.of(look.venue, options.art)
+    val backdrop = Backdrop.of(look.venue)
     val picture = backdropPicture(backdrop)
     Spacer(modifier.drawWithCache {
         val place = StagePlace(size, options.quality, 1.dp.toPx(), look, backdrop, picture)
@@ -278,7 +281,7 @@ private fun DrawScope.drawPicture(backdrop: Backdrop, picture: ImageBitmap, area
     val margin = Offset(size.width * StageTools.MARGIN, size.height * StageTools.MARGIN)
     val all = Size(size.width + 2 * margin.x, size.height + 2 * margin.y)
     val light = 0.10f * now.energy + 0.06f * now.pulse
-    drawRect(lerp(Night, Yarns.Hot, 0.45f * now.fury), -margin, all, alpha = (backdrop.dim + 0.08f - light).coerceAtLeast(0f))
+    drawRect(lerp(Night, Neon.Peyote, 0.45f * now.fury), -margin, all, alpha = (backdrop.dim + 0.08f - light).coerceAtLeast(0f))
     drawRect(tools.shade, -margin, all)
 }
 

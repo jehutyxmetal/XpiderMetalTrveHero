@@ -52,7 +52,6 @@
     <string name="game_fury_ready">Furia: toca aquí</string>
     <string name="game_good">Buenas</string>
     <string name="game_hard">Difícil</string>
-    <string name="game_home_empty">Aquí aparecerán las canciones que juegues. Elige una para empezar.</string>
     <string name="game_loading">Buscando las notas…</string>
     <string name="game_missed">Falladas</string>
     <string name="game_never_finished">Sin partidas</string>
@@ -69,8 +68,8 @@
     <string name="game_perfect">Perfectas</string>
     <string name="game_pick_other">Elegir otra canción</string>
     <string name="game_pick_song">Elegir una canción</string>
-    <string name="game_points">%1$s puntos</string>
     <string name="game_recent">Jugadas hace poco</string>
+    <string name="game_all_songs">Todas las canciones</string>
     <string name="game_restart">Empezar de nuevo</string>
     <string name="game_resume">Continuar</string>
     <string name="game_shape">Forma</string>
@@ -84,12 +83,13 @@
     <string name="game_size_normal">Normal</string>
     <string name="game_song_finished">¡Canción terminada!</string>
     <string name="game_unreadable">No se han podido sacar notas de esta canción.</string>
-    <string name="game_was_early">Has tocado las notas unos %1$d ms antes. Si no cuadraban con la música, reduce el retraso en esa cantidad.</string>
-    <string name="game_was_late">Has tocado las notas unos %1$d ms tarde. Si no cuadraban con la música, aumenta el retraso en esa cantidad.</string>
+    <string name="game_was_early">Has tocado las notas unos %1$d ms antes. Si no cuadraban con la música, reduce el retraso en esa cantidad. Lo puedes cambiar en Opciones.</string>
+    <string name="game_was_late">Has tocado las notas unos %1$d ms tarde. Si no cuadraban con la música, aumenta el retraso en esa cantidad. Lo puedes cambiar en Opciones.</string>
     <string name="game_which_part">¿Cuánto quieres tocar?</string>
     <string name="pause">Pausar</string>
     <string name="records_new">Nuevo récord</string>
     <string name="records_none">Aún no hay récords.</string>
+    <string name="options_title">Opciones</string>
     <string name="records_title">Récords</string>
     <string name="game_hold">Cómo sostener el teléfono</string>
     <string name="game_hold_auto">Automático</string>
@@ -100,9 +100,6 @@
     <string name="game_snare">Caja</string>
     <string name="game_cymbals">Platos</string>
     <string name="game_kick">Bombo</string>
-    <string name="game_art">Estilo</string>
-    <string name="game_art_huichol">Huichol</string>
-    <string name="game_art_nothing">Nothing</string>
     <string name="game_notes">Notas</string>
     <string name="game_notes_outlined">Forma y símbolo</string>
     <string name="game_notes_figures">Figuras</string>
@@ -212,7 +209,7 @@
     <string name="editor_do_it">Continuar</string>
     <string name="editor_zoom_in">Acercar</string>
     <string name="editor_zoom_out">Alejar</string>
-    <string name="backup_title">Respaldo</string>
+    <string name="backup_title">Respaldo y restauración</string>
     <string name="backup_count">canciones con su ritmo guardado</string>
     <string name="backup_what">Cada canción se analiza solo la primera vez, y después se abre al momento. Guarda un respaldo para tener los ritmos, y las notas que editaste, fuera del juego. No lleva música, récords ni la banda.</string>
     <string name="backup_save">Guardar un respaldo</string>

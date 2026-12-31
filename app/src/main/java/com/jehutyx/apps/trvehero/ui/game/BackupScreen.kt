@@ -6,11 +6,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -26,8 +29,10 @@ import com.jehutyx.apps.trvehero.data.game.SongHitsRepository
 import com.jehutyx.apps.trvehero.ui.components.Choice
 import com.jehutyx.apps.trvehero.ui.components.Hero
 import com.jehutyx.apps.trvehero.ui.components.Hint
-import com.jehutyx.apps.trvehero.ui.components.Label
 import com.jehutyx.apps.trvehero.ui.components.Page
+import com.jehutyx.apps.trvehero.ui.components.neonCard
+import com.jehutyx.apps.trvehero.ui.components.neonPanel
+import com.jehutyx.apps.trvehero.ui.theme.Neon
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
@@ -75,19 +80,27 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
     val opener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(viewModel::restore) }
     val count = viewModel.count ?: return
     Page(stringResource(R.string.backup_title), onBack) {
-        item { Hero("$count", Modifier.padding(top = 16.dp, bottom = 32.dp), unit = stringResource(R.string.backup_count)) }
+        item { Hero("$count", Modifier.padding(top = 8.dp, bottom = 24.dp).neonCard(), unit = stringResource(R.string.backup_count)) }
         item { Hint(stringResource(R.string.backup_what)) }
         item {
             Column(Modifier.padding(vertical = 32.dp), Arrangement.spacedBy(12.dp)) {
                 Choice(stringResource(R.string.backup_save), isMain = true) { saver.launch("trve-hero-${LocalDate.now()}.zip") }
-                Choice(stringResource(R.string.backup_restore)) { opener.launch(ZIPS) }
+                Choice(stringResource(R.string.backup_restore), color = Neon.Marigold) { opener.launch(ZIPS) }
             }
         }
         item {
-            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) { for (line in viewModel.phase.lines()) Label("[$line]") }
+            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) { for (line in viewModel.phase.lines()) Text(line, Modifier.neonPanel(), viewModel.phase.color)}
         }
     }
 }
+
+/** Whether it went well, at a glance. */
+private val BackupPhase.color: Color
+    get() = when (this) {
+        BackupPhase.Idle, BackupPhase.Working -> Neon.Text
+        is BackupPhase.Done -> if (saved == null) Neon.Peyote else Neon.Green
+        is BackupPhase.Back -> if (restored.isDamaged) Neon.Peyote else Neon.Green
+    }
 
 @Composable
 private fun BackupPhase.lines(): List<String> = when (this) {

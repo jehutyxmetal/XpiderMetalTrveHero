@@ -1,81 +1,55 @@
-@file:OptIn(ExperimentalTextApi::class)
-
 package com.jehutyx.apps.trvehero.ui.theme
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Typography
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.jehutyx.apps.trvehero.R
 
-private fun variable(resId: Int, weight: FontWeight) = Font(
-    resId = resId,
-    weight = weight,
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight))
+/** For titles, usually in capitals. It has no other weight. */
+val MetalMania = FontFamily(Font(R.font.metal_mania, FontWeight.Normal))
+
+/** For everything else. It is thin, so its normal weight is already a strong one. */
+val Rajdhani = FontFamily(
+    Font(R.font.rajdhani_semibold, FontWeight.Normal),
+    Font(R.font.rajdhani_bold, FontWeight.Bold)
 )
 
-/** Dot matrix, only for one hero number per screen (36sp or larger). */
-val Doto = FontFamily(variable(R.font.doto, FontWeight.Bold))
-
-val SpaceGrotesk = FontFamily(
-    variable(R.font.space_grotesk, FontWeight.Normal),
-    variable(R.font.space_grotesk, FontWeight.Medium)
-)
-
-/** Labels, usually in capitals, and data. */
-val SpaceMono = FontFamily(
-    Font(R.font.space_mono_regular, FontWeight.Normal),
-    Font(R.font.space_mono_bold, FontWeight.Bold)
-)
-
-private fun grotesk(size: Int, lineHeight: Int, weight: FontWeight = FontWeight.Normal, tracking: Float = 0f) =
-    TextStyle(
-        fontFamily = SpaceGrotesk,
-        fontWeight = weight,
-        fontSize = size.sp,
-        lineHeight = lineHeight.sp,
-        letterSpacing = tracking.em
-    )
-
-private fun mono(size: Int, lineHeight: Int, tracking: Float) = TextStyle(
-    fontFamily = SpaceMono,
+private fun metal(size: Int, lineHeight: Int) = TextStyle(
+    fontFamily = MetalMania,
     fontWeight = FontWeight.Normal,
+    fontSize = size.sp,
+    lineHeight = lineHeight.sp,
+    letterSpacing = 0.06.em
+)
+
+private fun rajdhani(size: Int, lineHeight: Int, weight: FontWeight = FontWeight.Normal, tracking: Float = 0f) = TextStyle(
+    fontFamily = Rajdhani,
+    fontWeight = weight,
     fontSize = size.sp,
     lineHeight = lineHeight.sp,
     letterSpacing = tracking.em
 )
 
-val XpiderTypography = Typography(
-    /** The hero of a screen. */
-    displayLarge = TextStyle(
-        fontFamily = Doto,
-        fontWeight = FontWeight.Bold,
-        fontSize = 72.sp,
-        lineHeight = 65.sp,
-        letterSpacing = (-0.03).em
-    ),
-    displaySmall = TextStyle(
-        fontFamily = Doto,
-        fontWeight = FontWeight.Bold,
-        fontSize = 40.sp,
-        lineHeight = 44.sp,
-        letterSpacing = (-0.02).em
-    ),
-    headlineLarge = grotesk(36, 40, FontWeight.Medium, -0.02f),
-    headlineMedium = grotesk(24, 29, FontWeight.Medium, -0.01f),
-    headlineSmall = grotesk(24, 29, FontWeight.Medium, -0.01f),
-    titleLarge = grotesk(18, 24, FontWeight.Medium),
-    titleMedium = grotesk(16, 22, FontWeight.Medium),
-    titleSmall = grotesk(14, 20, FontWeight.Medium),
-    bodyLarge = grotesk(16, 24),
-    bodyMedium = grotesk(14, 20, tracking = 0.01f),
-    bodySmall = grotesk(12, 17, tracking = 0.02f),
-    labelLarge = mono(13, 18, 0.06f),
-    labelMedium = mono(11, 14, 0.08f),
-    labelSmall = mono(11, 14, 0.06f)
+/** Rajdhani is small for its size, so it has a little more than usual. */
+val NeonTypography = Typography(
+    displayLarge = metal(72, 68),
+    displayMedium = metal(48, 48),
+    displaySmall = metal(40, 42),
+    headlineLarge = metal(36, 40),
+    headlineMedium = metal(26, 30),
+    headlineSmall = metal(24, 28),
+    titleLarge = rajdhani(20, 24, FontWeight.Bold),
+    titleMedium = rajdhani(18, 22, FontWeight.Bold),
+    titleSmall = rajdhani(16, 20, FontWeight.Bold),
+    bodyLarge = rajdhani(18, 24),
+    bodyMedium = rajdhani(16, 20),
+    bodySmall = rajdhani(14, 18),
+    labelLarge = rajdhani(15, 18, FontWeight.Bold, 0.1f),
+    labelMedium = rajdhani(13, 16, FontWeight.Bold, 0.12f),
+    labelSmall = rajdhani(12, 15, FontWeight.Bold, 0.1f)
 )

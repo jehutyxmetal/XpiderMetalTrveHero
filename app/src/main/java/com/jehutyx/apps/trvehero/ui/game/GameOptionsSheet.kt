@@ -15,10 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,11 +28,8 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.jehutyx.apps.trvehero.R
-import com.jehutyx.apps.trvehero.core.game.ArtStyle
 import com.jehutyx.apps.trvehero.core.game.GameLevel
 import com.jehutyx.apps.trvehero.core.game.GameNote
 import com.jehutyx.apps.trvehero.core.game.GameOptions
@@ -51,8 +44,9 @@ import com.jehutyx.apps.trvehero.core.game.Touch
 import com.jehutyx.apps.trvehero.ui.components.Hint
 import com.jehutyx.apps.trvehero.ui.components.Label
 import com.jehutyx.apps.trvehero.ui.components.Segments
-import com.jehutyx.apps.trvehero.ui.components.Toggle
-import com.jehutyx.apps.trvehero.ui.theme.Yarns
+import com.jehutyx.apps.trvehero.ui.components.Sheet
+import com.jehutyx.apps.trvehero.ui.theme.Neon
+import com.jehutyx.apps.trvehero.ui.theme.NeonLanes
 
 @get:StringRes
 private val TapShape.label: Int
@@ -61,13 +55,6 @@ private val TapShape.label: Int
         TapShape.ROUND -> R.string.game_shape_round
         TapShape.SQUARE -> R.string.game_shape_square
         TapShape.DIAMOND -> R.string.game_shape_diamond
-    }
-
-@get:StringRes
-private val ArtStyle.label: Int
-    get() = when (this) {
-        ArtStyle.HUICHOL -> R.string.game_art_huichol
-        ArtStyle.NOTHING -> R.string.game_art_nothing
     }
 
 @get:StringRes
@@ -112,24 +99,19 @@ private val StageQuality.label: Int
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GameOptionsSheet(options: GameOptions, onChange: (GameOptions) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    Sheet(stringResource(R.string.game_buttons), Neon.Turquoise, onDismiss) {
         Column(
-            Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 24.dp),
+            Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp).padding(top = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            Text(stringResource(R.string.game_buttons), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
             Options(R.string.game_hold, Hold.entries, options.hold, { it.label }) { onChange(options.copy(hold = it)) }
-            Options(R.string.game_art, ArtStyle.entries, options.art, { it.label }) { onChange(options.copy(art = it)) }
-            if (options.art == ArtStyle.HUICHOL) Options(R.string.game_notes, NoteStyle.entries, options.notes, { it.label }) { onChange(options.copy(notes = it)) }
+            Options(R.string.game_notes, NoteStyle.entries, options.notes, { it.label }) { onChange(options.copy(notes = it)) }
             Sample(options)
             Hint(stringResource(R.string.game_buttons_try))
             Options(R.string.game_shape, TapShape.entries, options.shape, { it.label }) { onChange(options.copy(shape = it)) }
             Options(R.string.game_size, TapSize.entries, options.size, { it.label }) { onChange(options.copy(size = it)) }
             Options(R.string.game_area, TapArea.entries, options.area, { it.label }) { onChange(options.copy(area = it)) }
             Options(R.string.game_quality, StageQuality.entries, options.quality, { it.label }) { onChange(options.copy(quality = it)) }
-            Toggle(stringResource(R.string.game_auto_fury), stringResource(R.string.game_auto_fury_desc), options.startsFury) { onChange(options.copy(startsFury = it)) }
-            Toggle(stringResource(R.string.game_breaks), stringResource(R.string.game_breaks_desc), options.breaksNotes) { onChange(options.copy(breaksNotes = it)) }
-            Toggle(stringResource(R.string.game_moves), stringResource(R.string.game_moves_desc), options.movesStage) { onChange(options.copy(movesStage = it)) }
         }
     }
 }
@@ -167,19 +149,17 @@ private fun Sample(options: GameOptions) {
             }
         }.drawWithCache {
             val look = TapLook(this, size.width / lanes, options.shape, options.size)
-            val isYarn = options.art == ArtStyle.HUICHOL
-            val view = NeckView(size.width, size.height, lanes, below = look.button.height / 2 + 8.dp.toPx(), colors = if (isYarn) Yarns.lanes.map { it.base } else LaneColors)
-            val yarn = if (isYarn) YarnNeck(this, view, look, options.notes, isDrums = false, hasMarks = true) else null
+            val view = NeckView(size.width, size.height, lanes, below = look.button.height / 2 + 8.dp.toPx(), colors = NeonLanes)
+            val neck = NeonNeck(this, view, look, options.notes, hasMarks = true)
             onDrawBehind {
                 frame
-                if (yarn != null) with(yarn) { drawTargets(flashes) { false } } else drawTargets(view, look, path, flashes, hasMarks = true) { false }
+                with(neck) { drawTargets(flashes) { false } }
                 // A note over each button, as it comes
                 for (lane in 0 until lanes) {
                     val note = GameNote(SAMPLE_AHEAD_MS, lane)
-                    if (yarn != null) with(yarn) { drawNote(note, NoteState.WAITING, 0f, 1_000f, isFurious = false, isCalm = true) }
-                    else drawNote(view, look, path, note, NoteState.WAITING, 0f, 1_000f, isFurious = false, isCalm = true)
+                    with(neck) { drawNote(note, NoteState.WAITING, 0f, 1_000f, isFurious = false, isCalm = true) }
                 }
-                drawBursts(view, look, path, bursts, yarn)
+                drawBursts(view, look, path, bursts)
             }
         }
     )
