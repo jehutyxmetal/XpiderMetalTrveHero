@@ -28,15 +28,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
@@ -55,7 +52,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -78,12 +77,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.jehutyx.apps.trvehero.R
+import com.jehutyx.apps.trvehero.core.game.Ending
 import com.jehutyx.apps.trvehero.core.game.GameLevel
 import com.jehutyx.apps.trvehero.core.game.GameOptions
 import com.jehutyx.apps.trvehero.core.game.GameSession
 import com.jehutyx.apps.trvehero.core.game.Hold
 import com.jehutyx.apps.trvehero.core.game.Instrument
-import com.jehutyx.apps.trvehero.core.game.TapCalibration
 import com.jehutyx.apps.trvehero.core.game.Touch
 import com.jehutyx.apps.trvehero.core.model.Track
 import com.jehutyx.apps.trvehero.core.util.DurationFormatter
@@ -98,6 +97,7 @@ import com.jehutyx.apps.trvehero.ui.components.Line
 import com.jehutyx.apps.trvehero.ui.components.LineThumb
 import com.jehutyx.apps.trvehero.ui.components.LinkRow
 import com.jehutyx.apps.trvehero.ui.components.RoundButton
+import com.jehutyx.apps.trvehero.ui.components.SacredBackground
 import com.jehutyx.apps.trvehero.ui.components.SegmentBar
 import com.jehutyx.apps.trvehero.ui.components.Segments
 import com.jehutyx.apps.trvehero.ui.components.SmallerText
@@ -106,8 +106,10 @@ import com.jehutyx.apps.trvehero.ui.components.SongPickerSheet
 import com.jehutyx.apps.trvehero.ui.components.Stars
 import com.jehutyx.apps.trvehero.ui.components.TrackArtwork
 import com.jehutyx.apps.trvehero.ui.components.Working
-import com.jehutyx.apps.trvehero.ui.components.drawBlocks
-import com.jehutyx.apps.trvehero.ui.theme.Signal
+import com.jehutyx.apps.trvehero.ui.components.beadFrame
+import com.jehutyx.apps.trvehero.ui.components.drawBeadRow
+import com.jehutyx.apps.trvehero.ui.components.lit
+import com.jehutyx.apps.trvehero.ui.theme.Neon
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -117,6 +119,7 @@ internal val GameLevel.label: Int
         GameLevel.EASY -> R.string.game_easy
         GameLevel.NORMAL -> R.string.game_normal
         GameLevel.HARD -> R.string.game_hard
+        GameLevel.EXPERT -> R.string.game_expert
     }
 
 @get:StringRes
@@ -128,16 +131,14 @@ internal val Instrument.label: Int
 
 /** Plays a song as notes to touch. It begins with the last songs, unless it was opened for one. */
 @Composable
-fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onOpenRecords: () -> Unit, onOpenBackup: () -> Unit, onOpenCareer: () -> Unit, onEdit: (Track, Instrument, GameLevel) -> Unit) {
+fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onOpenOptions: () -> Unit, onOpenRecords: () -> Unit, onOpenCareer: () -> Unit, onEdit: (Track, Instrument, GameLevel) -> Unit) {
     var isPicking by rememberSaveable { mutableStateOf(false) }
     var isChangingButtons by rememberSaveable { mutableStateOf(false) }
     val options by viewModel.options.collectAsStateWithLifecycle()
     val look by viewModel.look.collectAsStateWithLifecycle()
-    val recent by viewModel.recent.collectAsStateWithLifecycle()
     val phase = viewModel.phase
     val isRunning = phase == GamePhase.Playing || phase == GamePhase.Countdown
-    val isCalibrating = phase == GamePhase.Calibrating
-    HoldScreen(isRunning || isCalibrating, options.hold)
+    HoldScreen(isRunning, options.hold)
     LaunchedEffect(viewModel) { viewModel.takeRequests() }
     // Another app can bring a song while they are open
     LaunchedEffect(viewModel.track?.id) {
@@ -146,21 +147,20 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onOpenRecords: () -
     }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         viewModel.pause()
-        viewModel.closeCalibration()
     }
     BackHandler {
         when {
             isRunning -> viewModel.pause()
-            isCalibrating -> viewModel.closeCalibration()
             phase == GamePhase.Booed -> viewModel.endBoo()
             phase == GamePhase.Paused -> viewModel.quit { if (viewModel.isTest || !viewModel.goBack()) onExit() }
             !viewModel.goBack() -> onExit()
         }
     }
-    LaunchedEffect(isRunning, isCalibrating) { while (isRunning || isCalibrating) withFrameNanos { viewModel.onFrame() } }
+    LaunchedEffect(isRunning) { while (isRunning) withFrameNanos { viewModel.onFrame() } }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        val isOnStage = viewModel.session != null && phase !is GamePhase.Finished && !isCalibrating
+    val isOnStage = viewModel.session != null && phase !is GamePhase.Finished
+    // The stage has its own light
+    Box(Modifier.fillMaxSize().background(if (isOnStage) Color.Black else MaterialTheme.colorScheme.background)) {
         if (isOnStage) AsyncImage(
             model = viewModel.track?.albumArtUri,
             contentDescription = null,
@@ -169,6 +169,10 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onOpenRecords: () -
             modifier = Modifier.fillMaxSize()
         )
         if (isOnStage) Scenery(viewModel, options, look, Modifier.fillMaxSize())
+        if (isOnStage) Rooster(viewModel, isCalm = !options.movesStage, Modifier.fillMaxSize())
+        val isHome = viewModel.track == null && !viewModel.isGig && !viewModel.isTest && !isRunning && phase != GamePhase.Booed
+        val isMenu = !isOnStage && phase !is GamePhase.Finished
+        if (isMenu) SacredBackground(if (isHome) 1f else 0.6f)
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             if (isOnStage) Stage(viewModel, options, isRunning)
             if (phase == GamePhase.Countdown) {
@@ -177,17 +181,19 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onOpenRecords: () -
             when {
                 isRunning -> Unit
                 phase == GamePhase.Booed -> Boo(viewModel::endBoo)
-                viewModel.track == null && !viewModel.isGig && !viewModel.isTest && !isCalibrating ->
-                    GameHome(recent, viewModel.isSongMissing, viewModel::pick, onPickOther = { isPicking = true }, onOpenCareer = onOpenCareer, onOpenRecords = onOpenRecords, onOpenBackup = onOpenBackup, onExit = onExit)
-                else -> Panel(viewModel, phase, onExit, onOpenRecords = onOpenRecords, onChangeButtons = { isChangingButtons = true }, onEdit)
+                isHome ->
+                    GameHome(viewModel.isSongMissing, onPickSong = { isPicking = true }, onOpenCareer = onOpenCareer, onOpenOptions = onOpenOptions, onOpenRecords = onOpenRecords, onExit = onExit)
+                else -> Panel(viewModel, phase, onExit, onChangeButtons = { isChangingButtons = true }, onEdit)
             }
         }
-        if (phase is GamePhase.Finished) FinishParty(viewModel.finishedAtNs, Modifier.fillMaxSize())
+        if (phase is GamePhase.Finished) FinishParty(viewModel.finishedAtNs, isCalm = !options.movesStage, Modifier.fillMaxSize())
     }
     if (isPicking) {
         val songs by viewModel.songs.collectAsStateWithLifecycle()
+        val recent by viewModel.recent.collectAsStateWithLifecycle()
         SongPickerSheet(
             tracks = songs,
+            recent = recent.orEmpty(),
             onPick = {
                 isPicking = false
                 viewModel.pick(it)
@@ -203,7 +209,7 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onOpenRecords: () -
  * paused first.
  */
 @Composable
-private fun HoldScreen(isRunning: Boolean, hold: Hold) {
+internal fun HoldScreen(isRunning: Boolean, hold: Hold) {
     val view = LocalView.current
     val activity = view.context as? Activity
     DisposableEffect(isRunning) {
@@ -261,13 +267,13 @@ private fun WideStage(viewModel: GameViewModel, options: GameOptions, isRunning:
 private fun Score(viewModel: GameViewModel, modifier: Modifier) = Row(modifier, verticalAlignment = Alignment.CenterVertically) {
     val numbers = viewModel.numbers
     viewModel.track?.albumArtUri?.let { TrackArtwork(it, 48.dp, 4.dp, Modifier.padding(end = 12.dp)) }
-    Column(Modifier.weight(1f)) {
-        Text(numbers.score.withThousands(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge.copy(fontSize = 24.sp, lineHeight = 26.sp, letterSpacing = 0.sp), maxLines = 1)
+    // In a pill, to be read over any stage
+    val pill = Modifier.weight(1f, fill = false).background(Neon.Panel, RoundedCornerShape(16.dp)).border(2.dp, if (numbers.isFurious) Neon.Peyote else Neon.Solar, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 2.dp)
+    Column(pill) {
+        Text(numbers.score.withThousands(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge.copy(fontSize = 24.sp, lineHeight = 26.sp, letterSpacing = 0.sp), softWrap = false, maxLines = 1)
         Text(
-            text = stringResource(R.string.game_combo, numbers.combo, numbers.multiplier).uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            color = if (numbers.isFurious) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
+            stringResource(R.string.game_combo, numbers.combo, numbers.multiplier).uppercase(), color = if (numbers.isFurious) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium, softWrap = false, maxLines = 1
         )
         if (viewModel.isGig) CrowdMeter(numbers.crowd)
     }
@@ -277,7 +283,7 @@ private fun Score(viewModel: GameViewModel, modifier: Modifier) = Row(modifier, 
 @Composable
 private fun CrowdMeter(crowd: Float) {
     val said = stringResource(R.string.gig_crowd)
-    val color = if (crowd < GameSession.ANGRY_CROWD) Signal else MaterialTheme.colorScheme.onBackground
+    val color = if (crowd < GameSession.ANGRY_CROWD) Neon.Peyote else MaterialTheme.colorScheme.onBackground
     SegmentBar({ crowd }, Modifier.padding(top = 3.dp).widthIn(max = 160.dp).height(5.dp), blocks = 20, color = color, said = said)
 }
 
@@ -333,23 +339,20 @@ private fun FuryBar(viewModel: GameViewModel, modifier: Modifier) {
     val view = LocalView.current
     val numbers = viewModel.numbers
     val isReady = numbers.canStartFury && !numbers.isFurious
-    val blockOff = MaterialTheme.colorScheme.outline
+    val shape = RoundedCornerShape(16.dp)
     Box(
         contentAlignment = if (isReady) Alignment.Center else Alignment.TopStart,
         modifier = modifier
             .fillMaxWidth()
             .height(56.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(shape)
             .drawBehind {
                 // Read with each frame, only while drawing
                 viewModel.timeMs
                 val fury = viewModel.session?.fury ?: 0f
-                drawRect(if (isReady) Signal else Color.Black)
-                if (!isReady) inset(12.dp.toPx(), size.height - 20.dp.toPx(), 12.dp.toPx(), 12.dp.toPx()) {
-                    drawBlocks(fury, 32, if (numbers.isFurious) Signal else Color.White, blockOff)
-                }
+                drawBeadFury(fury, isReady, numbers.isFurious)
             }
-            .border(1.dp, if (isReady || numbers.isFurious) Signal else MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
+            .border(2.dp, if (numbers.isFurious) Neon.Peyote else Neon.Solar, shape)
             // On touching, because lifting the finger would be late
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -360,31 +363,33 @@ private fun FuryBar(viewModel: GameViewModel, modifier: Modifier) {
     ) {
         Text(
             stringResource(if (isReady) R.string.game_fury_ready else R.string.game_fury).uppercase(),
-            Modifier.padding(horizontal = 12.dp, vertical = if (isReady) 0.dp else 10.dp), if (isReady) Color.White else MaterialTheme.colorScheme.onBackground,
+            Modifier.padding(horizontal = 12.dp, vertical = if (isReady) 0.dp else 10.dp), if (!isReady) MaterialTheme.colorScheme.onBackground else Neon.Obsidian,
             style = if (isReady) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium
         )
     }
+}
+
+/** The fury in beads, which turn hot as they fill. Once it is ready it is a button of gold, with beads at its edges. */
+private fun DrawScope.drawBeadFury(fury: Float, isReady: Boolean, isFurious: Boolean) {
+    val side = 12.dp.toPx()
+    if (isReady) {
+        drawRect(Brush.horizontalGradient(listOf(Neon.Marigold, Neon.Solar, Neon.Marigold)))
+        for (top in floatArrayOf(6.dp.toPx(), size.height - 14.dp.toPx())) inset(side, top, side, size.height - top - 8.dp.toPx()) { drawBeadRow(1f, Neon.Peyote) }
+        return
+    }
+    drawRect(Neon.Panel)
+    inset(side, size.height - 23.dp.toPx(), side, 8.dp.toPx()) { drawBeadRow(fury, if (isFurious) Neon.Solar else null) }
 }
 
 /** What is shown while nothing moves. */
 @Composable
 private fun Panel(
     viewModel: GameViewModel, phase: GamePhase, onExit: () -> Unit,
-    onOpenRecords: () -> Unit, onChangeButtons: () -> Unit, onEdit: (Track, Instrument, GameLevel) -> Unit
+    onChangeButtons: () -> Unit, onEdit: (Track, Instrument, GameLevel) -> Unit
 ) {
     val track = viewModel.track ?: return
     val onPickSong = { viewModel.quit(viewModel::leaveSong) }
     val isSmall = phase == GamePhase.Paused || phase == GamePhase.ThrownOut || phase is GamePhase.Finished
-    val song: @Composable ColumnScope.() -> Unit = {
-        if (isSmall) SongLabel(track.title, track.artist, track.albumArtUri)
-        else if (phase != GamePhase.Calibrating) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) {
-                Text(track.title, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.headlineLarge, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
-                Hint(track.artist)
-            }
-            TrackArtwork(track.albumArtUri, 88.dp, 4.dp)
-        }
-    }
     val choices: @Composable ColumnScope.() -> Unit = choices@{
         when (phase) {
             GamePhase.Choosing -> {
@@ -394,18 +399,11 @@ private fun Panel(
                 val edited by viewModel.editedLevels.collectAsStateWithLifecycle()
                 val options by viewModel.options.collectAsStateWithLifecycle()
                 Label(R.string.game_choose_level, Modifier.padding(top = 12.dp))
-                GameLevel.entries.forEach { level ->
-                    val mark = if (level in edited) stringResource(R.string.editor_edited) else null
-                    val detail = listOfNotNull(mark, best[level]?.score?.withThousands()).joinToString(" · ")
-                    Choice(stringResource(level.label), isMain = level == viewModel.level, detail = detail) { viewModel.start(level) }
-                }
+                LevelTiles(viewModel.level, { best[it]?.score }, edited, viewModel::start)
                 Column(Modifier.padding(top = 20.dp)) {
-                    LinkRow(stringResource(R.string.editor_open)) { onEdit(track, options.instrument, viewModel.level) }
-                    LinkRow(stringResource(R.string.game_buttons), onClick = onChangeButtons)
-                    LinkRow(stringResource(R.string.records_title), onClick = onOpenRecords)
-                    LinkRow(stringResource(R.string.game_pick_other), onClick = onPickSong)
+                    LinkRow(stringResource(R.string.editor_open), color = Neon.Marigold) { onEdit(track, options.instrument, viewModel.level) }
+                    LinkRow(stringResource(R.string.game_pick_other), color = Neon.Green, onClick = onPickSong)
                 }
-                DelayRow(viewModel)
             }
             GamePhase.Loading -> {
                 Working(stringResource(R.string.game_loading), { viewModel.progress }, Modifier.padding(top = 48.dp))
@@ -430,50 +428,75 @@ private fun Panel(
                 }
                 Choice(stringResource(R.string.game_buttons), onClick = onChangeButtons)
                 if (viewModel.isTest) BackToEditor(onExit) else Choice(stringResource(R.string.game_exit)) { viewModel.quit(onExit) }
-                DelayRow(viewModel)
             }
             GamePhase.ThrownOut -> {
-                Title(R.string.gig_thrown_out, Signal)
+                Title(R.string.gig_thrown_out, Neon.Peyote)
                 Message(R.string.gig_thrown_out_desc)
                 Choice(stringResource(R.string.gig_try_again), isMain = true, onClick = viewModel::restart)
                 Choice(stringResource(R.string.gig_leave), onClick = onExit)
             }
             is GamePhase.Finished -> Result(viewModel, phase, onPickSong, onExit)
-            GamePhase.Calibrating -> Calibrator(viewModel)
             GamePhase.Countdown, GamePhase.Playing, GamePhase.Booed -> Unit
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (phase == GamePhase.Paused || phase == GamePhase.ThrownOut) 0.92f else 0f))) {
+    val options by viewModel.options.collectAsStateWithLifecycle()
+    val ending = when (phase) {
+        is GamePhase.Finished -> Ending.of(phase.result)
+        GamePhase.ThrownOut -> Ending.THROW
+        else -> null
+    }
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = if (phase == GamePhase.Paused || phase == GamePhase.ThrownOut) 0.92f else 0f))
+            .then(if (isSmall) Modifier.padding(6.dp).beadFrame(20.dp).padding(8.dp) else Modifier)
+    ) {
         val canClose = phase != GamePhase.Paused && phase != GamePhase.ThrownOut
-        val top: @Composable () -> Unit = {
-            if (canClose) RoundButton(
-                Icons.Outlined.Close, stringResource(R.string.close), Modifier.padding(bottom = 24.dp),
-                onClick = if (phase == GamePhase.Calibrating) viewModel::closeCalibration else if (viewModel.isGig || viewModel.isTest) onExit else viewModel::leaveSong
-            )
+        val onClose = if (viewModel.isGig || viewModel.isTest) onExit else viewModel::leaveSong
+        val song: @Composable ColumnScope.() -> Unit = {
+            if (!isSmall) SongHeader(track, onClose) else {
+                if (canClose) RoundButton(Icons.Outlined.Close, stringResource(R.string.close), Modifier.offset(x = (-8).dp).padding(bottom = 12.dp), onClick = onClose)
+                SongLabel(track.title, track.artist, track.albumArtUri)
+            }
         }
         if (maxWidth > maxHeight) {
             Row(Modifier.align(Alignment.Center).widthIn(max = 960.dp).fillMaxSize().padding(horizontal = 16.dp), Arrangement.spacedBy(32.dp)) {
                 Column(Modifier.weight(0.8f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
-                    top()
                     song()
+                    ending?.let { HeroShow(it, viewModel.finishedAtNs, isCalm = !options.movesStage, height = 220.dp, Modifier.padding(top = 16.dp)) }
                 }
                 PanelColumn(Modifier.weight(1f).padding(vertical = 16.dp), content = choices)
             }
         } else {
             PanelColumn(Modifier.align(Alignment.TopCenter).widthIn(max = 480.dp).padding(horizontal = 24.dp, vertical = 8.dp)) {
-                Box(Modifier.offset(x = (-8).dp)) { top() }
                 song()
-                Spacer(Modifier.height(if (isSmall) 32.dp else 12.dp))
+                ending?.let { HeroShow(it, viewModel.finishedAtNs, isCalm = !options.movesStage, height = 300.dp, Modifier.padding(top = 12.dp)) }
+                Spacer(Modifier.height(if (isSmall && ending == null) 32.dp else 12.dp))
                 choices()
             }
         }
     }
 }
 
+/** The song, with its cover as big as it fits beside the button that closes. */
+@Composable
+private fun SongHeader(track: Track, onClose: () -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        RoundButton(Icons.Outlined.Close, stringResource(R.string.close), Modifier.offset(x = (-8).dp), onClick = onClose)
+        TrackArtwork(track.albumArtUri, (maxWidth - 104.dp).coerceIn(96.dp, 240.dp), 16.dp, Modifier.align(Alignment.TopCenter).padding(top = 4.dp).beadFrame(16.dp).padding(5.dp))
+    }
+    Text(
+        track.title.uppercase(), Modifier.padding(top = 10.dp).semantics { heading() }, textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.headlineLarge.lit(), maxLines = 3, overflow = TextOverflow.Ellipsis
+    )
+    Text(track.artist, color = Neon.Turquoise, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Hint(listOf(track.album, DurationFormatter.formatMs(track.durationMs)).filter { it.isNotBlank() }.joinToString(" · "))
+}
+
 /** What has happened, as the first thing that is seen. */
 @Composable
-private fun Title(@StringRes text: Int, color: Color = MaterialTheme.colorScheme.primary) =
-    Text(stringResource(text), Modifier.padding(bottom = 12.dp).semantics { heading() }, color, style = MaterialTheme.typography.headlineLarge)
+internal fun Title(@StringRes text: Int, color: Color? = null) = Text(
+    stringResource(text).uppercase(), Modifier.padding(bottom = 12.dp).semantics { heading() },
+    style = MaterialTheme.typography.headlineLarge.let { if (color == null) it.lit() else it.copy(color = color) }
+)
 
 @Composable
 private fun InstrumentPicker(viewModel: GameViewModel) {
@@ -483,7 +506,7 @@ private fun InstrumentPicker(viewModel: GameViewModel) {
 
 /** From the top, and what doesn't fit is scrolled. */
 @Composable
-private fun PanelColumn(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) =
+internal fun PanelColumn(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) =
     Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).then(modifier), Arrangement.spacedBy(12.dp), content = content)
 
 @Composable
@@ -511,7 +534,6 @@ private fun Result(viewModel: GameViewModel, finished: GamePhase.Finished, onPic
     val lateness = result.latenessMs?.let { (it / DELAY_STEP_MS.toFloat()).roundToInt() * DELAY_STEP_MS } ?: 0
     if (abs(lateness) >= 2 * DELAY_STEP_MS) {
         Hint(stringResource(if (lateness > 0) R.string.game_was_late else R.string.game_was_early, abs(lateness)))
-        DelayRow(viewModel)
     }
     Spacer(Modifier.height(4.dp))
     val gig = viewModel.gig
@@ -580,61 +602,10 @@ private fun PartPicker(track: Track, part: ClosedFloatingPointRange<Float>?, onC
 }
 
 @Composable
-internal fun NewRecord() = Text(stringResource(R.string.records_new).uppercase(), color = Signal, style = MaterialTheme.typography.labelLarge)
+internal fun NewRecord() = Text(stringResource(R.string.records_new).uppercase(), color = Neon.Peyote, style = MaterialTheme.typography.labelLarge)
 
 @Composable
 internal fun Message(@StringRes text: Int) = Text(stringResource(text))
 
-/** How much later the song is heard than the phone says. */
-@Composable
-private fun DelayRow(viewModel: GameViewModel) {
-    val delayMs by viewModel.delayMs.collectAsStateWithLifecycle()
-    val isBluetooth by viewModel.usesBluetooth.collectAsStateWithLifecycle()
-    Column(Modifier.padding(top = 32.dp), Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Label(if (isBluetooth) R.string.game_delay_bluetooth else R.string.game_delay, Modifier.weight(1f))
-            RoundButton(Icons.Outlined.Remove, stringResource(R.string.game_delay_less)) { viewModel.changeDelay(-DELAY_STEP_MS) }
-            Text("$delayMs ms", style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 64.dp))
-            RoundButton(Icons.Outlined.Add, stringResource(R.string.game_delay_more)) { viewModel.changeDelay(DELAY_STEP_MS) }
-        }
-        Hint(stringResource(R.string.game_delay_desc))
-        Choice(stringResource(R.string.game_calibrate), Modifier.padding(top = 8.dp), onClick = viewModel::calibrate)
-    }
-}
-
-/** By ear only: anything that moved with the clicks would be followed with the eyes. */
-@Composable
-private fun Calibrator(viewModel: GameViewModel) {
-    val calibration = viewModel.calibration
-    if (calibration.isOver) {
-        if (calibration.delayMs == null) {
-            Message(R.string.game_calibrate_unsteady)
-        } else {
-            Label(R.string.game_calibrate_result)
-            Hero("${calibration.delayMs}", Modifier.padding(bottom = 24.dp), unit = "ms", size = 96)
-            Choice(stringResource(R.string.game_calibrate_use), isMain = true, onClick = viewModel::saveCalibration)
-        }
-        Choice(stringResource(R.string.game_calibrate_again), isMain = calibration.delayMs == null, onClick = viewModel::calibrate)
-        Choice(stringResource(R.string.cancel), onClick = viewModel::closeCalibration)
-        return
-    }
-    Title(R.string.game_calibrate)
-    Message(R.string.game_calibrate_desc)
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .padding(top = 32.dp)
-            .size(240.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primary)
-            .pointerInput(Unit) { awaitEachGesture { viewModel.tapClick(awaitFirstDown().uptimeMillis * 1_000_000L) } }
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(R.string.game_calibrate_tap).uppercase(), style = MaterialTheme.typography.labelLarge, color = Color.Black)
-            Text("${calibration.taps}/${TapCalibration.TAPS}", style = MaterialTheme.typography.displaySmall, color = Color.Black)
-        }
-    }
-}
-
-private const val DELAY_STEP_MS = 10
+internal const val DELAY_STEP_MS = 10
 private const val SHORTEST_PART_MS = 10_000f

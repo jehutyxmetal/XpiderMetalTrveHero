@@ -78,7 +78,17 @@ data class Band(
     val fans: Long = 0L,
     val owned: Set<Gear> = Gear.first,
     /** One of each kind. */
-    val used: Map<GearKind, Gear> = Gear.first.associateBy { it.kind }
+    val used: Map<GearKind, Gear> = Gear.first.associateBy { it.kind },
+    /** The file of the picture that is seen instead of the [logo]. Empty if there is none. */
+    val image: String = "",
+    /** Who made it, if it came from the internet. */
+    val imageCredit: String = "",
+    /** Whether the player chooses the songs of the concerts, and not the chance. */
+    val picksSongs: Boolean = false,
+    /** From then on the songs of the concerts can't be changed. */
+    val hasStarted: Boolean = true,
+    /** Each career has its own band. 0 until it is kept. */
+    val id: Int = 0
 ) {
     val bonus: Int get() = used.values.sumOf { it.bonus }
 

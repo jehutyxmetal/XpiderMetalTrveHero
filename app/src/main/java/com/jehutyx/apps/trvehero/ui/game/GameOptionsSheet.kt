@@ -1,11 +1,11 @@
 package com.jehutyx.apps.trvehero.ui.game
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -15,10 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,16 +24,18 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.core.game.GameLevel
+import com.jehutyx.apps.trvehero.core.game.GameNote
 import com.jehutyx.apps.trvehero.core.game.GameOptions
 import com.jehutyx.apps.trvehero.core.game.Hold
+import com.jehutyx.apps.trvehero.core.game.NoteState
+import com.jehutyx.apps.trvehero.core.game.NoteStyle
 import com.jehutyx.apps.trvehero.core.game.StageQuality
 import com.jehutyx.apps.trvehero.core.game.TapArea
 import com.jehutyx.apps.trvehero.core.game.TapShape
@@ -46,7 +44,9 @@ import com.jehutyx.apps.trvehero.core.game.Touch
 import com.jehutyx.apps.trvehero.ui.components.Hint
 import com.jehutyx.apps.trvehero.ui.components.Label
 import com.jehutyx.apps.trvehero.ui.components.Segments
-import com.jehutyx.apps.trvehero.ui.components.Toggle
+import com.jehutyx.apps.trvehero.ui.components.Sheet
+import com.jehutyx.apps.trvehero.ui.theme.Neon
+import com.jehutyx.apps.trvehero.ui.theme.NeonLanes
 
 @get:StringRes
 private val TapShape.label: Int
@@ -55,6 +55,13 @@ private val TapShape.label: Int
         TapShape.ROUND -> R.string.game_shape_round
         TapShape.SQUARE -> R.string.game_shape_square
         TapShape.DIAMOND -> R.string.game_shape_diamond
+    }
+
+@get:StringRes
+private val NoteStyle.label: Int
+    get() = when (this) {
+        NoteStyle.OUTLINED -> R.string.game_notes_outlined
+        NoteStyle.FIGURES -> R.string.game_notes_figures
     }
 
 @get:StringRes
@@ -92,21 +99,19 @@ private val StageQuality.label: Int
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GameOptionsSheet(options: GameOptions, onChange: (GameOptions) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    Sheet(stringResource(R.string.game_buttons), Neon.Turquoise, onDismiss) {
         Column(
-            Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 24.dp),
+            Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp).padding(top = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            Text(stringResource(R.string.game_buttons), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
             Options(R.string.game_hold, Hold.entries, options.hold, { it.label }) { onChange(options.copy(hold = it)) }
+            Options(R.string.game_notes, NoteStyle.entries, options.notes, { it.label }) { onChange(options.copy(notes = it)) }
             Sample(options)
             Hint(stringResource(R.string.game_buttons_try))
             Options(R.string.game_shape, TapShape.entries, options.shape, { it.label }) { onChange(options.copy(shape = it)) }
             Options(R.string.game_size, TapSize.entries, options.size, { it.label }) { onChange(options.copy(size = it)) }
             Options(R.string.game_area, TapArea.entries, options.area, { it.label }) { onChange(options.copy(area = it)) }
             Options(R.string.game_quality, StageQuality.entries, options.quality, { it.label }) { onChange(options.copy(quality = it)) }
-            Toggle(stringResource(R.string.game_breaks), stringResource(R.string.game_breaks_desc), options.breaksNotes) { onChange(options.copy(breaksNotes = it)) }
-            Toggle(stringResource(R.string.game_moves), stringResource(R.string.game_moves_desc), options.movesStage) { onChange(options.copy(movesStage = it)) }
         }
     }
 }
@@ -133,7 +138,7 @@ private fun Sample(options: GameOptions) {
         bursts.clear()
         frame = 0L
     }
-    Canvas(
+    Spacer(
         Modifier.fillMaxWidth().height(170.dp).pointerInput(Unit) {
             awaitEachGesture {
                 val lane = NeckView.laneAt(awaitFirstDown().position.x, size.width.toFloat(), lanes)
@@ -142,12 +147,22 @@ private fun Sample(options: GameOptions) {
                 if (current.breaksNotes) bursts += NoteBurst(lane, now)
                 lastTouch = now
             }
+        }.drawWithCache {
+            val look = TapLook(this, size.width / lanes, options.shape, options.size)
+            val view = NeckView(size.width, size.height, lanes, below = look.button.height / 2 + 8.dp.toPx(), colors = NeonLanes)
+            val neck = NeonNeck(this, view, look, options.notes, hasMarks = true)
+            onDrawBehind {
+                frame
+                with(neck) { drawTargets(flashes) { false } }
+                // A note over each button, as it comes
+                for (lane in 0 until lanes) {
+                    val note = GameNote(SAMPLE_AHEAD_MS, lane)
+                    with(neck) { drawNote(note, NoteState.WAITING, 0f, 1_000f, isFurious = false, isCalm = true) }
+                }
+                drawBursts(view, look, path, bursts)
+            }
         }
-    ) {
-        frame
-        val look = TapLook(this, size.width / lanes, options.shape, options.size)
-        val view = NeckView(size.width, size.height, lanes, below = look.button.height / 2 + 8.dp.toPx())
-        drawTargets(view, look, path, flashes, hasMarks = true) { false }
-        drawBursts(view, look, path, bursts)
-    }
+    )
 }
+
+private const val SAMPLE_AHEAD_MS = 420

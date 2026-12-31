@@ -31,18 +31,30 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.core.util.withThousands
-import com.jehutyx.apps.trvehero.ui.theme.Signal
+import com.jehutyx.apps.trvehero.ui.components.drawBead
+import com.jehutyx.apps.trvehero.ui.components.lit
+import com.jehutyx.apps.trvehero.ui.theme.Neon
+import com.jehutyx.apps.trvehero.ui.theme.NeonParty
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -58,7 +70,7 @@ private const val HOTTEST_COMBO = 60f
 private fun rememberBeat(lastsMs: Int): State<Float> = rememberInfiniteTransition(label = "beat")
     .animateFloat(0f, 1f, infiniteRepeatable(tween(lastsMs, easing = LinearEasing), RepeatMode.Restart), label = "beat")
 
-/** The notes in a row, over a fire made of dots. The more there are, the higher it burns. */
+/** The notes in a row, over a fire made of beads. The more there are, the higher it burns. */
 @Composable
 internal fun ComboFire(combo: Int, modifier: Modifier = Modifier) {
     val heat = (combo / HOTTEST_COMBO).coerceAtMost(1f)
@@ -70,32 +82,40 @@ internal fun ComboFire(combo: Int, modifier: Modifier = Modifier) {
     }
     Column(
         // The score says it too, and this changes with every note
-        modifier.clearAndSetSemantics {}.drawBehind { drawFire(beat.value, heat) }.padding(horizontal = 20.dp, vertical = 4.dp).graphicsLayer {
+        modifier.clearAndSetSemantics {}.drawBehind { drawBeadFire(beat.value, heat)}.padding(horizontal = 20.dp, vertical = 4.dp).graphicsLayer {
             scaleX = pop.value
             scaleY = pop.value
         },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(combo.withThousands(), color = Color.White, style = MaterialTheme.typography.displayLarge.copy(fontSize = 52.sp, lineHeight = 48.sp), softWrap = false)
-        Text(stringResource(R.string.game_combo_word).uppercase(), color = Color.White, style = MaterialTheme.typography.labelMedium)
+        InkedText(combo.withThousands(), MaterialTheme.typography.displayLarge.copy(fontSize = 52.sp, lineHeight = 48.sp))
+        InkedText(stringResource(R.string.game_combo_word).uppercase(), MaterialTheme.typography.labelMedium)
     }
 }
 
-/** Columns of dots that go up and down like those of an equalizer, on both sides of the number and under it. */
-private fun DrawScope.drawFire(beat: Float, heat: Float) {
-    val every = 7.dp.toPx()
+/** White, and with an edge of ink, because what is behind has light colors. */
+@Composable
+private fun InkedText(text: String, style: TextStyle) = Box {
+    val edge = with(LocalDensity.current) { 5.dp.toPx() }
+    Text(text, Modifier.clearAndSetSemantics {}, Neon.Obsidian, style = style.copy(drawStyle = Stroke(edge, join = StrokeJoin.Round)), softWrap = false, maxLines = 1)
+    Text(text, color = Neon.Text, style = style, softWrap = false, maxLines = 1)
+}
+
+/** Columns of beads that burn: gold where they begin and pink at their tips. Lower in the middle, where the number is read. */
+private fun DrawScope.drawBeadFire(beat: Float, heat: Float) {
+    val every = 10.dp.toPx()
     val columns = (size.width / every).toInt()
     val rows = (size.height / every).toInt()
     val turn = beat * 2f * PI.toFloat()
     for (column in 0..columns) {
-        // Whole turns, to end where it begins
-        val sway = 0.5f + 0.25f * sin(turn * 3f + column * 1.7f) + 0.25f * sin(turn * 5f + column * 0.9f)
-        // Lower in the middle, where the number is read
+        val sway = 0.6f + 0.22f * sin(turn * 3f + column * 1.7f) + 0.18f * sin(turn * 5f + column * 0.9f)
         val side = abs(column / columns.toFloat() - 0.5f) * 2f
-        val lit = rows * (0.12f + 0.75f * heat) * sway * (0.35f + 0.65f * side)
+        val lit = rows * (0.2f + 0.8f * heat) * sway * (0.3f + 0.7f * side)
         for (row in 0..rows) {
             if (row > lit) break
-            drawCircle(Signal, 2.dp.toPx(), Offset(column * every, size.height - row * every), alpha = 1f - 0.75f * row / (lit + 1f))
+            val part = row / (lit + 1f)
+            val color = if (part < 0.5f) lerp(Neon.Solar, Neon.Marigold, part * 2f) else lerp(Neon.Marigold, Neon.Peyote, part * 2f - 1f)
+            drawBead(Offset(column * every, size.height - row * every), 4.dp.toPx() * (1f - 0.35f * part), color, 1f - 0.5f * part)
         }
     }
 }
@@ -107,7 +127,7 @@ internal fun Boo(onSkip: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.8f)).clickable(onClick = onSkip), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(
-                stringResource(R.string.game_boo).uppercase(), color = Signal, style = MaterialTheme.typography.displayLarge, softWrap = false,
+                stringResource(R.string.game_boo).uppercase(), color = Neon.Peyote, style = MaterialTheme.typography.displayLarge, softWrap = false,
                 modifier = Modifier.graphicsLayer {
                     val turn = beat.value * 2f * PI.toFloat()
                     translationX = sin(turn * 9f) * 7.dp.toPx()
@@ -119,31 +139,68 @@ internal fun Boo(onSkip: () -> Unit) {
     }
 }
 
-/** A checkered flag goes by and leaves confetti. Nothing once it is over. */
+/** The axolotl celebrates under the confetti. Nothing once it is over. */
 @Composable
-internal fun FinishParty(finishedAtNs: Long, modifier: Modifier = Modifier) {
+internal fun FinishParty(finishedAtNs: Long, isCalm: Boolean, modifier: Modifier = Modifier) {
+    val axolotl = picture(R.drawable.axolotl)
+    val path = remember { Path() }
     var now by remember(finishedAtNs) { mutableLongStateOf(System.nanoTime()) }
     LaunchedEffect(finishedAtNs) { while (now - finishedAtNs < PARTY_NS) withFrameNanos { now = System.nanoTime() } }
     Canvas(modifier) {
         val seconds = (now - finishedAtNs) / 1e9f
         if (seconds > PARTY_NS / 1e9f) return@Canvas
         drawConfetti(seconds)
-        drawFlag(seconds)
+        drawAxolotl(axolotl, path, seconds, isCalm)
     }
 }
 
-private fun DrawScope.drawFlag(seconds: Float) {
-    val gone = seconds / 1.3f
-    if (gone > 1f) return
-    val side = size.width / 10f
-    val top = -side * 4f + (size.height + side * 4f) * gone * gone
-    for (row in 0 until 4) for (column in 0 until 10) {
-        val wave = sin(column * 0.8f + seconds * 9f) * side * 0.3f
-        drawRect(if ((row + column) % 2 == 0) Color.White else Color.Black, Offset(column * side, top + row * side + wave), Size(side + 1f, side + 1f))
+/** It comes in jumping, jumps where it is with a turn in the air, and goes away at the other side. */
+private fun DrawScope.drawAxolotl(image: ImageBitmap, path: Path, seconds: Float, isCalm: Boolean) {
+    val isWide = size.width > size.height
+    val wide = if (isWide) size.height * 0.6f else size.width * 0.62f
+    val tall = wide * image.height / image.width
+    val lasts = PARTY_NS / 1e9f
+    val place = when {
+        isCalm -> 0.5f
+        seconds < AXOLOTL_COMES -> -0.4f + 0.9f * seconds / AXOLOTL_COMES
+        seconds > lasts - AXOLOTL_COMES -> 0.5f + 0.9f * (seconds - lasts + AXOLOTL_COMES) / AXOLOTL_COMES
+        else -> 0.5f
+    }
+    val hop = (seconds / HOP_SECONDS) % 1f
+    val number = (seconds / HOP_SECONDS).toInt()
+    val isTurning = number == TURNING_HOP
+    val height = if (isCalm) 0f else 4f * hop * (1f - hop)
+    // It crouches when it lands
+    val squash = if (isCalm) 1f else 0.86f + 0.14f * (height * 4f).coerceAtMost(1f)
+    val feet = Offset(size.width * place, size.height * 0.95f - height * tall * if (isTurning) 1f else 0.42f)
+    val turn = if (isCalm) 0f else if (isTurning) 360f * hop else (if (number % 2 == 0) -9f else 9f) * height
+    withTransform({
+        translate(feet.x - wide / 2, feet.y - tall)
+        rotate(turn, Offset(wide / 2, tall / 2))
+        scale(2f - squash, squash, Offset(wide / 2, tall))
+    }) {
+        // Its party hat goes behind its head
+        val base = Offset(wide * 0.35f, tall * 0.27f)
+        val half = wide * 0.085f
+        val top = Offset(base.x - wide * 0.03f, base.y - wide * 0.27f)
+        path.reset()
+        path.moveTo(base.x - half, base.y)
+        path.lineTo(top.x, top.y)
+        path.lineTo(base.x + half, base.y)
+        path.close()
+        drawPath(path, Neon.Peyote)
+        for (stripe in 1..2) {
+            val part = stripe / 3f
+            val middle = base + (top - base) * part
+            drawLine(Neon.Solar, middle - Offset(half * (1f - part), 0f), middle + Offset(half * (1f - part), 0f), wide * 0.022f)
+        }
+        drawPath(path, Color.Black, style = Stroke(wide * 0.014f, join = StrokeJoin.Round))
+        drawCircle(Color.Black, wide * 0.034f, top)
+        drawCircle(Color.White, wide * 0.024f, top)
+        drawImage(image, dstSize = IntSize(wide.toInt(), tall.toInt()), filterQuality = FilterQuality.Medium)
     }
 }
 
-private val Paper = listOf(Color.White, Color(0xFF999999), Color(0xFF666666))
 private val Confetti = Random(3).let { chance -> List(90) { FloatArray(5) { chance.nextFloat() } } }
 
 private fun DrawScope.drawConfetti(seconds: Float) {
@@ -154,12 +211,13 @@ private fun DrawScope.drawConfetti(seconds: Float) {
         if (y > size.height) return@forEachIndexed
         val center = Offset(size.width * place + sin(time * (2f + 2f * sway) + turn * 6f) * 22.dp.toPx(), y)
         val left = ((PARTY_NS / 1e9f - seconds) / 0.6f).coerceIn(0f, 1f)
-        // Seen from its edge as it turns
-        val width = 9.dp.toPx() * (0.25f + 0.75f * abs(sin(time * 5f + turn * 6f)))
-        rotate(turn * 360f + time * 140f * (sway - 0.5f), center) {
-            drawRect(if (index % 6 == 0) Signal else Paper[index % Paper.size], center - Offset(width / 2, 6.dp.toPx()), Size(width, 12.dp.toPx()), alpha = left)
-        }
+        drawBead(center, 5.dp.toPx() * (0.7f + 0.6f * speed), NeonParty[index % NeonParty.size], left)
     }
 }
 
 private const val PARTY_NS = 4_500_000_000L
+private const val HOP_SECONDS = 0.5f
+
+/** Which of its jumps has a whole turn. */
+private const val TURNING_HOP = 4
+private const val AXOLOTL_COMES = 0.75f

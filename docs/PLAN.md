@@ -12,11 +12,11 @@ Parte de *Metal Hero*, el juego incluido en XpiderMetal.
 | Orientación | Vertical y horizontal |
 | Tecnología | Kotlin y Jetpack Compose, como Metal Hero. Sin motor de juegos |
 | Escenario | 2.5D: capas planas con profundidad, sin modelos 3D |
-| Estilo | Abstracto Nothing: siluetas geométricas y de puntos en negro, blanco y rojo, generadas por código |
+| Estilo | Neón huichol: cuentas de vidrio sobre obsidiana, dibujadas por código (fase 11). Al principio fue abstracto, en negro, blanco y rojo |
 | Carrera | Banda propia: nombre, logo, fans, dinero, instrumentos y escenarios |
 | Distribución | App independiente, por releases de GitHub para Obtainium |
 | Relación con XpiderMetal | El botón «Jugar en Metal Hero» del reproductor abre la canción en este juego |
-| Diseño UI/UX | Skill `/nothing-design`, cuando el juego ya se pueda tocar |
+| Diseño UI/UX | Skill `/huichol-design` desde la fase 11. Antes, `/nothing-design` |
 
 Fuera de la primera versión: multijugador, importar canciones de Clone Hero, guitarras USB o Bluetooth, Google Play y el
 Puzle de portadas.
@@ -57,7 +57,7 @@ docs/       Plan, decisiones y capturas
 - **Tiempo:** manda la posición de ExoPlayer, que `GameClock` suaviza en cada fotograma. Cada toque usa la hora exacta que
   da Android, y no la del fotograma.
 - **Dibujo:** mástil y escenario en `Canvas`, leyendo el tiempo solo al dibujar para no recomponer en cada fotograma.
-- **Privacidad:** sin permiso de internet; todo ocurre en el teléfono.
+- **Privacidad:** las canciones y los resultados no salen del teléfono. Internet, desde la fase 12, solo para buscar la imagen de la banda.
 
 ## Fases
 
@@ -100,7 +100,7 @@ Cada fase termina en algo que se puede instalar y comprobar.
   analizarla, aunque se esté midiendo otra.
 - Una canción se reconoce por su tamaño y un trozo del centro de su archivo, no por el número que le da Android ni por el título.
   Así vale en otro teléfono con el mismo archivo. Otra copia con otra calidad se analiza de nuevo.
-- «Respaldo», en la portada, guarda un `.zip` con los ritmos y las notas editadas a mano. No lleva música, récords ni la banda.
+- «Respaldo y restauración», en Opciones, guarda un `.zip` con los ritmos y las notas editadas a mano. No lleva música, récords ni la banda.
 - Al restaurar, un nivel que ya está editado en el teléfono no se cambia.
 - Si mejora la detección (`SongHits.VERSION`), los ritmos anteriores se analizan de nuevo; las notas editadas se conservan.
 
@@ -149,6 +149,8 @@ Cada fase termina en algo que se puede instalar y comprobar.
 
 ### 7. Diseño UI/UX con `/nothing-design` (hecha; falta que apruebes las pantallas)
 
+Sustituida por la fase 11: ni este estilo ni sus fuentes están ya en la app.
+
 - Solo modo oscuro: negro con datos en blanco. El rojo se guarda para la furia, los récords nuevos y los avisos.
 - Fuentes incluidas en la app: Doto (el dato principal de cada pantalla), Space Grotesk (textos) y Space Mono (etiquetas y cifras).
 - Componentes comunes en `ui/components/Parts.kt`; todas las pantallas usan los mismos.
@@ -161,7 +163,7 @@ Cada fase termina en algo que se puede instalar y comprobar.
 
 ### 8. Conexión y publicación
 
-- **Conexión (hecha; falta unir la rama de XpiderMetal).** «Jugar en Metal Hero», en el menú del reproductor, abre la canción en este
+- **Conexión (hecha, en XpiderMetal 1.0.127).** «Jugar en Metal Hero», en el menú del reproductor, abre la canción en este
   juego, en la elección de nivel. «Atrás» vuelve al reproductor.
   - Acción `com.jehutyx.apps.trvehero.action.PLAY_SONG`, con la dirección de la canción en MediaStore (`SongRequests`). No puede
     cambiar: XpiderMetal la conoce.
@@ -172,6 +174,90 @@ Cada fase termina en algo que se puede instalar y comprobar.
 - **Publicación.** GitHub Actions pasa los tests y compila; la firma se hace en el Mac, con una clave propia que no se sube. Los pasos
   están en [PUBLICAR.md](PUBLICAR.md).
 - **Lista cuando:** se instala desde Obtainium y el botón del reproductor abre la canción correcta.
+
+### 9. Personajes y efectos (hecha; falta probarla en el teléfono)
+
+- Salen de la hoja de modelo del héroe, recortada en piezas (`drawable-nodpi`) que el código mueve. Van a todo color, aunque el resto
+  siga en negro, blanco y rojo. El ajolote es también el icono de la app.
+- **Furia automática:** opción en «Opciones», apagada al principio. Con ella, la Furia empieza en cuanto está lista.
+- **Furia:** las cuerdas sueltan chispas, y el gallo sale unos dos segundos detrás del mástil con un canto corto hecho por código.
+- **Nota mantenida:** su barra brilla, la cuerda vibra y la energía baja hasta el dedo.
+- **Final:** con 70 % de precisión o más el héroe toca la escoba como guitarra; con menos, la levanta; si el público echa a la
+  banda, la tira. El ajolote celebra bajo el confeti en lugar de la bandera de cuadros.
+- **Banda:** cuatro variaciones del héroe (pelo, capa y accesorios). Los instrumentos de la tienda y el color de la banda se siguen viendo.
+- Sin «Escenario con movimiento» no hay chispas, y el gallo, el héroe y el ajolote se quedan quietos.
+- **Lista cuando:** mantiene los 60 fps en el teléfono y te convencen los personajes al jugar.
+
+### 10. Estética huichol (en curso)
+
+El estambre y «Nothing» se quitaron en la fase 11; se conservan las figuras, los estilos de nota y los escenarios.
+
+Inspirada en los cuadros de estambre del pueblo wixárika. Los dibujos son propios, hechos por código.
+
+- **Estilo:** «Huichol», el inicial, o «Nothing», en «Botones y efectos». Las herramientas comunes están en `ui/theme/Yarn.kt`.
+- **Partida (hecha; falta que apruebes las capturas y probarla en el teléfono):**
+  - Cada carril tiene su figura: flor, serpiente, flecha, maíz y estrella. Las notas son su forma con la figura dentro, o la figura
+    entera, a elección. Las largas son serpientes.
+  - Mástil con bordes de cordón, furia en triángulos, combo sobre llamas, pétalos al acertar, sol detrás del gallo y marco de cordón
+    en la pausa y el final (`YarnNeck.kt` y `GameEffects.kt`).
+  - Lo que se toca no cambia de sitio. El estambre se dibuja una vez, y luego solo se mueve.
+  - Medido en el emulador, en vertical y calidad Media, unos 12 segundos en Difícil: 0,27 % de fotogramas tardíos (2 de 742).
+    Con «Nothing», ninguno de 739.
+- **Menús (hechos; falta que apruebes las capturas):** portada, canciones, carrera, tienda, récords, respaldo, editor y ajustes. Colores en
+  `HuicholScheme`, y botones, cordones, triángulos y medallones en `ui/components/YarnParts.kt`. Los textos van sobre fondo liso.
+  Con «Nothing» quedan como estaban.
+- **Fuente de los títulos (pendiente):** sigue la de puntos hasta que elijas otra.
+- **Escenario (hechos todos menos Bar, que espera su imagen):** detrás de la banda va la imagen de cada lugar
+  (`drawable-nodpi/stage_*.webp`), oscurecida para que se lean las notas. Se aclara con la música y se tiñe con la furia. Las medidas
+  de cada una están en `Backdrop.kt`; para añadir otra basta la imagen y una línea ahí. En el bar y fuera de la
+  carrera sigue el muro de puntos.
+  - Medido en el emulador, en Arena, en vertical, unos 13 segundos: 0,51 % de fotogramas tardíos (4 de 780).
+- **Lista cuando:** apruebas las pantallas y mantiene los 60 fps en el teléfono.
+
+### 11. Diseño neón huichol (hecha; falta que apruebes las capturas)
+
+Sustituye al estambre de la fase 10 y a «Nothing». Sigue la skill `.claude/skills/huichol-design`.
+
+1. **Base (hecha; falta que apruebes las capturas):** colores en `ui/theme/Neon.kt`, Metal Mania y Rajdhani en `Type.kt`, y la araña de
+   `imgs/logo.svg` como icono y al abrir la app. El logo completo es `drawable-nodpi/logo.webp`.
+2. **Componentes y portada (hechos; falta que apruebes las capturas):** en `ui/components/NeonParts.kt`: botones con gema, marco y
+   filas de cuentas, interruptor, deslizador, medallones, ventanas y fondo de telaraña. El fondo se queda quieto sin «Escenario con
+   movimiento» o con una ventana encima. Lo que hay tras una ventana se desenfoca desde Android 12; antes solo se oscurece.
+   Con la skill ampliada: casillas, botones de opción, campo de texto, selectores en dorado y ventanas con título y botón de cerrar.
+   Dos colores tienen más luz que en la skill, para que se lean: el borde de lo apagado y el texto de ayuda de los campos.
+   La portada tiene Carrera, Elegir una canción, Récords y Opciones. En Opciones (`OptionsScreen.kt`): Botones y efectos, Furia
+   automática, Desintegrar las notas, Escenario con movimiento, retraso del sonido, calibrar y respaldo; las jugadas hace poco están al principio de la pantalla de elegir.
+   La pantalla de la canción tiene la portada grande y los niveles en tres fichas con llamas (`LevelTiles.kt`).
+   Medido en el emulador, 8 segundos en la portada: ningún fotograma tardío de 483.
+3. **Resto de los menús (hechos; falta que apruebes las capturas):** carrera, tienda, banda, concierto, récords, respaldo, elección de
+   nivel, calibrador y editor. Fondo de telaraña más tenue donde hay texto; quieto, sin fondo, en el calibrador y el editor. Los colores
+   de los carriles están en `NeonLanes` (`Neon.kt`): los usan el editor y la partida.
+4. **Partida en chaquira neón (hecha; falta que apruebes las capturas):** mástil, notas, botones, furia, combo, golpes, gallo, pausa y
+   final. Se conservan las cinco figuras, los dos estilos de nota y el sitio de cada control. Está en `ui/game/NeonNeck.kt`, que
+   sustituye a `YarnNeck.kt`: las cuentas se dibujan una vez y luego solo se mueven.
+   Medido en el emulador con un jugador automático: ningún fotograma tardío de 1.893 con golpes y furia, de 1.058 con notas largas, ni
+   de 474 tumbado. Sin tocar nada tarda lo mismo que con el estambre. Falta un teléfono real.
+5. **Limpieza (hecha):** fuera «Nothing» con su opción, el estambre, las fuentes Doto, Space Grotesk y Space Mono, y los textos sin
+   uso. Quien tuviera elegido «Nothing» pasa al neón. Comprobado con capturas de antes y después de 14 pantallas: solo cambia
+   «Botones y efectos», que ya no tiene la fila «Estilo». En la partida, ningún fotograma tardío de 627.
+
+### 12. Experto, conciertos a tu gusto e imagen de la banda (hecha; falta que la pruebes jugando)
+
+- **Experto:** todos los golpes que se encuentran, sin filtrar por fuerza ni por velocidad. En batería cada golpe va en su tambor, sin
+  repartir los blast beats, y puede haber tres a la vez. Se paga 2,5 veces lo de Fácil. Los niveles van en cuatro fichas, de dos en dos.
+- **Conciertos:** tres canciones en todos los lugares. Al azar, del mismo género si hay suficientes y con la dificultad del lugar; el
+  Festival, solo black metal, death metal y derivados (`Genres.kt`). Si faltan, completa con otras de metal y luego con cualquiera.
+- **A tu gusto:** al crear la banda se decide quién elige las canciones. Si es el jugador, antes de comenzar ve los 18 conciertos y
+  elige en cada uno las que quiera; los que no toque quedan al azar. Una vez que comienza la carrera ya no se pueden cambiar: solo se
+  sustituyen las que falten en el teléfono. Los conciertos más largos pagan más dinero en proporción.
+- **Varias carreras (`CareersScreen.kt`):** cada una con su banda, de nombre distinto, y sus estrellas, dinero, equipo y canciones. Se
+  juega la última que se abrió, que es también la del escenario al tocar una canción suelta. Se pueden borrar, con aviso.
+- **Imagen de la banda:** del teléfono, con el selector de Android y sin permisos nuevos, o de Openverse, elegido por el usuario
+  (`BandImages.kt`). Se guarda una copia cuadrada en la app, con el crédito del autor, y sale en la carrera y en el escenario.
+  Openverse permite 10 búsquedas al día por conexión sin cuenta.
+- La base de datos pasa a la versión 5 sin perder nada; la carrera que hubiera cuenta como empezada.
+- Medido en el emulador, en Experto y sin tocar notas: 0 fotogramas tardíos de 503, y 2 de 379 en un concierto.
+- **Lista cuando:** Experto se deja jugar en el teléfono y los conciertos salen variados.
 
 ## Riesgos
 
@@ -187,4 +273,4 @@ Se pueden cambiar:
 
 - Nombre visible «Xpider Metal Trve Hero» y paquete `com.jehutyx.apps.trvehero`.
 - Metal Hero sigue dentro de XpiderMetal, y sus récords no se importan.
-- Sin compras, anuncios, cuentas ni internet.
+- Sin compras, anuncios ni cuentas. Internet solo para buscar la imagen de la banda.

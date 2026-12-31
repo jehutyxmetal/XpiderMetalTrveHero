@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -23,6 +22,8 @@ import com.jehutyx.apps.trvehero.ui.components.Hint
 import com.jehutyx.apps.trvehero.ui.components.Label
 import com.jehutyx.apps.trvehero.ui.components.Page
 import com.jehutyx.apps.trvehero.ui.components.SongLabel
+import com.jehutyx.apps.trvehero.ui.components.neonCard
+import com.jehutyx.apps.trvehero.ui.components.neonPanel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.math.roundToInt
@@ -43,12 +44,11 @@ fun GameRecordsScreen(viewModel: GameRecordsViewModel, onBack: () -> Unit) {
     val best = all.maxByOrNull { it.best.score }
     Page(stringResource(R.string.records_title), onBack) {
         if (best == null) return@Page item { Hint(stringResource(R.string.records_none)) }
-        item { Hero(best.best.score.withThousands(), Modifier.padding(top = 16.dp, bottom = 40.dp), unit = best.track.title) }
+        item { Hero(best.best.score.withThousands(), Modifier.padding(top = 8.dp, bottom = 24.dp).neonCard(), unit = best.track.title) }
         items(all, key = { "${it.track.id}/${it.best.level}" }) { record ->
-            Column {
-                SongLabel(record.track.title, record.part(), record.track.albumArtUri, Modifier.fillMaxWidth().padding(top = 12.dp), end = record.best.score.withThousands())
-                Label(record.best.summary(), Modifier.padding(start = 64.dp, top = 4.dp, bottom = 12.dp))
-                HorizontalDivider()
+            Column(Modifier.padding(vertical = 4.dp).neonPanel()) {
+                SongLabel(record.track.title, record.part(), record.track.albumArtUri, Modifier.fillMaxWidth().padding(top = 0.dp), end = record.best.score.withThousands())
+                Label(record.best.summary(), Modifier.padding(start = 64.dp, top = 4.dp, bottom = 0.dp))
             }
         }
     }

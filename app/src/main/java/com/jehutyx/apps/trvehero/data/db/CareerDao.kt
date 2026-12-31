@@ -1,5 +1,6 @@
 package com.jehutyx.apps.trvehero.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -7,10 +8,10 @@ import androidx.room.Query
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
-/** There is only one band. */
+/** Each one has its own career. */
 @Entity(tableName = "band")
 data class BandEntity(
-    @PrimaryKey val id: Int = ONLY,
+    @PrimaryKey val id: Int,
     val name: String,
     val logo: String,
     /** The name of its BandColor. */
@@ -19,23 +20,31 @@ data class BandEntity(
     val fans: Long,
     /** The names of its Gear, with commas. */
     val owned: String,
-    val used: String
-) {
-    companion object {
-        const val ONLY = 1
-    }
-}
+    val used: String,
+    @ColumnInfo(defaultValue = "") val image: String = "",
+    @ColumnInfo(defaultValue = "") val imageCredit: String = "",
+    @ColumnInfo(defaultValue = "0") val picksSongs: Boolean = false,
+    @ColumnInfo(defaultValue = "1") val hasStarted: Boolean = true,
+    /** The one that was opened last is the one that is played. */
+    @ColumnInfo(defaultValue = "0") val openedAtMs: Long = 0L
+)
 
-/** A concert that was at least opened. */
-@Entity(tableName = "gigs")
+data class BandStars(val bandId: Int, val stars: Int)
+
+/** A concert of a band that was at least opened. */
+@Entity(tableName = "gigs", primaryKeys = ["bandId", "gig"])
 data class GigEntity(
-    /** The one of its Gig. */
-    @PrimaryKey val gig: String,
+    /** When there was only one band, it was the first. */
+    @ColumnInfo(defaultValue = "1") val bandId: Int,
+    /** The key of its Gig. */
+    val gig: String,
     /** The ids of its songs, with commas. Some may not be in the phone any more. */
     val songs: String,
     /** The best ones. 0 if it was never finished. */
     val stars: Int = 0,
-    val score: Long = 0L
+    val score: Long = 0L,
+    /** Whether its songs were chosen by the player: nothing changes them by itself. */
+    @ColumnInfo(defaultValue = "0") val isChosen: Boolean = false
 )
 
 @Entity(tableName = "song_difficulties")
@@ -49,20 +58,43 @@ data class SongDifficultyEntity(
 
 @Dao
 interface CareerDao {
-    @Query("SELECT * FROM band WHERE id = ${BandEntity.ONLY}")
+    /** The one that is played now. */
+    @Query("SELECT * FROM band ORDER BY openedAtMs DESC, id DESC LIMIT 1")
     fun observeBand(): Flow<BandEntity?>
 
-    @Query("SELECT * FROM band WHERE id = ${BandEntity.ONLY}")
+    @Query("SELECT * FROM band ORDER BY openedAtMs DESC, id DESC LIMIT 1")
     suspend fun band(): BandEntity?
+
+    @Query("SELECT * FROM band ORDER BY openedAtMs DESC, id DESC")
+    fun observeBands(): Flow<List<BandEntity>>
+
+    @Query("SELECT * FROM band")
+    suspend fun bands(): List<BandEntity>
+
+    @Query("UPDATE band SET openedAtMs = :nowMs WHERE id = :id")
+    suspend fun openBand(id: Int, nowMs: Long)
+
+    @Query("DELETE FROM band WHERE id = :id")
+    suspend fun deleteBand(id: Int)
+
+    @Query("DELETE FROM gigs WHERE bandId = :bandId")
+    suspend fun deleteGigs(bandId: Int)
+
+    @Query("DELETE FROM gigs WHERE bandId = :bandId AND gig = :gig")
+    suspend fun deleteGig(bandId: Int, gig: String)
+
+    @Query("SELECT bandId, SUM(stars) AS stars FROM gigs GROUP BY bandId")
+    fun observeStars(): Flow<List<BandStars>>
 
     @Upsert
     suspend fun putBand(band: BandEntity)
 
-    @Query("SELECT * FROM gigs")
+    /** Of the band that is played now. */
+    @Query("SELECT * FROM gigs WHERE bandId = (SELECT id FROM band ORDER BY openedAtMs DESC, id DESC LIMIT 1)")
     fun observeGigs(): Flow<List<GigEntity>>
 
-    @Query("SELECT * FROM gigs")
-    suspend fun gigs(): List<GigEntity>
+    @Query("SELECT * FROM gigs WHERE bandId = :bandId")
+    suspend fun gigs(bandId: Int): List<GigEntity>
 
     @Upsert
     suspend fun putGig(gig: GigEntity)

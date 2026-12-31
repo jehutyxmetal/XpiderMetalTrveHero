@@ -4,6 +4,7 @@ import com.jehutyx.apps.trvehero.core.career.Band
 import com.jehutyx.apps.trvehero.core.career.BandColor
 import com.jehutyx.apps.trvehero.core.career.Gear
 import com.jehutyx.apps.trvehero.core.career.GearKind
+import com.jehutyx.apps.trvehero.core.career.Genres
 import com.jehutyx.apps.trvehero.core.career.Gig
 import com.jehutyx.apps.trvehero.core.career.GigRun
 import com.jehutyx.apps.trvehero.core.career.Logo
@@ -101,10 +102,10 @@ class CareerTest {
         val used = HashSet<Long>()
         val means = Gig.all.map { gig ->
             val chosen = Setlist.choose(songs, gig, used, Random(1))
-            assertEquals(gig.venue.songs, chosen.distinct().size)
+            assertEquals(Gig.SONGS, chosen.distinct().size)
             assertEquals(chosen.sorted(), chosen)
-            // Only the festival has to repeat some
-            if (gig.venue != Venue.FESTIVAL) assertTrue("$gig $chosen", chosen.none { it in used })
+            // There are for thirteen concerts, and the others repeat some
+            if (gig.venue < Venue.THEATER) assertTrue("$gig $chosen", chosen.none { it in used })
             used += chosen
             chosen.average()
         }
@@ -116,7 +117,7 @@ class CareerTest {
         assertEquals(emptyList<Long>(), Setlist.choose(emptyList(), Gig(Venue.GARAGE, 0), emptySet(), Random(1)))
         for (gig in Gig.all) {
             assertEquals(listOf(7L), Setlist.choose(listOf(MeasuredSong(7, 1f)), gig, setOf(7L), Random(1)))
-            assertEquals(minOf(3, gig.venue.songs), Setlist.choose(songs.take(3), gig, setOf(0L, 1L, 2L), Random(1)).size)
+            assertEquals(Gig.SONGS, Setlist.choose(songs.take(3), gig, setOf(0L, 1L, 2L), Random(1)).size)
         }
     }
 
@@ -130,6 +131,44 @@ class CareerTest {
             val last = Gig.all.map { gig -> Setlist.choose(songs.take(14), gig, used, Random(seed)).also { used += it } }.takeLast(3)
             assertTrue("$last", last.all { it.average() > 7 })
         }
+    }
+
+    @Test
+    fun aConcertIsOfOneGenre() {
+        val names = listOf("power metal", "thrash metal", "doom metal")
+        val some = List(30) { MeasuredSong(it.toLong(), it.toFloat(), setOf(names[it % 3])) } + MeasuredSong(99, 1f, setOf("ska"))
+        val genres = (1..30).map { seed ->
+            val chosen = Setlist.choose(some, Gig(Venue.CLUB, 0), emptySet(), Random(seed))
+            chosen.map { id -> some.first { it.id == id }.genres.single() }.distinct().single()
+        }
+        assertEquals(names.toSet(), genres.toSet())
+        // A genre with a single song is not enough for a concert
+        assertEquals(Gig.SONGS, Setlist.choose(some.takeLast(3), Gig(Venue.CLUB, 0), emptySet(), Random(1)).size)
+    }
+
+    @Test
+    fun theFestivalIsForBlackAndDeathMetal() {
+        val extreme = listOf("Post-Black Metal", "Melodic Death Metal", "Deathcore", "grindcore", "Blackened Thrash", "Black", "War Metal", "Blackgaze")
+        assertTrue(extreme.all { Genres.of(it).any(Genres::isExtreme) })
+        assertTrue(listOf("Power Metal", "Black Gospel", "Rock", "Doom Metal").none { Genres.of(it).any(Genres::isExtreme) })
+        assertEquals(setOf("black metal", "doom"), Genres.of(" Black Metal; Doom /"))
+        val some = List(20) { MeasuredSong(it.toLong(), it.toFloat(), setOf(if (it % 4 == 0) "death metal" else "power metal")) }
+        for (number in 0 until Gig.IN_EACH) for (seed in 1..10) {
+            assertTrue(Setlist.choose(some, Gig(Venue.FESTIVAL, number), emptySet(), Random(seed)).all { it % 4 == 0L })
+        }
+        // All of them take part
+        assertEquals(5, (1..40).flatMap { Setlist.choose(some, Gig(Venue.FESTIVAL, 0), emptySet(), Random(it)) }.distinct().size)
+        // With too few of them, the others are metal too if they can
+        val few = List(12) { MeasuredSong(it.toLong(), it.toFloat(), setOf(if (it == 0) "black metal" else if (it < 5) "power metal" else "pop")) }
+        val chosen = Setlist.choose(few, Gig(Venue.FESTIVAL, 0), emptySet(), Random(1))
+        assertTrue("$chosen", chosen.size == Gig.SONGS && 0L in chosen && chosen.all { it < 5 })
+    }
+
+    @Test
+    fun aLongerConcertIsPaidMore() {
+        val gig = Gig(Venue.CLUB, 0)
+        fun money(songs: Int) = Rewards.of(gig, 3, 0, GameLevel.EASY, 0, 0, songs).money
+        assertEquals(listOf(73, 220, 440), listOf(1, 3, 6).map(::money))
     }
 
     @Test

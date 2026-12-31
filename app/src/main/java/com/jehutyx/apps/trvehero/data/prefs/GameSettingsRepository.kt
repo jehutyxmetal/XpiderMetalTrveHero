@@ -1,6 +1,7 @@
 package com.jehutyx.apps.trvehero.data.prefs
 
 import android.content.Context
+import androidx.compose.foundation.layout.size
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -10,6 +11,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.jehutyx.apps.trvehero.core.game.GameOptions
 import com.jehutyx.apps.trvehero.core.game.Hold
 import com.jehutyx.apps.trvehero.core.game.Instrument
+import com.jehutyx.apps.trvehero.core.game.NoteStyle
 import com.jehutyx.apps.trvehero.core.game.StageQuality
 import com.jehutyx.apps.trvehero.core.game.TapArea
 import com.jehutyx.apps.trvehero.core.game.TapShape
@@ -46,7 +48,9 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
             breaksNotes = prefs[BREAKS_NOTES] ?: usual.breaksNotes,
             hold = Hold.entries.find { it.name == prefs[HOLD] } ?: usual.hold,
             quality = StageQuality.entries.find { it.name == prefs[QUALITY] } ?: usual.quality,
-            movesStage = prefs[MOVES_STAGE] ?: usual.movesStage
+            movesStage = prefs[MOVES_STAGE] ?: usual.movesStage,
+            startsFury = prefs[STARTS_FURY] ?: usual.startsFury,
+            notes = NoteStyle.entries.find { it.name == prefs[NOTES] } ?: usual.notes
         )
     }.distinctUntilChanged()
 
@@ -60,6 +64,8 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
             it[HOLD] = options.hold.name
             it[QUALITY] = options.quality.name
             it[MOVES_STAGE] = options.movesStage
+            it[STARTS_FURY] = options.startsFury
+            it[NOTES] = options.notes.name
         }
     }
 
@@ -83,6 +89,8 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
         val HOLD = stringPreferencesKey("hold")
         val QUALITY = stringPreferencesKey("stage_quality")
         val MOVES_STAGE = booleanPreferencesKey("moves_stage")
+        val STARTS_FURY = booleanPreferencesKey("starts_fury")
+        val NOTES = stringPreferencesKey("note_style")
         val RECENT = stringPreferencesKey("recent_songs")
         const val MAX_RECENT = 60
     }

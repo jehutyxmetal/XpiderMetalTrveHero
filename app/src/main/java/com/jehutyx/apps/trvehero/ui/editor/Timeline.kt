@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
@@ -20,12 +21,14 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -40,12 +43,11 @@ import com.jehutyx.apps.trvehero.core.game.GameNote
 import com.jehutyx.apps.trvehero.core.game.Instrument
 import com.jehutyx.apps.trvehero.core.game.WaveFinder
 import com.jehutyx.apps.trvehero.core.util.DurationFormatter
-import com.jehutyx.apps.trvehero.ui.game.DrumColors
-import com.jehutyx.apps.trvehero.ui.game.LaneColors
-import com.jehutyx.apps.trvehero.ui.game.LaneMark
-import com.jehutyx.apps.trvehero.ui.game.drawMark
 import com.jehutyx.apps.trvehero.ui.game.label
-import com.jehutyx.apps.trvehero.ui.theme.Signal
+import com.jehutyx.apps.trvehero.ui.theme.Motif
+import com.jehutyx.apps.trvehero.ui.theme.Neon
+import com.jehutyx.apps.trvehero.ui.theme.NeonDrums
+import com.jehutyx.apps.trvehero.ui.theme.NeonLanes
 import kotlin.math.abs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.map
@@ -65,7 +67,7 @@ internal class TimelineView(private val size: Size, val isWide: Boolean, private
     private val lineAt = length * 0.25f
     val waveSize = 52f * unit
     val laneSize = (across - waveSize) / lanes
-    val noteSize = 16f * unit
+    val noteSize = NOTE * unit
     val fromMs = cursorMs - lineAt / pxPerMs
     val toMs = cursorMs + (length - lineAt) / pxPerMs
 
@@ -104,9 +106,10 @@ internal class TimelineView(private val size: Size, val isWide: Boolean, private
         return notes.filter { it.lane == lane && timeMs > it.timeMs - reach && timeMs < it.endMs + (if (it.isLong) 0f else reach) }.minByOrNull { abs(it.timeMs - timeMs) }
     }
 
-    private companion object {
-        const val REACH = 22f
-        const val HANDLE = 32f
+    companion object {
+        const val NOTE = 16f
+        private const val REACH = 22f
+        private const val HANDLE = 32f
     }
 }
 
@@ -122,6 +125,9 @@ internal fun Timeline(viewModel: EditorViewModel, isWide: Boolean, modifier: Mod
     val said = stringResource(R.string.editor_timeline)
     val loudest = remember(viewModel.wave) { (viewModel.wave.maxOrNull() ?: 0).coerceAtLeast(1).toFloat() }
     val job = remember { arrayOfNulls<Job>(1) }
+    val signal = Neon.Peyote
+    val screen = LocalDensity.current
+    val ink = remember(instrument, screen) { TimelineInk(instrument, with(screen) { TimelineView.NOTE.dp.toPx() }) }
     Canvas(
         modifier.clipToBounds().semantics { contentDescription = said }.systemGestureExclusion().pointerInput(viewModel, isWide, lanes) {
             fun view() = TimelineView(Size(size.width.toFloat(), size.height.toFloat()), isWide, lanes, viewModel.cursorMs, viewModel.dpPerMs * density, density)
@@ -195,20 +201,31 @@ internal fun Timeline(viewModel: EditorViewModel, isWide: Boolean, modifier: Mod
         }
     ) {
         val view = TimelineView(size, isWide, lanes, viewModel.cursorMs, viewModel.dpPerMs * density, density)
-        drawWave(view, viewModel.wave, loudest, viewModel.songMs)
-        drawLines(view, viewModel, lanes)
-        val colors = if (instrument == Instrument.DRUMS) DrumColors else LaneColors
+        drawWave(view, viewModel.wave, loudest, viewModel.songMs, ink)
+        drawLines(view, viewModel, lanes, ink)
         val selected = viewModel.selected
-        notes.forEach { if (it != selected && it.endMs > view.fromMs - 200 && it.timeMs < view.toMs + 200) drawNote(view, it, colors[it.lane], isSelected = false, viewModel.hasLongNotes, hasMark = instrument == Instrument.GUITAR || it.lane != Drum.KICK.ordinal) }
+        notes.forEach { if (it != selected && it.endMs > view.fromMs - 200 && it.timeMs < view.toMs + 200) drawNote(view, it, ink, isSelected = false, viewModel.hasLongNotes, hasMark = instrument == Instrument.GUITAR || it.lane != Drum.KICK.ordinal) }
         // Over the others, for its handle to be seen
-        selected?.let { drawNote(view, it, colors[it.lane], isSelected = true, viewModel.hasLongNotes, hasMark = instrument == Instrument.GUITAR || it.lane != Drum.KICK.ordinal) }
-        drawLine(Signal, view.point(viewModel.cursorMs, 0f), view.point(viewModel.cursorMs, size.maxDimension), 2.dp.toPx())
-        drawTexts(view, measurer, style, names, viewModel.songMs)
+        selected?.let { drawNote(view, it, ink, isSelected = true, viewModel.hasLongNotes, hasMark = instrument == Instrument.GUITAR || it.lane != Drum.KICK.ordinal) }
+        drawLine(signal, view.point(viewModel.cursorMs, 0f), view.point(viewModel.cursorMs, size.maxDimension), 2.dp.toPx())
+        drawTexts(view, measurer, style, names, viewModel.songMs, ink)
     }
 }
 
+/** The colors of the picture. What is made only once is here too. */
+private class TimelineInk(instrument: Instrument, noteSize: Float) {
+    val lanes = if (instrument == Instrument.DRUMS) NeonDrums else NeonLanes
+    val motifs = lanes.indices.map { Motif.of(it).path(noteSize * 0.72f) }
+    val back = Neon.Obsidian
+    val wave = Neon.Turquoise.copy(alpha = 0.7f)
+    val beat = Color(0xFF7A6A94)
+    val part = Color(0xFF2E2438)
+    val edge = Neon.Solar
+    val lane = Color(0xFF40324F)
+}
+
 /** @param loudest of all the song, for a quiet one to be seen as well */
-private fun DrawScope.drawWave(view: TimelineView, wave: ByteArray, loudest: Float, songMs: Int) {
+private fun DrawScope.drawWave(view: TimelineView, wave: ByteArray, loudest: Float, songMs: Int, ink: TimelineInk) {
     val bar = 3.dp.toPx()
     val middle = view.waveSize / 2
     // Bars that belong to the song and not to the screen, or they would tremble while it moves
@@ -220,34 +237,39 @@ private fun DrawScope.drawWave(view: TimelineView, wave: ByteArray, loudest: Flo
         val first = timeMs / WaveFinder.STEP_MS
         for (step in first until minOf(first + barMs / WaveFinder.STEP_MS, wave.size)) loud = maxOf(loud, wave[step].toInt())
         val half = maxOf(1f, loud / loudest * (middle - 3.dp.toPx()))
-        drawLine(Color(0xFF8A8A8A), view.point(timeMs + barMs / 2f, middle - half), view.point(timeMs + barMs / 2f, middle + half), bar * 0.6f)
+        drawLine(ink.wave, view.point(timeMs + barMs / 2f, middle - half), view.point(timeMs + barMs / 2f, middle + half), bar * 0.6f)
         timeMs += barMs
     }
 }
 
-private fun DrawScope.drawLines(view: TimelineView, viewModel: EditorViewModel, lanes: Int) {
+private fun DrawScope.drawLines(view: TimelineView, viewModel: EditorViewModel, lanes: Int, ink: TimelineInk) {
     val far = view.waveSize + view.laneSize * lanes
     // Nothing can be put outside of the song
     viewModel.grid.lines(maxOf(0f, view.fromMs), minOf(viewModel.songMs.toFloat(), view.toMs), viewModel.snap) { timeMs, isBeat ->
-        drawLine(Color(if (isBeat) 0xFF555555 else 0xFF262626), view.point(timeMs, view.waveSize), view.point(timeMs, far), 1.dp.toPx())
+        drawLine(if (isBeat) ink.beat else ink.part, view.point(timeMs, view.waveSize), view.point(timeMs, far), 1.dp.toPx())
     }
-    for (edge in floatArrayOf(0f, viewModel.songMs.toFloat())) drawLine(Color(0xFF999999), view.point(edge, 0f), view.point(edge, far), 1.dp.toPx())
+    for (edge in floatArrayOf(0f, viewModel.songMs.toFloat())) drawLine(ink.edge, view.point(edge, 0f), view.point(edge, far), 1.dp.toPx())
     for (lane in 0..lanes) {
         val side = view.waveSize + lane * view.laneSize
-        drawLine(Color(0xFF333333), view.point(view.fromMs, side), view.point(view.toMs, side), 1.dp.toPx())
+        drawLine(ink.lane, view.point(view.fromMs, side), view.point(view.toMs, side), 1.dp.toPx())
     }
 }
 
-private fun DrawScope.drawNote(view: TimelineView, note: GameNote, color: Color, isSelected: Boolean, hasLength: Boolean, hasMark: Boolean) {
+private fun DrawScope.drawNote(view: TimelineView, note: GameNote, ink: TimelineInk, isSelected: Boolean, hasLength: Boolean, hasMark: Boolean) {
+    val glass = ink.lanes[note.lane]
     val middle = view.middle(note.lane)
     val head = view.point(note.timeMs.toFloat(), middle)
-    if (note.isLong) drawLine(color.copy(alpha = 0.5f), head, view.point(note.endMs.toFloat(), middle), view.noteSize * 0.6f)
+    if (note.isLong) drawLine(glass.base.copy(alpha = 0.5f), head, view.point(note.endMs.toFloat(), middle), view.noteSize * 0.6f)
     val wide = view.laneSize * 0.78f
     val size = if (view.isWide) Size(view.noteSize, wide) else Size(wide, view.noteSize)
     val corner = CornerRadius(view.noteSize / 2)
     val from = head - Offset(size.width / 2, size.height / 2)
-    drawRoundRect(color, from, size, corner)
-    if (hasMark) drawMark(Path(), LaneMark.of(note.lane), Color.Black, head, view.noteSize * 0.55f)
+    drawRoundRect(glass.base, from, size, corner)
+    // From its edge to its middle
+    for ((inset, tint) in listOf(0.09f to glass.deep, 0.18f to glass.base, 0.32f to glass.light)) (inset * view.noteSize).let {
+        drawRoundRect(tint, from + Offset(it, it), Size(size.width - 2 * it, size.height - 2 * it), CornerRadius(view.noteSize / 2 - it))
+    }
+    if (hasMark) translate(head.x, head.y) { drawPath(ink.motifs[note.lane], Neon.Obsidian) }
     if (!isSelected) return
     val edge = 4.dp.toPx()
     drawRoundRect(Color.White, from - Offset(edge, edge), Size(size.width + edge * 2, size.height + edge * 2), CornerRadius(view.noteSize / 2 + edge), style = Stroke(2.dp.toPx()))
@@ -259,12 +281,12 @@ private fun DrawScope.drawNote(view: TimelineView, note: GameNote, color: Color,
 }
 
 /** What each lane is, at its far end, and the seconds over the wave. */
-private fun DrawScope.drawTexts(view: TimelineView, measurer: TextMeasurer, style: TextStyle, names: List<String>, songMs: Int) {
+private fun DrawScope.drawTexts(view: TimelineView, measurer: TextMeasurer, style: TextStyle, names: List<String>, songMs: Int, ink: TimelineInk) {
     names.forEachIndexed { lane, name ->
         val text = measurer.measure(name, style)
         val far = view.point(view.toMs, view.middle(lane))
         val at = if (view.isWide) Offset(size.width - text.size.width - 8.dp.toPx(), far.y - text.size.height / 2) else Offset(far.x - text.size.width / 2, 4.dp.toPx())
-        drawRect(Color.Black.copy(alpha = 0.7f), at - Offset(4.dp.toPx(), 2.dp.toPx()), Size(text.size.width + 8.dp.toPx(), text.size.height + 4.dp.toPx()))
+        drawRect(ink.back.copy(alpha = 0.7f), at - Offset(4.dp.toPx(), 2.dp.toPx()), Size(text.size.width + 8.dp.toPx(), text.size.height + 4.dp.toPx()))
         drawText(text, topLeft = at)
     }
     // As many as fit
@@ -272,7 +294,7 @@ private fun DrawScope.drawTexts(view: TimelineView, measurer: TextMeasurer, styl
     for (timeMs in (maxOf(0f, view.fromMs) / everyMs).toInt() * everyMs..minOf(songMs, view.toMs.toInt()) step everyMs) {
         val text = measurer.measure(DurationFormatter.formatMs(timeMs.toLong()), style)
         val at = view.point(timeMs.toFloat(), 0f) + if (view.isWide) Offset(3.dp.toPx(), 0f) else Offset(2.dp.toPx(), -text.size.height.toFloat())
-        drawRect(Color.Black.copy(alpha = 0.7f), at, Size(text.size.width.toFloat(), text.size.height.toFloat()))
+        drawRect(ink.back.copy(alpha = 0.7f), at, Size(text.size.width.toFloat(), text.size.height.toFloat()))
         drawText(text, topLeft = at)
     }
 }
