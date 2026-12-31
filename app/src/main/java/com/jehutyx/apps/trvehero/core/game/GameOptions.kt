@@ -21,6 +21,9 @@ enum class Hold { AUTO, UPRIGHT, LYING }
 /** How much there is on the stage. The less, the easier for the phone. */
 enum class StageQuality { LOW, MEDIUM, HIGH }
 
+/** How full its bar has to be for the fury to begin. @property part from 0 to 1 */
+enum class FuryStart(val part: Float) { HALF(0.5f), FULL(1f) }
+
 /** What a note looks like. */
 enum class NoteStyle {
     /** Its [TapShape], with the figure of its lane inside. */
@@ -32,7 +35,7 @@ enum class NoteStyle {
 
 /** How the user likes to play, and what. [breaksNotes] is whether the ones that are touched fall to pieces, and
  * [movesStage] whether the stage sways, shakes and has lights that beat. With [startsFury] the fury begins by itself as
- * soon as it can. */
+ * soon as it can, which [furyStart] says, and [hasRooster] is whether the rooster comes out and crows then. */
 data class GameOptions(
     val instrument: Instrument = Instrument.GUITAR,
     val shape: TapShape = TapShape.BAR,
@@ -43,5 +46,7 @@ data class GameOptions(
     val quality: StageQuality = StageQuality.MEDIUM,
     val movesStage: Boolean = true,
     val startsFury: Boolean = false,
+    val furyStart: FuryStart = FuryStart.FULL,
+    val hasRooster: Boolean = true,
     val notes: NoteStyle = NoteStyle.OUTLINED
 )

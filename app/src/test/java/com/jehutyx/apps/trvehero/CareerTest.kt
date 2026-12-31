@@ -18,6 +18,8 @@ import com.jehutyx.apps.trvehero.core.game.GameResult
 import com.jehutyx.apps.trvehero.core.game.GameSession
 import com.jehutyx.apps.trvehero.core.game.SongHits
 import com.jehutyx.apps.trvehero.core.game.SoundHit
+import com.jehutyx.apps.trvehero.data.career.Preparation
+import com.jehutyx.apps.trvehero.data.career.SongPool
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,6 +29,20 @@ import org.junit.Test
 
 class CareerTest {
     private fun result(perfect: Int, good: Int, missed: Int) = GameResult(perfect * 100L, 0f, 0, perfect, good, missed, null)
+
+    @Test
+    fun onlyWhoWaitedIsToldThatTheSongsAreReady() {
+        fun pool(count: Int, wanted: Int = 6) = SongPool(List(count) { MeasuredSong(it.toLong(), 1f) }, wanted)
+        val none = Preparation.None
+        // Without a band nobody waits for them
+        assertEquals(none, Preparation.next(none, hasBand = false, pool(2)))
+        assertEquals(Preparation.Working(2, 6), Preparation.next(none, hasBand = true, pool(2)))
+        assertEquals(Preparation.Ready, Preparation.next(Preparation.Working(5, 6), hasBand = true, pool(6)))
+        // It stays while more songs are listened to, until it is seen
+        assertEquals(Preparation.Ready, Preparation.next(Preparation.Ready, hasBand = true, pool(7)))
+        assertEquals(none, Preparation.next(none, hasBand = true, pool(8)))
+        assertEquals(none, Preparation.next(Preparation.Working(0, 1), hasBand = true, pool(0, wanted = 0)))
+    }
 
     @Test
     fun theStarsAreOfTheWholeConcert() {

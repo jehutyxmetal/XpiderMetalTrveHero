@@ -169,13 +169,13 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onOpenOptions: () -
             modifier = Modifier.fillMaxSize()
         )
         if (isOnStage) Scenery(viewModel, options, look, Modifier.fillMaxSize())
-        if (isOnStage) Rooster(viewModel, isCalm = !options.movesStage, Modifier.fillMaxSize())
+        if (isOnStage && options.hasRooster) Rooster(viewModel, isCalm = !options.movesStage, Modifier.fillMaxSize())
         val isHome = viewModel.track == null && !viewModel.isGig && !viewModel.isTest && !isRunning && phase != GamePhase.Booed
         val isMenu = !isOnStage && phase !is GamePhase.Finished
         if (isMenu) SacredBackground(if (isHome) 1f else 0.6f)
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             if (isOnStage) Stage(viewModel, options, isRunning)
-            if (phase == GamePhase.Countdown) {
+            if (phase == GamePhase.Countdown && viewModel.countdown > 0) {
                 Text(viewModel.countdown.toString(), Modifier.align(Alignment.Center), MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.displayLarge.copy(fontSize = 160.sp, lineHeight = 160.sp))
             }
             when {
@@ -427,7 +427,7 @@ private fun Panel(
                     if (!viewModel.isTest) Choice(stringResource(R.string.game_pick_other), onClick = onPickSong)
                 }
                 Choice(stringResource(R.string.game_buttons), onClick = onChangeButtons)
-                if (viewModel.isTest) BackToEditor(onExit) else Choice(stringResource(R.string.game_exit)) { viewModel.quit(onExit) }
+                if (viewModel.isTest) BackToEditor(onExit) else Choice(stringResource(R.string.game_exit)) { viewModel.quit(if (viewModel.isGig) onExit else viewModel::chooseAgain) }
             }
             GamePhase.ThrownOut -> {
                 Title(R.string.gig_thrown_out, Neon.Peyote)
@@ -546,7 +546,7 @@ private fun Result(viewModel: GameViewModel, finished: GamePhase.Finished, onPic
     if (viewModel.isTest) return BackToEditor(onExit)
     Choice(stringResource(R.string.game_pick_other), onClick = onPickSong)
     Choice(stringResource(R.string.game_other_level), onClick = viewModel::chooseAgain)
-    Choice(stringResource(R.string.game_exit), onClick = onExit)
+    Choice(stringResource(R.string.game_exit), onClick = viewModel::chooseAgain)
 }
 
 @Composable

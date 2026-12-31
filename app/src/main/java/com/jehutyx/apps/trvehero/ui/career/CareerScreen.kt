@@ -49,10 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.core.career.Band
 import com.jehutyx.apps.trvehero.core.career.BandColor
@@ -65,7 +62,6 @@ import com.jehutyx.apps.trvehero.core.career.Venue
 import com.jehutyx.apps.trvehero.core.game.GameLevel
 import com.jehutyx.apps.trvehero.core.game.Instrument
 import com.jehutyx.apps.trvehero.core.util.withThousands
-import com.jehutyx.apps.trvehero.data.career.SongPool
 import com.jehutyx.apps.trvehero.ui.components.Badge
 import com.jehutyx.apps.trvehero.ui.components.Choice
 import com.jehutyx.apps.trvehero.ui.components.Hero
@@ -74,7 +70,6 @@ import com.jehutyx.apps.trvehero.ui.components.Label
 import com.jehutyx.apps.trvehero.ui.components.Level
 import com.jehutyx.apps.trvehero.ui.components.LineField
 import com.jehutyx.apps.trvehero.ui.components.Page
-import com.jehutyx.apps.trvehero.ui.components.SegmentBar
 import com.jehutyx.apps.trvehero.ui.components.Segments
 import com.jehutyx.apps.trvehero.ui.components.SelectableChip
 import com.jehutyx.apps.trvehero.ui.components.SmallButton
@@ -94,10 +89,8 @@ import kotlinx.coroutines.flow.first
 @Composable
 fun CareerScreen(viewModel: CareerViewModel, onOpenGig: (Gig) -> Unit, onOpenShop: () -> Unit, onOpenBand: () -> Unit, onOpenCareers: () -> Unit, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // Never while a song is played: it would take the phone from it
-    val owner = LocalLifecycleOwner.current
-    val songs = state?.pool?.wanted
-    LaunchedEffect(owner, songs) { if (songs != null) owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { viewModel.measureSongs() } }
+    val chosen by viewModel.chosen.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) { viewModel.prepareSongs() }
     val now = state ?: return
     val band = now.band ?: return BandScreen(viewModel, isNew = true, onBack = onBack, onSaved = {})
     if (!band.hasStarted) return SetupScreen(viewModel, band, now, onOpenBand, onOpenCareers, onBack)
@@ -105,22 +98,14 @@ fun CareerScreen(viewModel: CareerViewModel, onOpenGig: (Gig) -> Unit, onOpenSho
     key(band.id) {
         Page(stringResource(R.string.career), onBack) {
             item { BandCard(band, now.allStars, onOpenShop, onOpenBand, onOpenCareers) }
-            if (!now.pool.isEnough || now.pool.songs.isEmpty()) item { Measuring(now.pool) }
+            if (now.pool.wanted == 0) item { Text(stringResource(R.string.career_no_songs), Modifier.padding(bottom = 40.dp)) }
             Venue.entries.forEach { venue ->
                 item(key = venue.name) {
-                    VenueRows(venue, now.stars, isOpen = now.allStars >= venue.stars, canPlay = if (band.picksSongs) now.pool.wanted > 0 else now.pool.isEnough && now.pool.songs.isNotEmpty(), missing = venue.stars - now.allStars, onOpenGig)
+                    VenueRows(venue, now.stars, isOpen = now.allStars >= venue.stars, canPlay = { now.pool.canPlay || it in chosen }, missing = venue.stars - now.allStars, onOpenGig)
                 }
             }
         }
     }
-}
-
-@Composable
-private fun Measuring(pool: SongPool) = Column(Modifier.padding(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    if (pool.wanted == 0) return@Column Text(stringResource(R.string.career_no_songs))
-    val said = stringResource(R.string.career_measuring, pool.songs.size, pool.wanted)
-    SegmentBar({ pool.songs.size / pool.wanted.toFloat() })
-    Hint(said)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -139,7 +124,7 @@ private fun BandCard(band: Band, stars: Int, onOpenShop: () -> Unit, onOpenBand:
 }
 
 @Composable
-private fun VenueRows(venue: Venue, stars: Map<Gig, Int>, isOpen: Boolean, canPlay: Boolean, missing: Int, onOpenGig: (Gig) -> Unit) = Column(Modifier.padding(bottom = if (isOpen) 32.dp else 16.dp)) {
+private fun VenueRows(venue: Venue, stars: Map<Gig, Int>, isOpen: Boolean, canPlay: (Gig) -> Boolean, missing: Int, onOpenGig: (Gig) -> Unit) = Column(Modifier.padding(bottom = if (isOpen) 32.dp else 16.dp)) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     FlowRowOfTwo(
         {
@@ -153,8 +138,9 @@ private fun VenueRows(venue: Venue, stars: Map<Gig, Int>, isOpen: Boolean, canPl
     if (!isOpen) return@Column
     for (number in 0 until Gig.IN_EACH) {
         val gig = Gig(venue, number)
+        val isReady = canPlay(gig)
         Row(
-            (Modifier.alpha(if (canPlay) 1f else 0.5f).padding(vertical = 4.dp).neonRow(canPlay) { onOpenGig(gig) }.padding(horizontal = 14.dp)).heightIn(min = 56.dp),
+            (Modifier.alpha(if (isReady) 1f else 0.5f).padding(vertical = 4.dp).neonRow(isReady) { onOpenGig(gig) }.padding(horizontal = 14.dp)).heightIn(min = 56.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(stringResource(R.string.gig_number, number + 1), Modifier.weight(1f))

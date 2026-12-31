@@ -22,6 +22,11 @@
     <string name="game_boo_skip">Touch to go on</string>
     <string name="game_auto_fury">Automatic Fury</string>
     <string name="game_auto_fury_desc">It begins by itself as soon as it is ready, without touching its bar.</string>
+    <string name="game_fury_start">Fury begins with its bar at</string>
+    <string name="game_fury_half">50%</string>
+    <string name="game_fury_full">100%</string>
+    <string name="game_rooster">Fury rooster</string>
+    <string name="game_rooster_desc">It comes out and crows when the Fury begins.</string>
     <string name="hero_rocks">The hero plays the broom as a guitar</string>
     <string name="hero_raises">The hero raises the broom</string>
     <string name="hero_throws">The hero throws the broom away, let down</string>
@@ -115,7 +120,10 @@
     <string name="career_fans">%1$s fans</string>
     <string name="career_money">%1$s $</string>
     <string name="career_locked">%1$d more stars to play here</string>
-    <string name="career_measuring">Listening to your songs, to know how hard they are: %1$d of %2$d. It is done only here.</string>
+    <string name="songs_preparing">Preparing your songs: %1$d of %2$d</string>
+    <string name="songs_preparing_desc">You can go on using the game: it will tell you when the concerts can be played. It stops while you play a song.</string>
+    <string name="songs_ready">Your songs are ready! You can play the concerts now.</string>
+    <string name="songs_ready_play">Play</string>
     <string name="career_no_songs">There are no songs in the phone that can be played.</string>
     <string name="venue_garage">Garage</string>
     <string name="venue_bar">Bar</string>

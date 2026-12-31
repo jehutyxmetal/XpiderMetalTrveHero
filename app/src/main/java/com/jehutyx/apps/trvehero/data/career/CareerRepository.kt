@@ -38,6 +38,9 @@ import kotlinx.coroutines.withContext
 /** @property wanted how many songs have to be measured before there are concerts */
 data class SongPool(val songs: List<MeasuredSong>, val wanted: Int) {
     val isEnough: Boolean get() = songs.size >= wanted
+
+    /** Whether any concert can have its songs by chance. */
+    val canPlay: Boolean get() = isEnough && songs.isNotEmpty()
 }
 
 /** @property isChosen whether the player chose them, and not the chance */
@@ -90,8 +93,12 @@ class CareerRepository @Inject constructor(
     /** Ringtones and hours of talking are not for a concert, unless there is little else. */
     private fun candidates(tracks: List<Track>): List<Track> = tracks.filter { it.durationMs in USUAL_MS }.takeIf { it.size >= FEWEST } ?: tracks.filter { it.durationMs <= USUAL_MS.last }
 
-    /** Listens to some of the songs, chosen by chance, until there are enough of them. It takes long: cancel it when something else needs the phone. */
-    suspend fun measureSongs() {
+    /**
+     * Listens to some of the songs, chosen by chance, until there are enough of them. It takes long: cancel it when something else needs the phone.
+     *
+     * @param onProgress of each song, from 0 to 1, in another thread
+     */
+    suspend fun measureSongs(onProgress: (Float) -> Unit) {
         val tracks = library.tracks.filterNotNull().first()
         val known = dao.difficulties().associateBy { it.trackId }
         val all = candidates(tracks)
@@ -102,8 +109,9 @@ class CareerRepository @Inject constructor(
         val usual = (left - forFestival.toSet()).take((MOST - (all.size - left.size) - forFestival.size).coerceAtLeast(0))
         // First a few of any kind, for the career to begin soon
         for (track in usual.take(FEWEST) + forFestival + usual.drop(FEWEST)) {
-            val difficulty = songHits.hitsOf(track)?.let(Setlist::difficultyOf)
+            val difficulty = songHits.hitsOf(track, onProgress)?.let(Setlist::difficultyOf)
             dao.putDifficulty(SongDifficultyEntity(track.id, track.durationMs, difficulty))
+            onProgress(0f)
         }
     }
 

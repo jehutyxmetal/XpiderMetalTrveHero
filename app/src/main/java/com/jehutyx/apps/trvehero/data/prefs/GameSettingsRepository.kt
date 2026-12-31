@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.jehutyx.apps.trvehero.core.game.FuryStart
 import com.jehutyx.apps.trvehero.core.game.GameOptions
 import com.jehutyx.apps.trvehero.core.game.Hold
 import com.jehutyx.apps.trvehero.core.game.Instrument
@@ -50,6 +51,8 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
             quality = StageQuality.entries.find { it.name == prefs[QUALITY] } ?: usual.quality,
             movesStage = prefs[MOVES_STAGE] ?: usual.movesStage,
             startsFury = prefs[STARTS_FURY] ?: usual.startsFury,
+            furyStart = FuryStart.entries.find { it.name == prefs[FURY_START] } ?: usual.furyStart,
+            hasRooster = prefs[HAS_ROOSTER] ?: usual.hasRooster,
             notes = NoteStyle.entries.find { it.name == prefs[NOTES] } ?: usual.notes
         )
     }.distinctUntilChanged()
@@ -65,6 +68,8 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
             it[QUALITY] = options.quality.name
             it[MOVES_STAGE] = options.movesStage
             it[STARTS_FURY] = options.startsFury
+            it[FURY_START] = options.furyStart.name
+            it[HAS_ROOSTER] = options.hasRooster
             it[NOTES] = options.notes.name
         }
     }
@@ -90,6 +95,8 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
         val QUALITY = stringPreferencesKey("stage_quality")
         val MOVES_STAGE = booleanPreferencesKey("moves_stage")
         val STARTS_FURY = booleanPreferencesKey("starts_fury")
+        val FURY_START = stringPreferencesKey("fury_start")
+        val HAS_ROOSTER = booleanPreferencesKey("has_rooster")
         val NOTES = stringPreferencesKey("note_style")
         val RECENT = stringPreferencesKey("recent_songs")
         const val MAX_RECENT = 60

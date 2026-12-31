@@ -25,6 +25,7 @@ import com.jehutyx.apps.trvehero.core.game.Touch
 import com.jehutyx.apps.trvehero.core.model.Track
 import com.jehutyx.apps.trvehero.data.career.CareerRepository
 import com.jehutyx.apps.trvehero.data.career.GigEnd
+import com.jehutyx.apps.trvehero.data.career.SongPreparer
 import com.jehutyx.apps.trvehero.data.db.GameRecordEntity
 import com.jehutyx.apps.trvehero.data.game.ChartRepository
 import com.jehutyx.apps.trvehero.data.game.GameRecordsRepository
@@ -139,6 +140,7 @@ class GameViewModel @Inject constructor(
     private val settings: GameSettingsRepository,
     private val career: CareerRepository,
     private val charts: ChartRepository,
+    private val preparer: SongPreparer,
     savedState: SavedStateHandle
 ) : ViewModel() {
 
@@ -160,7 +162,7 @@ class GameViewModel @Inject constructor(
         private set
     val lanes: Int get() = instrument.lanes(level)
 
-    /** Seconds until it begins. */
+    /** What is counted before it begins. 0 while the first notes come, already without numbers. */
     var countdown by mutableStateOf(0)
         private set
 
@@ -252,8 +254,13 @@ class GameViewModel @Inject constructor(
     private val clock = GameClock()
     private var hits = CompletableDeferred<SongHits?>()
     private var findJob: Job? = null
+
+    /** Whether the notes of the song are still being found. */
+    private var isFinding by mutableStateOf(false)
     private var startJob: Job? = null
-    private var countdownEndsNs = 0L
+    /** When the song begins, [readyNs] after the last number. */
+    private var songBeginsNs = 0L
+    private var readyNs = 0L
 
     /** The first countdown brings the notes; after a pause they wait. */
     private var isResuming = false
@@ -275,6 +282,10 @@ class GameViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { sounds.prepare() }
+        // The songs of the concerts can wait for the one that was chosen, and for all that is played
+        viewModelScope.launch {
+            snapshotFlow { isGig || isTest || isFinding || phase != GamePhase.Choosing }.collect { preparer.hold(this@GameViewModel, it) }
+        }
         savedState.get<String>(TRACK)?.toLongOrNull()?.let { id ->
             openedWith = id
             viewModelScope.launch {
@@ -320,7 +331,11 @@ class GameViewModel @Inject constructor(
         track = song
         val found = hits
         // While the level is chosen
-        findJob = viewModelScope.launch { found.complete(songHits.hitsOf(song) { if (found === hits) progress = it }) }
+        isFinding = true
+        findJob = viewModelScope.launch {
+            found.complete(songHits.hitsOf(song) { if (found === hits) progress = it })
+            if (found === hits) isFinding = false
+        }
     }
 
     /** The song of the concert that comes now. The ones that are not in the phone any more are left out. */
@@ -374,6 +389,7 @@ class GameViewModel @Inject constructor(
         track = null
         part = null
         progress = 0f
+        isFinding = false
         hits = CompletableDeferred()
         phase = GamePhase.Choosing
     }
@@ -398,7 +414,8 @@ class GameViewModel @Inject constructor(
         startJob = viewModelScope.launch {
             val song = track ?: return@launch
             // A concert begins before the options are here
-            instrument = testedInstrument ?: settings.options.first().instrument
+            val chosenOptions = settings.options.first()
+            instrument = testedInstrument ?: chosenOptions.instrument
             val chosenPart = part
             val found = hits.await()
             // All of them may have been taken out, to begin again some day
@@ -421,7 +438,7 @@ class GameViewModel @Inject constructor(
             bursts.clear()
             furyAtNs = 0L
             isBluetooth.value = gamePlayer.isBluetooth()
-            session = GameSession(notes, lanes, gig?.gig?.venue?.demand ?: 0f)
+            session = GameSession(notes, lanes, gig?.gig?.venue?.demand ?: 0f, chosenOptions.furyStart)
             flashes = arrayOfNulls(lanes)
             numbers = GameNumbers()
             gamePlayer.begin(song.contentUri, fromMs.toLong())
@@ -436,6 +453,7 @@ class GameViewModel @Inject constructor(
         viewModelScope.launch { settings.setOptions(options) }
     }
 
+    /** Goes back to the levels of the same song. */
     fun chooseAgain() {
         gamePlayer.release()
         session = null
@@ -443,10 +461,12 @@ class GameViewModel @Inject constructor(
     }
 
     private fun beginCountdown() {
-        countdownEndsNs = System.nanoTime() + COUNTDOWN_NS
+        // After a pause the notes are already there
+        readyNs = if (isResuming) 0L else READY_NS
+        songBeginsNs = System.nanoTime() + COUNTDOWN_NS + readyNs
         countdown = COUNTDOWN_SECONDS
         toldNs = 0L
-        if (!isResuming) timeMs = fromMs - COUNTDOWN_NS / 1e6f - delayMs.value
+        if (!isResuming) timeMs = fromMs - (COUNTDOWN_NS + readyNs) / 1e6f - delayMs.value
         phase = GamePhase.Countdown
         sounds.play(GameSound.COUNT)
     }
@@ -498,7 +518,7 @@ class GameViewModel @Inject constructor(
     }
 
     private fun onCountdown(now: Long) {
-        val leftNs = countdownEndsNs - now
+        val leftNs = songBeginsNs - now
         if (toldNs == 0L && leftNs <= leadMs * 1e6f) {
             toldAtMs = gamePlayer.positionMs
             toldNs = now
@@ -506,16 +526,15 @@ class GameViewModel @Inject constructor(
             gamePlayer.play()
         }
         learnLead(now)
+        val left = ceil((leftNs - readyNs) / 1e9).toInt().coerceAtLeast(0)
+        if (left != countdown) sounds.play(if (left > 0) GameSound.COUNT else GameSound.GO)
+        countdown = left
         if (leftNs > 0L) {
-            val left = ceil(leftNs / 1e9).toInt()
-            if (left != countdown) sounds.play(GameSound.COUNT)
-            countdown = left
             if (!isResuming) timeMs = fromMs - leftNs / 1e6f - delayMs.value
             return
         }
-        sounds.play(GameSound.GO)
         // The notes go on from where they are, although the song is a little late
-        clock.start(toldAtMs.toFloat(), countdownEndsNs, isFree = true)
+        clock.start(toldAtMs.toFloat(), songBeginsNs, isFree = true)
         phase = GamePhase.Playing
         onPlaying(now)
     }
@@ -614,7 +633,7 @@ class GameViewModel @Inject constructor(
     private fun beginFury(game: GameSession): Boolean {
         if (!game.startFury()) return false
         furyAtNs = System.nanoTime()
-        sounds.play(GameSound.CROW)
+        if (options.value.hasRooster) sounds.play(GameSound.CROW)
         return true
     }
 
@@ -624,6 +643,7 @@ class GameViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        preparer.hold(this, isBusy = false)
         gamePlayer.release()
         sounds.release()
     }
@@ -647,5 +667,8 @@ class GameViewModel @Inject constructor(
 
         private const val COUNTDOWN_SECONDS = 3
         private const val COUNTDOWN_NS = COUNTDOWN_SECONDS * 1_000_000_000L
+
+        /** From the last number to the song, to have the fingers ready. */
+        private const val READY_NS = 2_000_000_000L
     }
 }

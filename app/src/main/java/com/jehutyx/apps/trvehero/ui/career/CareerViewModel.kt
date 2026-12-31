@@ -19,6 +19,7 @@ import com.jehutyx.apps.trvehero.data.career.CareerRepository
 import com.jehutyx.apps.trvehero.data.career.FoundImage
 import com.jehutyx.apps.trvehero.data.career.ImageSearch
 import com.jehutyx.apps.trvehero.data.career.SongPool
+import com.jehutyx.apps.trvehero.data.career.SongPreparer
 import com.jehutyx.apps.trvehero.data.library.LibraryRepository
 import com.jehutyx.apps.trvehero.data.prefs.GameSettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -38,12 +39,13 @@ data class CareerState(val band: Band?, val stars: Map<Gig, Int>, val pool: Song
 }
 
 @HiltViewModel
-class CareerViewModel @Inject constructor(private val career: CareerRepository, private val images: BandImages, library: LibraryRepository) : ViewModel() {
+class CareerViewModel @Inject constructor(private val career: CareerRepository, private val preparer: SongPreparer, private val images: BandImages, library: LibraryRepository) : ViewModel() {
     /** Null until it is read. */
     val state: StateFlow<CareerState?> = combine(career.band, career.stars, career.pool, career.careers, ::CareerState)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    suspend fun measureSongs() = career.measureSongs()
+    /** While the band is made, for the career to begin sooner. */
+    fun prepareSongs() = preparer.begin()
 
     /** The songs that the player chose for each concert. */
     val chosen: StateFlow<Map<Gig, List<Track>>> = career.chosen.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
