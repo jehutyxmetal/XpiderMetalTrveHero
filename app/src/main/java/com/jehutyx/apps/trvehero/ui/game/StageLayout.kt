@@ -4,11 +4,13 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.jehutyx.apps.trvehero.core.game.ArtStyle
 import com.jehutyx.apps.trvehero.core.game.Drum
 import com.jehutyx.apps.trvehero.core.game.GameOptions
 import com.jehutyx.apps.trvehero.core.game.Instrument
 import com.jehutyx.apps.trvehero.core.game.TapArea
 import com.jehutyx.apps.trvehero.core.game.TapSize
+import com.jehutyx.apps.trvehero.ui.theme.Yarns
 
 /** A button for a thumb, out of the neck. */
 internal class Pad(val lane: Int, val area: Rect)
@@ -33,7 +35,11 @@ internal class StageLayout(
     private val kickHeight = if (kick == null || isWide) 0f else with(density) { KICK_HEIGHT.toPx() }
     val neck = NeckView(
         neckWidth, size.height, inNeck, below = if (kickHeight > 0f) look.button.height / 2 + with(density) { 12.dp.toPx() } + kickHeight else look.below, 
-        left = side, farLine = if (isWide) 0.03f else NeckView.FAR_LINE, across = kick, colors = if (kick == null) LaneColors else DrumColors
+        left = side, farLine = if (isWide) 0.03f else NeckView.FAR_LINE, across = kick, colors = when {
+            options.art == ArtStyle.HUICHOL -> (if (kick == null) Yarns.lanes else Yarns.drums).map { it.base }
+            kick == null -> LaneColors
+            else -> DrumColors
+        }
     )
 
     val pads: List<Pad> = if (!isWide) listOfNotNull(kick?.let { Pad(it, Rect(0f, size.height - kickHeight, size.width, size.height)) }) else with(density) {

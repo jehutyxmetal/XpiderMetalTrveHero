@@ -186,6 +186,30 @@ Cada fase termina en algo que se puede instalar y comprobar.
 - Sin «Escenario con movimiento» no hay chispas, y el gallo, el héroe y el ajolote se quedan quietos.
 - **Lista cuando:** mantiene los 60 fps en el teléfono y te convencen los personajes al jugar.
 
+### 10. Estética huichol (en curso)
+
+Inspirada en los cuadros de estambre del pueblo wixárika. Los dibujos son propios, hechos por código.
+
+- **Estilo:** «Huichol», el inicial, o «Nothing», en «Botones y efectos». Las herramientas comunes están en `ui/theme/Yarn.kt`.
+- **Partida (hecha; falta que apruebes las capturas y probarla en el teléfono):**
+  - Cada carril tiene su figura: flor, serpiente, flecha, maíz y estrella. Las notas son su forma con la figura dentro, o la figura
+    entera, a elección. Las largas son serpientes.
+  - Mástil con bordes de cordón, furia en triángulos, combo sobre llamas, pétalos al acertar, sol detrás del gallo y marco de cordón
+    en la pausa y el final (`YarnNeck.kt` y `GameEffects.kt`).
+  - Lo que se toca no cambia de sitio. El estambre se dibuja una vez, y luego solo se mueve.
+  - Medido en el emulador, en vertical y calidad Media, unos 12 segundos en Difícil: 0,27 % de fotogramas tardíos (2 de 742).
+    Con «Nothing», ninguno de 739.
+- **Menús (hechos; falta que apruebes las capturas):** portada, canciones, carrera, tienda, récords, respaldo, editor y ajustes. Colores en
+  `HuicholScheme`, y botones, cordones, triángulos y medallones en `ui/components/YarnParts.kt`. Los textos van sobre fondo liso.
+  Con «Nothing» quedan como estaban.
+- **Fuente de los títulos (pendiente):** sigue la de puntos hasta que elijas otra.
+- **Escenario (Club, Teatro y Arena hechos; faltan Bar y Festival):** detrás de la banda va la imagen de cada lugar
+  (`drawable-nodpi/stage_*.webp`), oscurecida para que se lean las notas. Se aclara con la música y se tiñe con la furia. Las medidas
+  de cada una están en `Backdrop.kt`; para añadir otra basta la imagen y una línea ahí. Con «Nothing», en el garaje y fuera de la
+  carrera sigue el muro de puntos.
+  - Medido en el emulador, en Arena, en vertical, unos 13 segundos: 0,51 % de fotogramas tardíos (4 de 780).
+- **Lista cuando:** apruebas las pantallas y mantiene los 60 fps en el teléfono.
+
 ## Riesgos
 
 | Riesgo | Cómo se controla |

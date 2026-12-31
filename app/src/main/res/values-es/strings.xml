@@ -100,6 +100,12 @@
     <string name="game_snare">Caja</string>
     <string name="game_cymbals">Platos</string>
     <string name="game_kick">Bombo</string>
+    <string name="game_art">Estilo</string>
+    <string name="game_art_huichol">Huichol</string>
+    <string name="game_art_nothing">Nothing</string>
+    <string name="game_notes">Notas</string>
+    <string name="game_notes_outlined">Forma y símbolo</string>
+    <string name="game_notes_figures">Figuras</string>
     <string name="game_quality">Escenario</string>
     <string name="game_quality_low">Sencillo</string>
     <string name="game_quality_medium">Medio</string>

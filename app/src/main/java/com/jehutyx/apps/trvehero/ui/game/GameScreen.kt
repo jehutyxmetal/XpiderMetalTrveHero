@@ -46,6 +46,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -53,9 +54,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -78,6 +83,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.jehutyx.apps.trvehero.R
+import com.jehutyx.apps.trvehero.core.game.ArtStyle
 import com.jehutyx.apps.trvehero.core.game.Ending
 import com.jehutyx.apps.trvehero.core.game.GameLevel
 import com.jehutyx.apps.trvehero.core.game.GameOptions
@@ -98,6 +104,7 @@ import com.jehutyx.apps.trvehero.ui.components.Label
 import com.jehutyx.apps.trvehero.ui.components.Line
 import com.jehutyx.apps.trvehero.ui.components.LineThumb
 import com.jehutyx.apps.trvehero.ui.components.LinkRow
+import com.jehutyx.apps.trvehero.ui.components.MainBands
 import com.jehutyx.apps.trvehero.ui.components.RoundButton
 import com.jehutyx.apps.trvehero.ui.components.SegmentBar
 import com.jehutyx.apps.trvehero.ui.components.Segments
@@ -108,7 +115,15 @@ import com.jehutyx.apps.trvehero.ui.components.Stars
 import com.jehutyx.apps.trvehero.ui.components.TrackArtwork
 import com.jehutyx.apps.trvehero.ui.components.Working
 import com.jehutyx.apps.trvehero.ui.components.drawBlocks
+import com.jehutyx.apps.trvehero.ui.components.isYarn
+import com.jehutyx.apps.trvehero.ui.components.yarnPill
+import com.jehutyx.apps.trvehero.ui.theme.LocalArt
 import com.jehutyx.apps.trvehero.ui.theme.Signal
+import com.jehutyx.apps.trvehero.ui.theme.Sprite
+import com.jehutyx.apps.trvehero.ui.theme.Yarns
+import com.jehutyx.apps.trvehero.ui.theme.drawCordFrame
+import com.jehutyx.apps.trvehero.ui.theme.drawGreca
+import com.jehutyx.apps.trvehero.ui.theme.signal
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -160,8 +175,9 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onOpenRecords: () -
     }
     LaunchedEffect(isRunning, isCalibrating) { while (isRunning || isCalibrating) withFrameNanos { viewModel.onFrame() } }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        val isOnStage = viewModel.session != null && phase !is GamePhase.Finished && !isCalibrating
+    val isOnStage = viewModel.session != null && phase !is GamePhase.Finished && !isCalibrating
+    // The stage has its own light
+    Box(Modifier.fillMaxSize().background(if (isOnStage) Color.Black else MaterialTheme.colorScheme.background)) {
         if (isOnStage) AsyncImage(
             model = viewModel.track?.albumArtUri,
             contentDescription = null,
@@ -264,12 +280,11 @@ private fun Score(viewModel: GameViewModel, modifier: Modifier) = Row(modifier, 
     val numbers = viewModel.numbers
     viewModel.track?.albumArtUri?.let { TrackArtwork(it, 48.dp, 4.dp, Modifier.padding(end = 12.dp)) }
     Column(Modifier.weight(1f)) {
-        Text(numbers.score.withThousands(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge.copy(fontSize = 24.sp, lineHeight = 26.sp, letterSpacing = 0.sp), maxLines = 1)
-        Text(
-            text = stringResource(R.string.game_combo, numbers.combo, numbers.multiplier).uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            color = if (numbers.isFurious) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
+        val isYarn = LocalArt.current == ArtStyle.HUICHOL
+        InkedText(numbers.score.withThousands(), MaterialTheme.typography.labelLarge.copy(fontSize = 24.sp, lineHeight = 26.sp, letterSpacing = 0.sp), isYarn, MaterialTheme.colorScheme.primary)
+        InkedText(
+            stringResource(R.string.game_combo, numbers.combo, numbers.multiplier).uppercase(), MaterialTheme.typography.labelMedium, isYarn,
+            if (numbers.isFurious) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
         )
         if (viewModel.isGig) CrowdMeter(numbers.crowd)
     }
@@ -279,7 +294,7 @@ private fun Score(viewModel: GameViewModel, modifier: Modifier) = Row(modifier, 
 @Composable
 private fun CrowdMeter(crowd: Float) {
     val said = stringResource(R.string.gig_crowd)
-    val color = if (crowd < GameSession.ANGRY_CROWD) Signal else MaterialTheme.colorScheme.onBackground
+    val color = if (crowd < GameSession.ANGRY_CROWD) signal() else MaterialTheme.colorScheme.onBackground
     SegmentBar({ crowd }, Modifier.padding(top = 3.dp).widthIn(max = 160.dp).height(5.dp), blocks = 20, color = color, said = said)
 }
 
@@ -336,6 +351,9 @@ private fun FuryBar(viewModel: GameViewModel, modifier: Modifier) {
     val numbers = viewModel.numbers
     val isReady = numbers.canStartFury && !numbers.isFurious
     val blockOff = MaterialTheme.colorScheme.outline
+    val isYarn = LocalArt.current == ArtStyle.HUICHOL
+    val signal = signal()
+    val path = remember { Path() }
     Box(
         contentAlignment = if (isReady) Alignment.Center else Alignment.TopStart,
         modifier = modifier
@@ -346,12 +364,13 @@ private fun FuryBar(viewModel: GameViewModel, modifier: Modifier) {
                 // Read with each frame, only while drawing
                 viewModel.timeMs
                 val fury = viewModel.session?.fury ?: 0f
+                if (isYarn) return@drawBehind drawYarnFury(path, fury, isReady, numbers.isFurious)
                 drawRect(if (isReady) Signal else Color.Black)
                 if (!isReady) inset(12.dp.toPx(), size.height - 20.dp.toPx(), 12.dp.toPx(), 12.dp.toPx()) {
                     drawBlocks(fury, 32, if (numbers.isFurious) Signal else Color.White, blockOff)
                 }
             }
-            .border(1.dp, if (isReady || numbers.isFurious) Signal else MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
+            .border(1.dp, if (isYarn) Yarns.Yellow.base else if (isReady || numbers.isFurious) signal else MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
             // On touching, because lifting the finger would be late
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -366,6 +385,20 @@ private fun FuryBar(viewModel: GameViewModel, modifier: Modifier) {
             style = if (isReady) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium
         )
     }
+}
+
+/** The fury in triangles, which turn hot as they fill. Once it is ready they are the edges of its button. */
+private fun DrawScope.drawYarnFury(path: Path, fury: Float, isReady: Boolean, isFurious: Boolean) {
+    val side = 10.dp.toPx()
+    if (isReady) {
+        drawRect(Yarns.Pink.deep)
+        val tall = 11.dp.toPx()
+        for (y in floatArrayOf(5.dp.toPx(), size.height - 5.dp.toPx() - tall)) drawGreca(path, 1f, Offset(side, y), Size(size.width - 2 * side, tall), Yarns.heat, Yarns.Pink.deep)
+        return
+    }
+    drawRect(Yarns.Ink)
+    val tall = 19.dp.toPx()
+    drawGreca(path, fury, Offset(side, size.height - tall - 7.dp.toPx()), Size(size.width - 2 * side, tall), if (isFurious) listOf(Yarns.Yellow.base, Yarns.Hot) else Yarns.heat, Yarns.Purple.deep)
 }
 
 /** What is shown while nothing moves. */
@@ -435,7 +468,7 @@ private fun Panel(
                 DelayRow(viewModel)
             }
             GamePhase.ThrownOut -> {
-                Title(R.string.gig_thrown_out, Signal)
+                Title(R.string.gig_thrown_out, signal())
                 Message(R.string.gig_thrown_out_desc)
                 Choice(stringResource(R.string.gig_try_again), isMain = true, onClick = viewModel::restart)
                 Choice(stringResource(R.string.gig_leave), onClick = onExit)
@@ -451,7 +484,19 @@ private fun Panel(
         GamePhase.ThrownOut -> Ending.THROW
         else -> null
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (phase == GamePhase.Paused || phase == GamePhase.ThrownOut) 0.92f else 0f))) {
+    val hasFrame = isSmall && LocalArt.current == ArtStyle.HUICHOL
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = if (phase == GamePhase.Paused || phase == GamePhase.ThrownOut) 0.92f else 0f))
+            .drawWithCache {
+                // It is wound once, and what is scrolled goes under it
+                val frame = if (hasFrame) Sprite.of(this, size) { drawCordFrame(8.dp.toPx(), 7.dp.toPx()) } else null
+                onDrawWithContent {
+                    drawContent()
+                    if (frame != null) with(frame) { draw(center) }
+                }
+            }
+            .padding(if (hasFrame) 12.dp else 0.dp)
+    ) {
         val canClose = phase != GamePhase.Paused && phase != GamePhase.ThrownOut
         val top: @Composable () -> Unit = {
             if (canClose) RoundButton(
@@ -590,7 +635,7 @@ private fun PartPicker(track: Track, part: ClosedFloatingPointRange<Float>?, onC
 }
 
 @Composable
-internal fun NewRecord() = Text(stringResource(R.string.records_new).uppercase(), color = Signal, style = MaterialTheme.typography.labelLarge)
+internal fun NewRecord() = Text(stringResource(R.string.records_new).uppercase(), color = signal(), style = MaterialTheme.typography.labelLarge)
 
 @Composable
 internal fun Message(@StringRes text: Int) = Text(stringResource(text))
@@ -636,12 +681,12 @@ private fun Calibrator(viewModel: GameViewModel) {
             .padding(top = 32.dp)
             .size(240.dp)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primary)
+            .then(if (isYarn) Modifier.yarnPill(MainBands, MaterialTheme.colorScheme.primary) else Modifier.background(MaterialTheme.colorScheme.primary))
             .pointerInput(Unit) { awaitEachGesture { viewModel.tapClick(awaitFirstDown().uptimeMillis * 1_000_000L) } }
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(R.string.game_calibrate_tap).uppercase(), style = MaterialTheme.typography.labelLarge, color = Color.Black)
-            Text("${calibration.taps}/${TapCalibration.TAPS}", style = MaterialTheme.typography.displaySmall, color = Color.Black)
+            Text(stringResource(R.string.game_calibrate_tap).uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary)
+            Text("${calibration.taps}/${TapCalibration.TAPS}", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimary)
         }
     }
 }

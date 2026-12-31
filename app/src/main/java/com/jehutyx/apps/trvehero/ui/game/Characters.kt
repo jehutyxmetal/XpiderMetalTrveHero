@@ -36,8 +36,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import com.jehutyx.apps.trvehero.R
+import com.jehutyx.apps.trvehero.core.game.ArtStyle
 import com.jehutyx.apps.trvehero.core.game.Ending
+import com.jehutyx.apps.trvehero.ui.theme.LocalArt
 import com.jehutyx.apps.trvehero.ui.theme.Signal
+import com.jehutyx.apps.trvehero.ui.theme.Yarns
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -49,6 +52,8 @@ import kotlin.math.sin
 @Composable
 internal fun Rooster(viewModel: GameViewModel, isCalm: Boolean, modifier: Modifier = Modifier) {
     val image = picture(R.drawable.rooster)
+    val isYarn = LocalArt.current == ArtStyle.HUICHOL
+    val path = remember { Path() }
     Spacer(modifier.drawBehind {
         // Read with each frame, only while drawing
         viewModel.timeMs
@@ -57,11 +62,11 @@ internal fun Rooster(viewModel: GameViewModel, isCalm: Boolean, modifier: Modifi
         val since = viewModel.furyAtNs
         if (since == 0L) return@drawBehind
         val seconds = (System.nanoTime() - since) / 1e9f
-        if (seconds in 0f..ROOSTER_SECONDS) drawRooster(image, seconds, isCalm)
+        if (seconds in 0f..ROOSTER_SECONDS) drawRooster(image, path, seconds, isCalm, isYarn)
     })
 }
 
-private fun DrawScope.drawRooster(image: ImageBitmap, seconds: Float, isCalm: Boolean) {
+private fun DrawScope.drawRooster(image: ImageBitmap, path: Path, seconds: Float, isCalm: Boolean, isYarn: Boolean) {
     val isWide = size.width > size.height
     // Behind the neck, where it hides no note
     val tall = if (isWide) size.height * 0.5f else minOf(size.height * 0.3f, size.width * 0.72f)
@@ -75,8 +80,9 @@ private fun DrawScope.drawRooster(image: ImageBitmap, seconds: Float, isCalm: Bo
     val crow = if (isCalm) 0f else maxOf(0.4f * crowing(seconds, 0.42f), crowing(seconds - 0.42f, 0.8f))
     val middle = feet - Offset(0f, tall * 0.52f)
 
-    drawCircle(Signal, tall * 0.62f * grown, middle, alpha = 0.85f * alpha)
-    if (!isCalm) for (ray in 0 until RAYS) {
+    if (isYarn) drawYarnSun(path, middle, tall * 0.5f * grown, if (isCalm) 0f else seconds * 0.5f, crow, alpha)
+    else drawCircle(Signal, tall * 0.62f * grown, middle, alpha = 0.85f * alpha)
+    if (!isCalm && !isYarn) for (ray in 0 until RAYS) {
         val angle = ray * 2f * PI.toFloat() / RAYS + seconds * 0.5f
         val way = Offset(cos(angle), sin(angle))
         val reach = if (ray % 2 == 0) 0.98f else 0.82f
@@ -98,6 +104,20 @@ private fun DrawScope.drawRooster(image: ImageBitmap, seconds: Float, isCalm: Bo
         )
     }
 }
+
+/** A sun of threads, whose rays are flames that grow with the cry. */
+private fun DrawScope.drawYarnSun(path: Path, middle: Offset, radius: Float, turn: Float, crow: Float, alpha: Float) {
+    for ((part, color) in listOf(1f to Yarns.Pink.base, 0.7f to Yarns.Yellow.base)) for (ray in 0 until SUN_RAYS) {
+        val angle = turn + ray * 2f * PI.toFloat() / SUN_RAYS
+        val long = radius * (0.24f + 0.16f * crow) * part
+        path.petal(middle + Offset(cos(angle), sin(angle)) * (radius * 1.04f + long * 0.7f), long, angle)
+        drawPath(path, color, alpha = alpha)
+    }
+    SunYarns.forEachIndexed { index, color -> drawCircle(color, radius * (1f - 0.09f * index), middle, alpha = alpha) }
+}
+
+private const val SUN_RAYS = 18
+private val SunYarns = listOf(Yarns.Ink, Yarns.Red.deep, Yarns.Red.base, Yarns.Orange.base, Yarns.Yellow.base, Yarns.Orange.base, Yarns.Red.base, Yarns.Pink.deep)
 
 private fun crowing(seconds: Float, lasts: Float): Float = if (seconds !in 0f..lasts) 0f else sin(seconds / lasts * PI.toFloat())
 

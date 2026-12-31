@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +53,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.jehutyx.apps.trvehero.data.library.LibraryRepository
 import com.jehutyx.apps.trvehero.data.library.SongRequests
+import com.jehutyx.apps.trvehero.data.prefs.GameSettingsRepository
 import com.jehutyx.apps.trvehero.ui.career.BandScreen
 import com.jehutyx.apps.trvehero.ui.career.CareerScreen
 import com.jehutyx.apps.trvehero.ui.career.GigScreen
@@ -68,12 +70,14 @@ import com.jehutyx.apps.trvehero.ui.game.Wordmark
 import com.jehutyx.apps.trvehero.ui.theme.TrveHeroTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var library: LibraryRepository
     @Inject lateinit var requests: SongRequests
+    @Inject lateinit var settings: GameSettingsRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -82,9 +86,11 @@ class MainActivity : ComponentActivity() {
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         setContent {
-            TrveHeroTheme {
+            // Nothing until it is read, or the other style would be seen for an instant
+            val art by remember { settings.options.map { it.art } }.collectAsStateWithLifecycle(null)
+            TrveHeroTheme(art ?: return@setContent) {
                 HideBarsLyingDown(window)
-                Box(Modifier.fillMaxSize().background(Color.Black)) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     MusicPermission(onGranted = library::refresh) { Screens(requests, onExit = ::finish) }
                 }
             }

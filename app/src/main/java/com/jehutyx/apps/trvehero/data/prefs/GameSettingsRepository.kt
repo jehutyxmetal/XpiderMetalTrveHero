@@ -7,9 +7,11 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.jehutyx.apps.trvehero.core.game.ArtStyle
 import com.jehutyx.apps.trvehero.core.game.GameOptions
 import com.jehutyx.apps.trvehero.core.game.Hold
 import com.jehutyx.apps.trvehero.core.game.Instrument
+import com.jehutyx.apps.trvehero.core.game.NoteStyle
 import com.jehutyx.apps.trvehero.core.game.StageQuality
 import com.jehutyx.apps.trvehero.core.game.TapArea
 import com.jehutyx.apps.trvehero.core.game.TapShape
@@ -47,7 +49,9 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
             hold = Hold.entries.find { it.name == prefs[HOLD] } ?: usual.hold,
             quality = StageQuality.entries.find { it.name == prefs[QUALITY] } ?: usual.quality,
             movesStage = prefs[MOVES_STAGE] ?: usual.movesStage,
-            startsFury = prefs[STARTS_FURY] ?: usual.startsFury
+            startsFury = prefs[STARTS_FURY] ?: usual.startsFury,
+            art = ArtStyle.entries.find { it.name == prefs[ART] } ?: usual.art,
+            notes = NoteStyle.entries.find { it.name == prefs[NOTES] } ?: usual.notes
         )
     }.distinctUntilChanged()
 
@@ -62,6 +66,8 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
             it[QUALITY] = options.quality.name
             it[MOVES_STAGE] = options.movesStage
             it[STARTS_FURY] = options.startsFury
+            it[ART] = options.art.name
+            it[NOTES] = options.notes.name
         }
     }
 
@@ -86,6 +92,8 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
         val QUALITY = stringPreferencesKey("stage_quality")
         val MOVES_STAGE = booleanPreferencesKey("moves_stage")
         val STARTS_FURY = booleanPreferencesKey("starts_fury")
+        val ART = stringPreferencesKey("art_style")
+        val NOTES = stringPreferencesKey("note_style")
         val RECENT = stringPreferencesKey("recent_songs")
         const val MAX_RECENT = 60
     }

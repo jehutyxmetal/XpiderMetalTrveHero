@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -34,6 +35,7 @@ import com.jehutyx.apps.trvehero.core.career.StageLook
 import com.jehutyx.apps.trvehero.core.game.GameOptions
 import com.jehutyx.apps.trvehero.core.game.StageQuality
 import com.jehutyx.apps.trvehero.ui.theme.Signal
+import com.jehutyx.apps.trvehero.ui.theme.Yarns
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -51,8 +53,10 @@ import kotlin.random.Random
 internal fun Scenery(viewModel: GameViewModel, options: GameOptions, look: StageLook, modifier: Modifier = Modifier) {
     val mood = remember { StageMood() }
     val pieces = bandPieces()
+    val backdrop = Backdrop.of(look.venue, options.art)
+    val picture = backdropPicture(backdrop)
     Spacer(modifier.drawWithCache {
-        val place = StagePlace(size, options.quality, 1.dp.toPx(), look)
+        val place = StagePlace(size, options.quality, 1.dp.toPx(), look, backdrop, picture)
         val tools = StageTools(place)
         onDrawBehind {
             val show = viewModel.show ?: return@onDrawBehind
@@ -69,7 +73,10 @@ internal fun Scenery(viewModel: GameViewModel, options: GameOptions, look: Stage
                 fury = mood.fury,
                 isCalm = !options.movesStage
             )
-            layer(place, now, depth = 0.25f) { drawWall(place, tools, now) }
+            layer(place, now, depth = 0.25f) {
+                if (backdrop != null && picture != null && place.area != null) drawPicture(backdrop, picture, place.area, tools, now)
+                drawWall(place, tools, now)
+            }
             layer(place, now, depth = 0.4f) { drawBeams(place, tools, now) }
             layer(place, now, depth = 0.6f) { drawBand(place, tools, now, pieces) }
             for (row in 0 until place.crowdRows) layer(place, now, depth = 0.8f + 0.3f * row) { drawCrowd(place, tools, now, row) }
@@ -111,12 +118,15 @@ private enum class Musician { DRUMMER, SINGER, GUITARIST, BASSIST }
 private class Spot(val who: Musician, val x: Float, val floor: Float, val height: Float, val light: Float)
 
 /** Where everything is. Upright the band is over the neck, and lying down at both sides of it. */
-private class StagePlace(val size: Size, quality: StageQuality, val unit: Float, val look: StageLook) {
+private class StagePlace(val size: Size, quality: StageQuality, val unit: Float, val look: StageLook, val backdrop: Backdrop?, picture: ImageBitmap?) {
     val accent = look.band?.let { Color(it.color.argb) } ?: Signal
     val isWide = size.width > size.height
 
     /** Where the wall ends and the stage begins. */
     val floor = size.height * if (isWide) 0.44f else 0.335f
+
+    /** Where the picture of the place goes. */
+    val area: Rect? = picture?.let { backdrop?.place(Size(it.width.toFloat(), it.height.toFloat()), size, floor) }
 
     /** From the farthest to the nearest. */
     val spots = if (isWide) listOf(
@@ -167,7 +177,7 @@ private class StageTools(place: StagePlace) {
     val reaches = FloatArray(columns * rows)
 
     /** The logo of the band, at both sides of the wall. Lying down there is only one free place, over the bar of the fury. */
-    val logoGap = place.unit * if (place.isWide) 6f else 7f
+    val logoGap = place.unit * if (place.backdrop != null) 4.5f else if (place.isWide) 6f else 7f
     val logo: FloatArray = ArrayList<Float>().apply {
         val logo = place.look.band?.logo ?: return@apply
         for (side in if (place.isWide) floatArrayOf(0.82f) else floatArrayOf(0.17f, 0.83f)) for (row in 0 until Logo.SIDE) for (column in 0 until Logo.SIDE) if (logo.isOn(column, row)) {
@@ -186,9 +196,18 @@ private class StageTools(place: StagePlace) {
     }
     val whiteBeam = beam(Color.White, 0.20f, place)
     val redBeam = beam(Signal, 0.55f, place)
-    val ground = Brush.verticalGradient(listOf(Color(0xFF242424), Color.Black), place.floor, place.floor + place.size.height * 0.3f)
+    val ground = if (place.backdrop == null) Brush.verticalGradient(listOf(Color(0xFF242424), Color.Black), place.floor, place.floor + place.size.height * 0.3f)
+    // The floor of the picture, until it is lost in the dark. Lying down it is a stage before the buildings
+    else Brush.verticalGradient(listOf(Night.copy(alpha = if (place.isWide) 0.72f else 0f), Night), place.floor, darkAt(place))
+
+    /** For the score to be read over any sky. */
+    val shade = Brush.verticalGradient(listOf(Night.copy(alpha = 0.7f), Night.copy(alpha = 0f)), 0f, place.unit * 130f)
 
     val crowds = List(place.crowdRows) { row -> Crowd(place, row, margin) }
+
+    /** The crowd hides the end of the floor, if the picture gets there. */
+    private fun darkAt(place: StagePlace): Float = if (place.isWide) place.size.height * 0.62f
+    else minOf(place.rowTop(0) + place.headSize(0) * 2, (place.area?.bottom ?: place.size.height) - 8f * place.unit)
 
     private fun beam(color: Color, alpha: Float, place: StagePlace) =
         Brush.verticalGradient(listOf(color.copy(alpha = alpha), color.copy(alpha = 0f)), 0f, place.size.height * 0.75f)
@@ -213,6 +232,9 @@ private class Crowd(place: StagePlace, row: Int, margin: Float) {
     /** Two arms with two pieces each. */
     val arms = FloatArray(count * 16)
 }
+
+/** The dark of the pictures. */
+private val Night = Color(0xFF0A0616)
 
 private const val TURN = 2f * PI.toFloat()
 
@@ -247,12 +269,26 @@ private fun isLit(gear: Gear, angle: Float, reach: Float, gap: Float, now: Stage
     else -> false
 }
 
-/** A wall of dots, where the music goes up and down, or what the band bought. */
+/** The place where they play. The music gives it light, and the fury its color. */
+private fun DrawScope.drawPicture(backdrop: Backdrop, picture: ImageBitmap, area: Rect, tools: StageTools, now: StageMoment) {
+    drawImage(
+        picture, dstOffset = IntOffset(area.left.toInt(), area.top.toInt()), dstSize = IntSize(area.width.toInt() + 1, area.height.toInt() + 1),
+        filterQuality = FilterQuality.Medium
+    )
+    val margin = Offset(size.width * StageTools.MARGIN, size.height * StageTools.MARGIN)
+    val all = Size(size.width + 2 * margin.x, size.height + 2 * margin.y)
+    val light = 0.10f * now.energy + 0.06f * now.pulse
+    drawRect(lerp(Night, Yarns.Hot, 0.45f * now.fury), -margin, all, alpha = (backdrop.dim + 0.08f - light).coerceAtLeast(0f))
+    drawRect(tools.shade, -margin, all)
+}
+
+/** A wall of dots, where the music goes up and down, or what the band bought. Over a picture there is only what they bought. */
 private fun DrawScope.drawWall(place: StagePlace, tools: StageTools, now: StageMoment) {
     val dots = tools.dots
     var lit = 0
     var dark = dots.size
     val gear = place.look.gear(GearKind.BACKDROP)
+    if (place.backdrop != null && gear == Gear.BARS) return drawLogo(place, tools, now)
     for (column in 0 until tools.columns) {
         val x = tools.left + column * place.dotGap
         // The same at both sides
@@ -273,7 +309,7 @@ private fun DrawScope.drawWall(place: StagePlace, tools: StageTools, now: StageM
     val canvas = drawContext.canvas.nativeCanvas
     tools.paint.strokeWidth = place.dotGap * 0.3f
     tools.paint.color = Color.White.copy(alpha = 0.10f).toArgb()
-    canvas.drawPoints(dots, dark, dots.size - dark, tools.paint)
+    if (place.backdrop == null) canvas.drawPoints(dots, dark, dots.size - dark, tools.paint)
     if (gear == Gear.BARS) {
         tools.paint.color = lerp(Color.White, Signal, now.fury).copy(alpha = 0.34f + 0.12f * now.pulse + 0.25f * now.fury).toArgb()
     } else {
@@ -281,9 +317,14 @@ private fun DrawScope.drawWall(place: StagePlace, tools: StageTools, now: StageM
         tools.paint.color = lerp(place.accent, Signal, now.fury).copy(alpha = 0.35f + 0.25f * now.energy + 0.1f * now.pulse + 0.2f * now.fury).toArgb()
     }
     canvas.drawPoints(dots, 0, lit, tools.paint)
+    drawLogo(place, tools, now)
+}
+
+private fun DrawScope.drawLogo(place: StagePlace, tools: StageTools, now: StageMoment) {
     if (tools.logo.isEmpty()) return
+    val canvas = drawContext.canvas.nativeCanvas
     // Over a shadow, to be read on any backdrop
-    tools.paint.strokeWidth = tools.logoGap * 2.2f
+    tools.paint.strokeWidth = tools.logoGap * if (place.backdrop == null) 2.2f else 1.6f
     tools.paint.color = Color.Black.toArgb()
     canvas.drawPoints(tools.logo, tools.paint)
     tools.paint.strokeWidth = tools.logoGap * 0.8f
@@ -313,7 +354,7 @@ private fun DrawScope.drawBeams(place: StagePlace, tools: StageTools, now: Stage
 private fun DrawScope.drawBand(place: StagePlace, tools: StageTools, now: StageMoment, pieces: Pieces) {
     val margin = size.width * StageTools.MARGIN
     drawRect(tools.ground, Offset(-margin, place.floor), Size(size.width + 2 * margin, size.height - place.floor))
-    drawLine(Color.White.copy(alpha = 0.35f), Offset(-margin, place.floor), Offset(size.width + margin, place.floor), place.unit)
+    if (place.backdrop == null || place.isWide) drawLine(Color.White.copy(alpha = 0.35f), Offset(-margin, place.floor), Offset(size.width + margin, place.floor), place.unit)
     for (spot in place.spots) {
         Player(this, Offset(size.width * spot.x, size.height * spot.floor), size.height * spot.height, spot.light, now, place, tools, pieces, spot.who).draw()
     }

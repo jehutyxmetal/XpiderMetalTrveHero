@@ -100,6 +100,12 @@
     <string name="game_snare">Snare</string>
     <string name="game_cymbals">Cymbals</string>
     <string name="game_kick">Kick</string>
+    <string name="game_art">Style</string>
+    <string name="game_art_huichol">Huichol</string>
+    <string name="game_art_nothing">Nothing</string>
+    <string name="game_notes">Notes</string>
+    <string name="game_notes_outlined">Shape and symbol</string>
+    <string name="game_notes_figures">Figures</string>
     <string name="game_quality">Stage</string>
     <string name="game_quality_low">Simple</string>
     <string name="game_quality_medium">Medium</string>

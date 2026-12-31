@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -18,6 +17,7 @@ import com.jehutyx.apps.trvehero.core.util.withThousands
 import com.jehutyx.apps.trvehero.data.db.GameRecordEntity
 import com.jehutyx.apps.trvehero.data.game.GameRecordsRepository
 import com.jehutyx.apps.trvehero.data.game.SongRecord
+import com.jehutyx.apps.trvehero.ui.components.Divider
 import com.jehutyx.apps.trvehero.ui.components.Hero
 import com.jehutyx.apps.trvehero.ui.components.Hint
 import com.jehutyx.apps.trvehero.ui.components.Label
@@ -48,7 +48,7 @@ fun GameRecordsScreen(viewModel: GameRecordsViewModel, onBack: () -> Unit) {
             Column {
                 SongLabel(record.track.title, record.part(), record.track.albumArtUri, Modifier.fillMaxWidth().padding(top = 12.dp), end = record.best.score.withThousands())
                 Label(record.best.summary(), Modifier.padding(start = 64.dp, top = 4.dp, bottom = 12.dp))
-                HorizontalDivider()
+                Divider()
             }
         }
     }

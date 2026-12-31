@@ -36,11 +36,14 @@ import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.core.model.Track
 import com.jehutyx.apps.trvehero.core.util.withThousands
 import com.jehutyx.apps.trvehero.ui.components.Choice
+import com.jehutyx.apps.trvehero.ui.components.Emblem
+import com.jehutyx.apps.trvehero.ui.components.GrecaLine
 import com.jehutyx.apps.trvehero.ui.components.Hero
 import com.jehutyx.apps.trvehero.ui.components.Hint
 import com.jehutyx.apps.trvehero.ui.components.Label
 import com.jehutyx.apps.trvehero.ui.components.RoundButton
 import com.jehutyx.apps.trvehero.ui.components.SongLabel
+import com.jehutyx.apps.trvehero.ui.components.isYarn
 
 /**
  * The first screen of the game: the last songs, and a button for any other one.
@@ -78,6 +81,7 @@ internal fun GameHome(recent: List<RecentGame>?, isSongMissing: Boolean, onPick:
                     item { Wordmark(Modifier.padding(top = 32.dp, bottom = 48.dp), 96) }
                     songs(recent, isSongMissing, onPick)
                 }
+                GrecaLine(Modifier.padding(horizontal = 24.dp))
                 Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) { Ways(onOpenCareer, onPickOther) }
             }
         }
@@ -90,7 +94,10 @@ internal fun Wordmark(modifier: Modifier, size: Int) {
     val name = stringResource(R.string.app_name)
     Column(modifier.clearAndSetSemantics { contentDescription = name; heading() }, Arrangement.spacedBy(8.dp)) {
         Label("Xpider Metal")
-        Hero("TRVE\nHERO", size = size)
+        if (isYarn) Row(verticalAlignment = Alignment.CenterVertically) {
+            Hero("TRVE\nHERO", Modifier.weight(1f), size = size)
+            Emblem(Modifier.size(if (size > 80) 148.dp else 112.dp))
+        } else Hero("TRVE\nHERO", size = size)
     }
 }
 

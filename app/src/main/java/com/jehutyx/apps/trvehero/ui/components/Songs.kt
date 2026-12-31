@@ -22,7 +22,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -91,7 +90,7 @@ fun LineField(text: String, onChange: (String) -> Unit, hint: String, modifier: 
                     if (text.isEmpty()) Text(hint, color = colors.onSurfaceVariant, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     field()
                 }
-                HorizontalDivider(color = if (text.isEmpty()) colors.outline else colors.onBackground)
+                Divider(if (text.isEmpty()) colors.outline else colors.onBackground)
             }
         }
     )

@@ -35,8 +35,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -82,6 +82,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.ui.game.label
+import com.jehutyx.apps.trvehero.ui.theme.Motif
+import com.jehutyx.apps.trvehero.ui.theme.Yarns
+import com.jehutyx.apps.trvehero.ui.theme.drawGreca
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -93,7 +96,7 @@ import kotlinx.coroutines.flow.map
 /** A round button with only an icon, as the one that goes back. */
 @Composable
 fun RoundButton(icon: ImageVector, name: String, modifier: Modifier = Modifier, isEnabled: Boolean = true, onClick: () -> Unit) = IconButton(
-    onClick, modifier.size(48.dp), isEnabled,
+    onClick, modifier.size(48.dp).then(if (isYarn) Modifier.border(2.dp, MaterialTheme.colorScheme.outline, CircleShape) else Modifier), isEnabled,
     IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainer, disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer)
 ) { Icon(icon, contentDescription = name, modifier = Modifier.size(20.dp)) }
 
@@ -113,6 +116,7 @@ fun Page(title: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) =
     Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally
 ) {
     PageTop(title, onBack)
+    GrecaLine(Modifier.widthIn(max = 640.dp).padding(horizontal = 24.dp, vertical = 4.dp))
     LazyColumn(Modifier.widthIn(max = 640.dp).weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp), content = content)
 }
 
@@ -152,6 +156,13 @@ fun Choice(text: String, modifier: Modifier = Modifier, isMain: Boolean = false,
             Text(detail.uppercase(), Modifier.padding(start = 12.dp), LocalContentColor.current.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End)
         }
     }
+    if (isYarn) {
+        val colors = MaterialTheme.colorScheme
+        return Button(
+            onClick, wide.yarnPill(if (isMain) MainBands else OtherBands, if (isMain) colors.primary else colors.surfaceContainer),
+            colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = if (isMain) colors.onPrimary else colors.onSurface), content = content
+        )
+    }
     if (isMain) Button(onClick, wide, content = content) else OutlinedButton(onClick, wide, content = content)
 }
 
@@ -163,7 +174,7 @@ fun LinkRow(text: String, modifier: Modifier = Modifier, detail: String? = null,
         if (detail != null) Text(detail, style = MaterialTheme.typography.labelLarge)
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
     }
-    HorizontalDivider()
+    Divider()
 }
 
 /** A name and its value. */
@@ -173,7 +184,7 @@ fun Figure(name: String, value: String, modifier: Modifier = Modifier) = Column(
         Label(name, Modifier.weight(1f))
         Text(value, style = MaterialTheme.typography.labelLarge)
     }
-    HorizontalDivider()
+    Divider()
 }
 
 /** One of a few. One over the other when they don't fit side by side. */
@@ -232,13 +243,19 @@ fun Toggle(title: String, explanation: String, isOn: Boolean, onChange: (Boolean
 
 /** How much of the whole, in blocks. With [said] for a screen reader, unless a number beside it says it. */
 @Composable
-fun SegmentBar(fraction: () -> Float, modifier: Modifier = Modifier, blocks: Int = 32, color: Color = MaterialTheme.colorScheme.primary, said: String? = null) {
+fun SegmentBar(fraction: () -> Float, modifier: Modifier = Modifier, blocks: Int = 32, color: Color? = null, said: String? = null) {
     val rest = MaterialTheme.colorScheme.outline
+    val usual = MaterialTheme.colorScheme.primary
+    // One with its own color says something with it
+    val hasGreca = isYarn && color == null
+    val path = remember { Path() }
     val reading = if (said == null) Modifier.clearAndSetSemantics {} else Modifier.semantics {
         progressBarRangeInfo = ProgressBarRangeInfo(fraction().coerceIn(0f, 1f), 0f..1f)
         contentDescription = said
     }
-    Spacer(modifier.then(reading).fillMaxWidth().height(8.dp).drawBehind { drawBlocks(fraction(), blocks, color, rest) })
+    Spacer(modifier.then(reading).fillMaxWidth().height(if (hasGreca) 14.dp else 8.dp).drawBehind {
+        if (hasGreca) drawGreca(path, fraction(), Offset.Zero, size, Yarns.heat, Yarns.Purple.deep) else drawBlocks(fraction(), blocks, color ?: usual, rest)
+    })
 }
 
 fun DrawScope.drawBlocks(fraction: Float, blocks: Int, color: Color, rest: Color) {
@@ -266,7 +283,7 @@ fun LineSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPoi
 )
 
 @Composable
-fun LineThumb(modifier: Modifier = Modifier) = Box(modifier.size(20.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+fun LineThumb(modifier: Modifier = Modifier) = Box(modifier.size(20.dp).background(MaterialTheme.colorScheme.primary, CircleShape).then(if (isYarn) Modifier.border(4.dp, Yarns.Pink.base, CircleShape) else Modifier))
 
 /** @param lit which part of it, from 0 to 1 */
 @Composable
@@ -282,7 +299,13 @@ fun Line(lit: () -> ClosedFloatingPointRange<Float>) {
 
 /** Stars that were won, of five. */
 @Composable
-fun Stars(count: Int, said: String, modifier: Modifier = Modifier, size: Dp = 16.dp) = OfFive(count, said, modifier, size) { center, isOn, color ->
+fun Stars(count: Int, said: String, modifier: Modifier = Modifier, size: Dp = 16.dp) = OfFive(count, said, modifier, size) { center, isOn, color, isYarn ->
+    if (isYarn) {
+        // One inside another, or only the edge of one that is not won
+        if (isOn) for ((part, yarn) in listOf(1f to Yarns.Pink.base, 0.74f to Yarns.Yellow.base, 0.36f to Yarns.Cream)) drawPath(Motif.STAR.path(size.toPx() * part).apply { translate(center) }, yarn)
+        else drawPath(Motif.STAR.path(size.toPx() * 0.9f).apply { translate(center) }, Yarns.Purple.base, style = Stroke(1.dp.toPx()))
+        return@OfFive
+    }
     val path = Path()
     for (corner in 0 until 10) {
         val reach = size.toPx() * if (corner % 2 == 0) 0.5f else 0.22f
@@ -297,16 +320,17 @@ fun Stars(count: Int, said: String, modifier: Modifier = Modifier, size: Dp = 16
 
 /** How hard it is, of five. */
 @Composable
-fun Level(count: Int, said: String, modifier: Modifier = Modifier) = OfFive(count, said, modifier, 8.dp) { center, isOn, color ->
+fun Level(count: Int, said: String, modifier: Modifier = Modifier) = OfFive(count, said, modifier, 8.dp) { center, isOn, color, _ ->
     drawCircle(color, if (isOn) 4.dp.toPx() else 1.5.dp.toPx(), center)
 }
 
 @Composable
-private fun OfFive(count: Int, said: String, modifier: Modifier, size: Dp, draw: DrawScope.(Offset, Boolean, Color) -> Unit) {
+private fun OfFive(count: Int, said: String, modifier: Modifier, size: Dp, draw: DrawScope.(Offset, Boolean, Color, Boolean) -> Unit) {
     val on = MaterialTheme.colorScheme.primary
     val off = MaterialTheme.colorScheme.onSurfaceVariant
+    val isYarn = isYarn
     Canvas(modifier.size(size * 5 + 4.dp * 4, size).clearAndSetSemantics { contentDescription = said }) {
-        for (place in 0 until 5) draw(Offset(place * (size + 4.dp).toPx() + size.toPx() / 2, center.y), place < count, if (place < count) on else off)
+        for (place in 0 until 5) draw(Offset(place * (size + 4.dp).toPx() + size.toPx() / 2, center.y), place < count, if (place < count) on else off, isYarn)
     }
 }
 

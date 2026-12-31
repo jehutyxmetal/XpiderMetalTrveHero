@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -59,7 +58,9 @@ import com.jehutyx.apps.trvehero.core.game.GameLevel
 import com.jehutyx.apps.trvehero.core.game.Instrument
 import com.jehutyx.apps.trvehero.core.util.withThousands
 import com.jehutyx.apps.trvehero.data.career.SongPool
+import com.jehutyx.apps.trvehero.ui.components.Badge
 import com.jehutyx.apps.trvehero.ui.components.Choice
+import com.jehutyx.apps.trvehero.ui.components.Divider
 import com.jehutyx.apps.trvehero.ui.components.Hero
 import com.jehutyx.apps.trvehero.ui.components.Hint
 import com.jehutyx.apps.trvehero.ui.components.Label
@@ -72,6 +73,8 @@ import com.jehutyx.apps.trvehero.ui.components.Segments
 import com.jehutyx.apps.trvehero.ui.components.SelectableChip
 import com.jehutyx.apps.trvehero.ui.components.SongLabel
 import com.jehutyx.apps.trvehero.ui.components.Stars
+import com.jehutyx.apps.trvehero.ui.components.cordFrame
+import com.jehutyx.apps.trvehero.ui.components.isYarn
 import com.jehutyx.apps.trvehero.ui.game.label
 import kotlinx.coroutines.flow.first
 
@@ -108,7 +111,7 @@ private fun Measuring(pool: SongPool) = Column(Modifier.padding(bottom = 40.dp),
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BandCard(band: Band, stars: Int, onOpenShop: () -> Unit, onOpenBand: () -> Unit) = Column(Modifier.padding(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-    LogoView(band.logo, band.color, Modifier.size(136.dp))
+    LogoView(band.logo, band.color, if (isYarn) Modifier.size(172.dp).cordFrame().padding(24.dp) else Modifier.size(136.dp))
     Text(band.name, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.headlineLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.career_stars, stars).uppercase(), style = MaterialTheme.typography.labelLarge)
@@ -125,7 +128,12 @@ private fun BandCard(band: Band, stars: Int, onOpenShop: () -> Unit, onOpenBand:
 private fun VenueRows(venue: Venue, stars: Map<Gig, Int>, isOpen: Boolean, canPlay: Boolean, missing: Int, onOpenGig: (Gig) -> Unit) = Column(Modifier.padding(bottom = if (isOpen) 32.dp else 16.dp)) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     FlowRowOfTwo(
-        { Text(stringResource(venue.label), Modifier.semantics { heading() }, if (isOpen) MaterialTheme.colorScheme.primary else quiet, style = MaterialTheme.typography.headlineMedium) },
+        {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Badge(venue.ordinal, 40.dp, Modifier.padding(end = 12.dp), isQuiet = !isOpen)
+                Text(stringResource(venue.label), Modifier.semantics { heading() }, if (isOpen) MaterialTheme.colorScheme.primary else quiet, style = MaterialTheme.typography.headlineMedium)
+            }
+        },
         { Label(if (isOpen) "${(0 until Gig.IN_EACH).sumOf { stars[Gig(venue, it)] ?: 0 }}/${Gig.IN_EACH * 5}" else stringResource(R.string.career_locked, missing)) }
     )
     if (!isOpen) return@Column
@@ -139,7 +147,7 @@ private fun VenueRows(venue: Venue, stars: Map<Gig, Int>, isOpen: Boolean, canPl
             val won = stars[gig] ?: 0
             Stars(won, stringResource(R.string.stars_said, won))
         }
-        HorizontalDivider()
+        Divider()
     }
 }
 
@@ -218,7 +226,12 @@ fun ShopScreen(viewModel: CareerViewModel, onBack: () -> Unit) {
             Hint(stringResource(R.string.shop_why))
         }
         GearKind.entries.forEach { kind ->
-            item(key = kind.name) { Label(kind.label, Modifier.padding(top = 40.dp, bottom = 4.dp)) }
+            item(key = kind.name) {
+                Row(Modifier.padding(top = 40.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Badge(kind.ordinal, 32.dp, Modifier.padding(end = 12.dp))
+                    Label(kind.label)
+                }
+            }
             items(Gear.entries.filter { it.kind == kind }, key = { it.name }) { gear -> GearRow(band, gear, { viewModel.buy(gear) }, { viewModel.use(gear) }) }
         }
     }
@@ -237,7 +250,7 @@ private fun GearRow(band: Band, gear: Gear, onBuy: () -> Unit, onUse: () -> Unit
             else -> OutlinedButton(onBuy, enabled = band.canBuy(gear), colors = ButtonDefaults.outlinedButtonColors(disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant)) { Text(stringResource(R.string.career_money, gear.price.withThousands())) }
         }
     }
-    HorizontalDivider()
+    Divider()
 }
 
 /** What will be played, before going to the stage. */
@@ -252,7 +265,10 @@ fun GigScreen(viewModel: GigViewModel, onPlay: (Gig, GameLevel) -> Unit, onBack:
     val songs = viewModel.songs ?: return
     Page(stringResource(R.string.gig_number, gig.number + 1), onBack) {
         item {
-            Text(stringResource(gig.venue.label), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = 16.dp))
+            Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Badge(gig.venue.ordinal, 56.dp, Modifier.padding(end = 16.dp))
+                Text(stringResource(gig.venue.label), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.headlineLarge)
+            }
             Stars(stars, stringResource(R.string.stars_said, stars), Modifier.padding(top = 12.dp, bottom = 32.dp), size = 20.dp)
         }
         if (songs.isEmpty()) return@Page item { Text(stringResource(R.string.career_no_songs)) }
