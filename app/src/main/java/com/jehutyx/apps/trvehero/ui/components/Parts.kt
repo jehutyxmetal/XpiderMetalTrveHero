@@ -38,9 +38,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -82,14 +86,15 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.map
 
-/** A round button with only an icon, as the one that goes back. */
+/** A round button with only an icon, as the one that goes back. Its [name] is seen when it is held. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoundButton(icon: ImageVector, name: String, modifier: Modifier = Modifier, isEnabled: Boolean = true, color: Color = colorOf(icon), onClick: () -> Unit) {
     val back = color.copy(alpha = 0.2f).compositeOver(Neon.Obsidian)
-    IconButton(
-        onClick, modifier.size(48.dp).then(Modifier.border(2.dp, color.copy(alpha = if (isEnabled) 1f else 0.4f), CircleShape)), isEnabled,
+    TooltipBox(TooltipDefaults.rememberPlainTooltipPositionProvider(), { PlainTooltip(containerColor = Neon.Panel, contentColor = Neon.Text) { Text(name) } }, rememberTooltipState(), modifier) { IconButton(
+        onClick, Modifier.size(48.dp).then(Modifier.border(2.dp, color.copy(alpha = if (isEnabled) 1f else 0.4f), CircleShape)), isEnabled,
         IconButtonDefaults.iconButtonColors(containerColor = back, disabledContainerColor = back)
-    ) { Icon(icon, contentDescription = name, modifier = Modifier.size(20.dp)) }
+    ) { Icon(icon, contentDescription = name, modifier = Modifier.size(20.dp)) } }
 }
 
 /** Red is for leaving. */
@@ -158,13 +163,13 @@ fun Choice(
 ) = NeonButton(text, color, isMain, detail, icon, modifier, onClick)
 
 /** One of the things of an [ActionRow]. */
-class Action(val icon: ImageVector, val name: String, val color: Color = Neon.Turquoise, val onClick: () -> Unit)
+class Action(val icon: ImageVector, val name: String, val color: Color = Neon.Turquoise, val isEnabled: Boolean = true, val onClick: () -> Unit)
 
 /** What can be done besides the main thing: an icon for each one, side by side, with its name under it. */
 @Composable
 fun ActionRow(actions: List<Action>, modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
     for (action in actions) Column(
-        Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = action.onClick).padding(vertical = 6.dp),
+        Modifier.weight(1f).alpha(if (action.isEnabled) 1f else 0.5f).clip(RoundedCornerShape(12.dp)).clickable(action.isEnabled, role = Role.Button, onClick = action.onClick).padding(vertical = 6.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally
     ) {
         val back = action.color.copy(alpha = 0.2f).compositeOver(Neon.Obsidian)

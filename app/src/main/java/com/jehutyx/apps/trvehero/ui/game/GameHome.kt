@@ -34,6 +34,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.dp
 import com.jehutyx.apps.trvehero.R
+import com.jehutyx.apps.trvehero.ui.components.Action
+import com.jehutyx.apps.trvehero.ui.components.ActionRow
 import com.jehutyx.apps.trvehero.ui.components.Choice
 import com.jehutyx.apps.trvehero.ui.components.Label
 import com.jehutyx.apps.trvehero.ui.components.RoundButton
@@ -54,8 +56,10 @@ internal fun GameHome(isSongMissing: Boolean, isCalm: Boolean, onPickSong: () ->
         if (isSongMissing) Label("[${stringResource(R.string.game_missing)}]", color = MaterialTheme.colorScheme.primary)
         Choice(stringResource(R.string.career), color = Neon.Crimson, icon = Icons.Outlined.EmojiEvents, onClick = onOpenCareer)
         Choice(stringResource(R.string.game_pick_song), isMain = true, icon = Icons.Outlined.MusicNote, onClick = onPickSong)
-        Choice(stringResource(R.string.records_title), color = Neon.Solar, icon = Icons.Outlined.Leaderboard, onClick = onOpenRecords)
-        Choice(stringResource(R.string.options_title), icon = Icons.Outlined.Tune, onClick = onOpenOptions)
+        ActionRow(listOf(
+            Action(Icons.Outlined.Leaderboard, stringResource(R.string.records_title), Neon.Solar, onClick = onOpenRecords),
+            Action(Icons.Outlined.Tune, stringResource(R.string.options_title), onClick = onOpenOptions)
+        ))
     }
     // The name takes what the buttons leave
     BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {

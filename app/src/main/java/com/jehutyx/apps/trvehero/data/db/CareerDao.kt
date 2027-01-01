@@ -6,6 +6,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Upsert
+import com.jehutyx.apps.trvehero.core.battle.Gift
 import kotlinx.coroutines.flow.Flow
 
 /** Each one has its own career. */
@@ -29,8 +30,14 @@ data class BandEntity(
     @ColumnInfo(defaultValue = "") val members: String = "",
     @ColumnInfo(defaultValue = "") val won: String = "",
     @ColumnInfo(defaultValue = "1") val isClassic: Boolean = true,
+    /** The longest song that the chance can choose. 0 if there is no limit. */
+    @ColumnInfo(defaultValue = "0") val maxMinutes: Int = 0,
     /** The one that was opened last is the one that is played. */
-    @ColumnInfo(defaultValue = "0") val openedAtMs: Long = 0L
+    @ColumnInfo(defaultValue = "0") val openedAtMs: Long = 0L,
+    /** How many it has of each Gift, for the battles of its story. */
+    @ColumnInfo(defaultValue = Gift.FIRST) val gifts: String = Gift.FIRST,
+    /** What each Post has learned in them. */
+    @ColumnInfo(defaultValue = "") val experience: String = ""
 )
 
 data class BandStars(val bandId: Int, val stars: Int)

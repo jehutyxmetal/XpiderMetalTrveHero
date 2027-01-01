@@ -6,6 +6,7 @@ import com.jehutyx.apps.trvehero.data.db.CareerDao
 import com.jehutyx.apps.trvehero.data.db.ChartDao
 import com.jehutyx.apps.trvehero.data.db.GameDatabase
 import com.jehutyx.apps.trvehero.data.db.GameRecordDao
+import com.jehutyx.apps.trvehero.data.db.StoryDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -29,4 +30,7 @@ object DataModule {
 
     @Provides
     fun charts(database: GameDatabase): ChartDao = database.charts()
+
+    @Provides
+    fun stories(database: GameDatabase): StoryDao = database.stories()
 }

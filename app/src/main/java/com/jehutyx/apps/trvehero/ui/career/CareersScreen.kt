@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.core.career.Band
 import com.jehutyx.apps.trvehero.core.career.Gig
+import com.jehutyx.apps.trvehero.core.career.SongLength
 import com.jehutyx.apps.trvehero.core.career.Venue
 import com.jehutyx.apps.trvehero.core.util.withThousands
 import com.jehutyx.apps.trvehero.data.career.Career
@@ -96,7 +98,7 @@ private fun CareerRow(career: Career, isPlayed: Boolean, onOpen: () -> Unit, onD
 
 /** The songs of all the concerts, which are chosen only here: once the career begins, they stay. */
 @Composable
-internal fun SetupScreen(viewModel: CareerViewModel, band: Band, state: CareerState, onOpenBand: () -> Unit, onOpenCareers: () -> Unit, onBack: () -> Unit) {
+internal fun SetupScreen(viewModel: CareerViewModel, band: Band, state: CareerState, onOpenBand: () -> Unit, onOpenCareers: () -> Unit, onOpenStory: () -> Unit, onBack: () -> Unit) {
     val chosen by viewModel.chosen.collectAsStateWithLifecycle()
     val tracks by viewModel.tracks.collectAsStateWithLifecycle()
     val themes by viewModel.themes.collectAsStateWithLifecycle()
@@ -104,7 +106,9 @@ internal fun SetupScreen(viewModel: CareerViewModel, band: Band, state: CareerSt
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var first by rememberSaveable { mutableStateOf(emptyList<Long>()) }
     val gig = opened?.let(Gig::of)
-    if (gig != null && tracks.isNotEmpty()) SongsSheet(tracks, first, ratings, onDone = {
+    // One of those that were chosen may be in a folder that is not in the game any more
+    val shown = remember(tracks, chosen, gig) { (tracks + chosen[gig].orEmpty()).distinctBy { it.id } }
+    if (gig != null && tracks.isNotEmpty()) SongsSheet(shown, first, ratings, onDone = {
         viewModel.setSongs(gig, it)
         opened = null
     }, onDismiss = { opened = null })
@@ -120,7 +124,7 @@ internal fun SetupScreen(viewModel: CareerViewModel, band: Band, state: CareerSt
     }
     val footer: @Composable ColumnScope.() -> Unit = {
         Hint(stringResource(R.string.setup_last))
-        Choice(stringResource(R.string.career_start), isMain = true, icon = Icons.Outlined.PlayArrow) { viewModel.start() }
+        Choice(stringResource(R.string.career_start), isMain = true, icon = Icons.Outlined.PlayArrow) { viewModel.start { if (state.chapter != null) onOpenStory() } }
     }
     Page(stringResource(R.string.career_songs), onBack, footer = footer) {
         item {
@@ -130,9 +134,10 @@ internal fun SetupScreen(viewModel: CareerViewModel, band: Band, state: CareerSt
             }
             ActionRow(listOf(
                 Action(Icons.Outlined.Groups, stringResource(R.string.band_edit), onClick = onOpenBand),
-                Action(Icons.Outlined.SwapHoriz, stringResource(R.string.careers), Neon.Marigold, onOpenCareers)
+                Action(Icons.Outlined.SwapHoriz, stringResource(R.string.careers), Neon.Marigold, onClick = onOpenCareers)
             ), Modifier.padding(bottom = 12.dp))
             Hint(stringResource(R.string.setup_how))
+            if (band.songLength != SongLength.ANY) Hint(stringResource(R.string.setup_length, band.songLength.minutes), Modifier.padding(top = 8.dp))
             if (state.pool.wanted == 0) Text(stringResource(R.string.career_no_songs), Modifier.padding(top = 12.dp))
         }
         Venue.entries.forEach { venue ->

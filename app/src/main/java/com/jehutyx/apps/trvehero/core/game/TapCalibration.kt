@@ -1,7 +1,6 @@
 package com.jehutyx.apps.trvehero.core.game
 
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
+import com.jehutyx.apps.trvehero.core.util.wavOf
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
@@ -59,13 +58,7 @@ class TapCalibration {
                     samples[from + index] = (24_000 * exp(-time * 120f) * sin(2 * PI.toFloat() * 1_500f * time)).toInt().toShort()
                 }
             }
-            val size = samples.size * 2
-            val file = ByteBuffer.allocate(44 + size).order(ByteOrder.LITTLE_ENDIAN)
-            file.put("RIFF".toByteArray()).putInt(36 + size).put("WAVEfmt ".toByteArray()).putInt(16)
-            file.putShort(1).putShort(1).putInt(RATE).putInt(RATE * 2).putShort(2).putShort(16)
-            file.put("data".toByteArray()).putInt(size)
-            samples.forEach(file::putShort)
-            return file.array()
+            return wavOf(samples, RATE)
         }
     }
 }

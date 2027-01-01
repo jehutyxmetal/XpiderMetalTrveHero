@@ -261,7 +261,7 @@ class GameViewModel @Inject constructor(
         val byId = tracks.associateBy { it.id }
         // The last one of each song comes first
         val records = played.asReversed().associateBy { it.track.id }
-        (ids.mapNotNull(byId::get) + played.map { it.track }).distinctBy { it.id }.take(MAX_RECENT).map { RecentGame(it, records[it.id]) }
+        (ids + played.map { it.track.id }).distinct().mapNotNull(byId::get).take(MAX_RECENT).map { RecentGame(it, records[it.id]) }
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -329,7 +329,7 @@ class GameViewModel @Inject constructor(
         savedState.get<String>(TRACK)?.toLongOrNull()?.let { id ->
             openedWith = id
             viewModelScope.launch {
-                val song = library.tracks.filterNotNull().first().find { it.id == id } ?: return@launch
+                val song = library.all.filterNotNull().first().find { it.id == id } ?: return@launch
                 if (track == null) pick(song)
                 if (!isTest) return@launch
                 part = (savedState.get<String>(FROM)?.toFloatOrNull() ?: 0f).coerceIn(0f, song.durationMs.toFloat())..song.durationMs.toFloat()
@@ -358,7 +358,7 @@ class GameViewModel @Inject constructor(
     /** For another app: going back returns to it. */
     private suspend fun open(id: Long) {
         // It may have been copied just now
-        val song = withTimeoutOrNull(FIND_MS) { library.tracks.mapNotNull { tracks -> tracks?.find { it.id == id } }.first() }
+        val song = withTimeoutOrNull(FIND_MS) { library.all.mapNotNull { tracks -> tracks?.find { it.id == id } }.first() }
         if (song == null) {
             leaveSong()
             isSongMissing = true
@@ -386,7 +386,7 @@ class GameViewModel @Inject constructor(
     fun playNext() {
         val run = gig ?: return
         viewModelScope.launch {
-            val byId = library.tracks.filterNotNull().first().associateBy { it.id }
+            val byId = library.all.filterNotNull().first().associateBy { it.id }
             while (!run.isOver) {
                 val song = byId[run.songs[run.index]]
                 if (song != null) {

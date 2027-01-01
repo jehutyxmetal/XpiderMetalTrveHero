@@ -25,7 +25,13 @@ enum class GameSound {
     BOO,
 
     /** The song was played to its end. */
-    CHEER;
+    CHEER,
+
+    /** A blow lands, in a battle. */
+    BLOW,
+
+    /** And one that was stopped just in time. */
+    PARRY;
 
     /** One channel of [RATE] samples a second. */
     fun samples(): ShortArray = toSamples(
@@ -36,6 +42,8 @@ enum class GameSound {
             CROW -> crow()
             BOO -> boo()
             CHEER -> cheer()
+            BLOW -> blow()
+            PARRY -> parry()
         },
         // The crow is heard over the song, which has to go on being heard
         peak = if (this == BOO || this == CHEER) 0.8f else 0.5f
@@ -55,6 +63,20 @@ enum class GameSound {
             val time = it / RATE.toFloat()
             // Rises at once but not from one sample to the next, which would be a click
             (time / 0.004f).coerceAtMost(1f) * exp(-time * 5f / seconds) * (sin(TURN * pitch * time) + 0.3f * sin(TURN * pitch * 2 * time))
+        }
+
+        private fun blow(): FloatArray {
+            val noise = Random(3)
+            return FloatArray(RATE / 6) {
+                val time = it / RATE.toFloat()
+                (time / 0.002f).coerceAtMost(1f) * (sin(TURN * (70f * time + 5f * (1f - exp(-time * 30f)))) * exp(-time * 18f) + (noise.nextFloat() - 0.5f) * exp(-time * 45f))
+            }
+        }
+
+        /** Metal against metal. */
+        private fun parry() = FloatArray(RATE / 3) {
+            val time = it / RATE.toFloat()
+            (time / 0.002f).coerceAtMost(1f) * (sin(TURN * 2_093f * time) + 0.7f * sin(TURN * 3_137f * time) + 0.5f * sin(TURN * 4_699f * time)) * exp(-time * 14f)
         }
 
         /** Three short cries and a long one that falls: "ki-ki-ri-kí". */

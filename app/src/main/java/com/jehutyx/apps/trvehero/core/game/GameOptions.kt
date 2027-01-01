@@ -40,6 +40,9 @@ enum class NoteStyle {
  * Without [hasSounds] only the song is heard. With it, each kind has its own: [counts] before the song, the [crowdSounds],
  * the rooster if it [crows], whether the song [dips] after a mistake, and whether it [vibrates] with a finger that moves.
  *
+ * In the battles of the story, [battlesToTheBeat] is whether blows are touched to the beat, and [battleMusic] whether they
+ * have music.
+ *
  * [endsSong] is whether a song alone ends when the crowd has had enough, and [endsGig] the same in a concert. */
 data class GameOptions(
     val instrument: Instrument = Instrument.GUITAR,
@@ -63,9 +66,12 @@ data class GameOptions(
     val endsGig: Boolean = true,
     val frets: Frets = Frets.AUTO,
     val vibrates: Boolean = true,
-    val style: PlayStyle = PlayStyle.TAPS
+    val style: PlayStyle = PlayStyle.TAPS,
+    val battlesToTheBeat: Boolean = true,
+    val battleMusic: Boolean = true
 ) {
     val dipsSong: Boolean get() = hasSounds && dips
+    val hearsBattleMusic: Boolean get() = hasSounds && battleMusic
     val vibratesSong: Boolean get() = hasSounds && vibrates
 
     fun hears(sound: GameSound): Boolean = hasSounds && when (sound) {
@@ -73,6 +79,6 @@ data class GameOptions(
         GameSound.CROW -> crows && hasRooster
         GameSound.BOO, GameSound.CHEER -> crowdSounds
         // The editor has its own button for it
-        GameSound.TICK -> true
+        GameSound.TICK, GameSound.BLOW, GameSound.PARRY -> true
     }
 }

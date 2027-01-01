@@ -1,5 +1,6 @@
 package com.jehutyx.apps.trvehero.core.career
 
+import com.jehutyx.apps.trvehero.core.model.Track
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.exp
@@ -18,6 +19,18 @@ object Setlist {
 
     /** A song of the concert before is the last choice, as if it were this much harder. */
     private const val JUST_PLAYED = 1f
+
+    /** From a minute to twelve. */
+    private val USUAL_MS = 60_000L..720_000L
+
+    /** To tell the easy ones from the hard ones. */
+    const val FEWEST = 6
+
+    /** Ringtones and hours of talking are not for a concert, unless there is little else. Never one longer than [length]. */
+    fun candidates(tracks: List<Track>, length: SongLength): List<Track> {
+        val short = tracks.filter { length.fits(it.durationMs) && it.durationMs <= USUAL_MS.last }
+        return short.filter { it.durationMs >= USUAL_MS.first }.takeIf { it.size >= FEWEST } ?: short
+    }
 
     /** How hard the songs of a concert are: easy in the first one of all, and very hard in the last one. */
     fun wantedOf(gig: Gig): Float = 0.25f + 0.6f * gig.place

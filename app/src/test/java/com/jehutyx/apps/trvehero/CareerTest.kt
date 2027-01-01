@@ -12,6 +12,7 @@ import com.jehutyx.apps.trvehero.core.career.Logo
 import com.jehutyx.apps.trvehero.core.career.MeasuredSong
 import com.jehutyx.apps.trvehero.core.career.Rewards
 import com.jehutyx.apps.trvehero.core.career.Setlist
+import com.jehutyx.apps.trvehero.core.career.SongLength
 import com.jehutyx.apps.trvehero.core.career.Venue
 import com.jehutyx.apps.trvehero.core.game.Drum
 import com.jehutyx.apps.trvehero.core.game.GameLevel
@@ -20,6 +21,7 @@ import com.jehutyx.apps.trvehero.core.game.GameResult
 import com.jehutyx.apps.trvehero.core.game.GameSession
 import com.jehutyx.apps.trvehero.core.game.SongHits
 import com.jehutyx.apps.trvehero.core.game.SoundHit
+import com.jehutyx.apps.trvehero.core.model.Track
 import com.jehutyx.apps.trvehero.data.career.Preparation
 import com.jehutyx.apps.trvehero.data.career.SongPool
 import kotlin.random.Random
@@ -44,6 +46,19 @@ class CareerTest {
         assertEquals(Preparation.Ready, Preparation.next(Preparation.Ready, hasBand = true, pool(7)))
         assertEquals(none, Preparation.next(none, hasBand = true, pool(8)))
         assertEquals(none, Preparation.next(Preparation.Working(0, 1), hasBand = true, pool(0, wanted = 0)))
+    }
+
+    @Test
+    fun noSongByChanceIsLongerThanThePlayerWants() {
+        fun tracks(vararg seconds: Int) = seconds.mapIndexed { id, it -> Track(id.toLong(), "", "", "", it * 1_000L + 400, "", "") }
+        fun lengths(of: List<Track>) = of.map { (it.durationMs / 1_000).toInt() }
+        val many = tracks(20, 90, 100, 110, 120, 130, 240, 241, 600, 3_000)
+        assertEquals(listOf(90, 100, 110, 120, 130, 240), lengths(Setlist.candidates(many, SongLength.FOUR)))
+        assertEquals(listOf(90, 100, 110, 120, 130, 240, 241, 600), lengths(Setlist.candidates(many, SongLength.ANY)))
+        // With few, the very short ones too, but never a longer one
+        assertEquals(listOf(20, 90, 100, 110, 120, 130), lengths(Setlist.candidates(many, SongLength.THREE)))
+        assertEquals(emptyList<Int>(), lengths(Setlist.candidates(tracks(300, 400), SongLength.FOUR)))
+        for (length in SongLength.entries) assertEquals(length, SongLength.of(length.minutes))
     }
 
     @Test

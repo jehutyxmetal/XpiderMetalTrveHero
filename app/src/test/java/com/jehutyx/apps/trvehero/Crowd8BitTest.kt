@@ -1,6 +1,7 @@
 package com.jehutyx.apps.trvehero
 
 import com.jehutyx.apps.trvehero.core.game.CrowdPose
+import com.jehutyx.apps.trvehero.core.game.Fight
 import com.jehutyx.apps.trvehero.core.game.Passerby
 import com.jehutyx.apps.trvehero.core.game.crowdPose
 import org.junit.Assert.assertEquals
@@ -41,5 +42,33 @@ class Crowd8BitTest {
             before = one
         }
         assertEquals(Passerby.PEOPLE + Passerby.ANIMALS, seen.size)
+    }
+
+    @Test fun `a fight has two different ones, and ends with one on the floor`() {
+        for (side in 0..1) {
+            var fights = 0
+            var before: Fight? = null
+            val poses = HashSet<CrowdPose>()
+            for (timeMs in 0L..1_300_000L step 20) {
+                val fight = Fight.at(timeMs, side)
+                assertEquals(fight, Fight.at(timeMs, side))
+                if (fight != null) {
+                    if (before == null) { fights++; poses.clear() }
+                    poses += fight.fighters.map { it.pose }
+                    for (one in fight.fighters) assertTrue(one.who in 0 until Passerby.PEOPLE)
+                    assertEquals(fight.fighters.size, fight.fighters.map { it.who }.toSet().size)
+                    // Nobody jumps from one place to another
+                    for (one in fight.fighters) before?.fighters?.find { it.who == one.who }?.let { assertTrue(kotlin.math.abs(it.x - one.x) < 7f) }
+                } else if (before != null) assertTrue(CrowdPose.DOWN in poses && CrowdPose.HURT in poses && CrowdPose.ARMS_UP in poses)
+                before = fight
+            }
+            // Of a hundred chances. It is null between one fight and the next one, so none is counted twice
+            assertTrue("$fights", fights in 60..90)
+        }
+    }
+
+    @Test fun `sometimes there are fights at both sides`() {
+        val both = (0L..1_300_000L step 500).count { (Fight.at(it, 0)?.fighters?.size ?: 0) + (Fight.at(it, 1)?.fighters?.size ?: 0) == 4 }
+        assertTrue(both > 0)
     }
 }

@@ -29,8 +29,11 @@ Las canciones, bandas y portadas de las capturas son inventadas.
 - **Carrera:** crea tu banda, dibuja su logo o ponle una imagen, y llévala del garaje al festival. Cada concierto tiene su cartel, con canciones tuyas al
   azar según su género y su dificultad, o las que tú elijas antes de empezar. Puedes tener varias carreras, cada una con su banda.
   Las canciones se preparan en segundo plano mientras usas el juego, que te avisa cuando ya puedes tocar.
-- **Banda en 8 bits:** elige a sus cinco integrantes entre 53 personajes, sus instrumentos y quién es el líder. Los instrumentos evolucionan
+- **Tu música, a tu manera:** elige de qué carpetas salen las canciones y, al empezar una carrera, cuánto pueden durar las de los conciertos al azar.
+- **Banda en 8 bits:** ponles nombre a sus cinco integrantes y elígelos entre 73 personajes, sus instrumentos y quién es el líder. Los instrumentos evolucionan
   con las estrellas que ganas. En la Furia los rodean los elementos, y el vocalista se transforma en guerrero azteca.
+- **Modo historia:** si lo eliges al crear la banda, hay diálogos antes de cada concierto y peleas por turnos contra 14 jefes. Ataca al ritmo, haz parry para
+  contraatacar, usa la magia de cada integrante u ofrece regalos para hacerte amigo del rival. Ganar, perder o hacer amigos cambia la escena que sigue.
 - **Lugares con vida:** cada concierto tiene su luz y su clima, con público en 8 bits que baila con la música.
 - **Editor de notas:** corrige a mano lo que el juego no haya encontrado bien, y pruébalo al momento.
 - **Escenario 2.5D** dibujado por código, en tres calidades y con un interruptor para quitar los movimientos y los destellos.

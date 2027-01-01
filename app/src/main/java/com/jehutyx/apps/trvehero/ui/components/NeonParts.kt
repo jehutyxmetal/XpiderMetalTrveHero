@@ -433,9 +433,9 @@ internal fun Modifier.neonOption(isOn: Boolean, corner: Dp): Modifier {
     }
 }
 
-/** A square of beads, with its mark when it is on. What it is for is said beside it. */
+/** A square of beads, with its mark when it is on, or a line when only a part is, which is [isPart]. What it is for is said beside it. */
 @Composable
-fun NeonCheck(isOn: Boolean, modifier: Modifier = Modifier) {
+fun NeonCheck(isOn: Boolean, modifier: Modifier = Modifier, isPart: Boolean = false) {
     val part by animateFloatAsState(if (isOn) 1f else 0f, tween(150), label = "check")
     Canvas(modifier.size(22.dp)) {
         val line = 2.dp.toPx()
@@ -448,7 +448,8 @@ fun NeonCheck(isOn: Boolean, modifier: Modifier = Modifier) {
             lineTo(center.x - size.width * 0.06f * part, center.y + size.height * 0.2f * part)
             lineTo(center.x + size.width * 0.25f * part, center.y - size.height * 0.19f * part)
         }
-        if (part > 0f) drawPath(mark, Neon.Obsidian, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        if (isPart) drawLine(Neon.Obsidian, center - Offset(size.width * 0.24f * part, 0f), center + Offset(size.width * 0.24f * part, 0f), 3.dp.toPx(), StrokeCap.Round)
+        else if (part > 0f) drawPath(mark, Neon.Obsidian, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 

@@ -34,7 +34,6 @@ import com.jehutyx.apps.trvehero.ui.components.Hint
 import com.jehutyx.apps.trvehero.ui.components.Label
 import com.jehutyx.apps.trvehero.ui.components.RoundButton
 import com.jehutyx.apps.trvehero.ui.components.SegmentBar
-import com.jehutyx.apps.trvehero.ui.components.SmallButton
 import com.jehutyx.apps.trvehero.ui.theme.Neon
 import kotlinx.coroutines.flow.StateFlow
 
@@ -55,7 +54,7 @@ fun PreparationBar(state: Preparation, progress: StateFlow<Float>, onPlay: () ->
             Hint(stringResource(R.string.songs_preparing_desc))
         } else Row(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Text(stringResource(R.string.songs_ready), Modifier.weight(1f))
-            SmallButton(stringResource(R.string.songs_ready_play).uppercase(), color = Neon.Green, icon = Icons.Outlined.PlayArrow, onClick = onPlay)
+            RoundButton(Icons.Outlined.PlayArrow, stringResource(R.string.songs_ready_play), color = Neon.Green, onClick = onPlay)
             RoundButton(Icons.Outlined.Close, stringResource(R.string.close), onClick = onClose)
         }
     }
