@@ -45,9 +45,9 @@ class GamePlayer @Inject constructor(@ApplicationContext private val context: Co
     val isAtEnd: Boolean get() = player?.let { it.playbackState == Player.STATE_ENDED } ?: true
     val hasFailed: Boolean get() = player?.let { it.playerError != null } ?: true
 
-    /** Gets [uri] ready in silence, to play it from [fromMs]. @param canVibrate for [vibrate] to do something */
+    /** Gets [uri] ready in silence, to play it from [fromMs]. @param canVibrate for [vibrate] to do something @param goesRound whether it begins again at its end */
     @OptIn(UnstableApi::class)
-    fun begin(uri: String, fromMs: Long, canVibrate: Boolean = false) {
+    fun begin(uri: String, fromMs: Long, canVibrate: Boolean = false, goesRound: Boolean = false) {
         release()
         // The place of a second in an MP3 is usually only a guess, and the notes would not match
         val extractors = DefaultExtractorsFactory().setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING)
@@ -60,6 +60,7 @@ class GamePlayer @Inject constructor(@ApplicationContext private val context: Co
             .build()
             .apply {
                 setMediaItem(MediaItem.fromUri(uri), fromMs)
+                if (goesRound) repeatMode = Player.REPEAT_MODE_ONE
                 prepare()
             }
     }

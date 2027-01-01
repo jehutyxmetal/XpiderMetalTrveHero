@@ -436,6 +436,26 @@
         <item>Blond one</item>
         <item>Painted face</item>
         <item>Viking</item>
+        <item>Farmer</item>
+        <item>Cowboy</item>
+        <item>Charro</item>
+        <item>Man in a guayabera</item>
+        <item>Village taco maker</item>
+        <item>Worker</item>
+        <item>Mariachi</item>
+        <item>Village baker</item>
+        <item>City boy</item>
+        <item>Grandfather</item>
+        <item>Farm woman</item>
+        <item>Adelita</item>
+        <item>Saleswoman</item>
+        <item>Grandmother</item>
+        <item>Tehuana</item>
+        <item>City girl</item>
+        <item>Cook</item>
+        <item>Artisan</item>
+        <item>Student</item>
+        <item>China poblana</item>
     </string-array>
     <string-array name="tool_names">
         <item>Electric guitar</item>
@@ -499,4 +519,312 @@
         <item>Bone Microphone</item>
         <item>Heavenly Microphone</item>
     </string-array>
+    <string name="story_file">story/en.txt</string>
+    <string name="story">Story</string>
+    <string name="story_with">With a story</string>
+    <string name="story_without">Only concerts</string>
+    <string name="story_with_desc">Dialogs and battles between the concerts, as the band goes on. They can be skipped. It can\'t be changed later.</string>
+    <string name="story_without_desc">The usual career, without dialogs or battles. It can\'t be changed later.</string>
+    <string name="story_begin">Begin the story</string>
+    <string name="story_continue">Go on with the story</string>
+    <string name="story_leave">Leave to the career</string>
+    <string name="story_next">Go on</string>
+    <string name="story_skip">Skip the dialog</string>
+    <string name="story_skip_to_battle">You will go straight to the next battle.</string>
+    <string name="story_skip_to_end">You will go straight to the concerts.</string>
+    <string name="story_skip_battle">Skip the battle</string>
+    <string name="story_skip_battle_why">The story will go on as if you had won it, but with no reward.</string>
+    <string name="story_stay">Stay here</string>
+    <string name="battle_turn">%1$s\'s turn</string>
+    <string name="battle_against">Against %1$s</string>
+    <string name="battle_fight">Fight</string>
+    <string name="battle_magic">Magic</string>
+    <string name="battle_gift">Offer a gift</string>
+    <string name="battle_whom">To whom?</string>
+    <string name="battle_which">What do you offer?</string>
+    <string name="battle_no_energy">Not enough energy for magic.</string>
+    <string name="battle_gift_count">%1$d left</string>
+    <string name="battle_strikes">%1$s attacks</string>
+    <string name="battle_prepares">%1$s gets ready for its final attack</string>
+    <string name="battle_ready">Getting ready for its final attack</string>
+    <string name="battle_rampage">%1$s charges at everybody</string>
+    <string name="battle_casts">%1$s uses %2$s</string>
+    <string name="battle_gives">%1$s offers: %2$s</string>
+    <string name="battle_falls">%1$s falls.</string>
+    <string name="battle_loves">%1$s loves it!</string>
+    <string name="battle_likes">%1$s likes it, but there is something better.</string>
+    <string name="battle_is_friend">%1$s doesn\'t want to fight any more!</string>
+    <string name="battle_guarded">Protection</string>
+    <string name="battle_calmed">Calm</string>
+    <string name="battle_delayed">Delay</string>
+    <string name="battle_won">You won the battle!</string>
+    <string name="battle_friends">You made a friend!</string>
+    <string name="battle_lost">The band fell</string>
+    <string name="battle_life_said">life %1$d of %2$d</string>
+    <string name="battle_energy_said">energy %1$d of %2$d</string>
+    <string name="battle_sympathy_said">sympathy %1$d of %2$d</string>
+    <string-array name="magic_names">
+        <item>Fire</item>
+        <item>Water</item>
+        <item>Earth</item>
+        <item>Air</item>
+        <item>Sacred</item>
+    </string-array>
+    <string-array name="magic_hints">
+        <item>Fire: a strong blow to one. It takes %1$d of energy.</item>
+        <item>Water: heals one. It takes %1$d of energy.</item>
+        <item>Earth: protects the band. It takes %1$d of energy.</item>
+        <item>Air: hurts all the rivals and leaves them for last. It takes %1$d of energy.</item>
+        <item>Sacred: raises one that fell, or heals all. It takes %1$d of energy.</item>
+    </string-array>
+    <string-array name="gift_names">
+        <item>Sweet bread</item>
+        <item>Demo tape</item>
+        <item>Spiced coffee</item>
+        <item>Candle</item>
+        <item>Corn</item>
+        <item>Copal</item>
+    </string-array>
+    <string-array name="gift_hints">
+        <item>For the rival to like you</item>
+        <item>For the rival to like you</item>
+        <item>Calms the rival: it hits half as hard</item>
+        <item>A spirit heals the band</item>
+        <item>A spirit protects the band</item>
+        <item>A spirit hurts the rivals</item>
+    </string-array>
+    <string name="battle_threatens">%1$s is about to strike</string>
+    <string name="battle_touch">Touch the screen when the ring closes.</string>
+    <string name="battle_touch_parry">Parry! Touch just when the ring closes.</string>
+    <string name="battle_perfect">Perfect!</string>
+    <string name="battle_near">Close</string>
+    <string name="battle_missed">Off the beat</string>
+    <string name="battle_parry">Parry!</string>
+    <string name="battle_counters">%1$s strikes back.</string>
+    <string name="game_battles">Story battles</string>
+    <string name="game_battle_beat">Strike to the beat</string>
+    <string name="game_battle_beat_desc">Touch to the beat to hit harder and to stop blows. Without this, the band always stops a part of them.</string>
+    <string name="game_battle_music">Battle music</string>
+    <string name="game_battle_music_desc">It keeps the beat of the blows.</string>
+    <string name="strength">Strength of the band</string>
+    <string name="strength_short">Strength</string>
+    <string name="strength_why">This is how each one fights in the story. The stars of the concerts give life, instruments that evolve give attack and magic, and battles raise the level of each post.</string>
+    <string name="strength_level">Level %1$d</string>
+    <string name="strength_life">Life %1$d</string>
+    <string name="strength_attack">Attack %1$d</string>
+    <string name="strength_magic">Magic %1$d</string>
+    <string name="strength_fans">Your fans: once in each battle, the crowd heals everybody %1$d%% of their life.</string>
+    <string name="strength_no_fans">With %1$d fans, the crowd will be able to help once in each battle.</string>
+    <string name="shop_gifts">Gifts</string>
+    <string name="shop_gifts_why">For the battles of the story. They are spent when they are used.</string>
+    <string name="shop_gift_count">You have %1$d</string>
+    <string name="shop_gift_full">No room for more</string>
+    <string name="gig_gifts">Gifts from the crowd</string>
+    <string name="battle_cheer">Crowd</string>
+    <string name="battle_cheers">The crowd cheers for %1$s!</string>
+    <string name="battle_learned">Experience: +%1$d</string>
+    <string name="battle_level">Level %1$d! %2$s</string>
+    <string name="battle_prize">Gift: %1$s</string>
+
+    <!-- The bosses, in the order of their drawings -->
+    <string-array name="boss_names" translatable="false">
+        <item>El chilaquil</item>
+        <item>El motosimio</item>
+        <item>El Bryan</item>
+        <item>Don notas</item>
+        <item>La kekas</item>
+        <item>Viene Viene</item>
+        <item>Anasofi</item>
+        <item>Uber</item>
+        <item>El cobrón</item>
+        <item>La madre</item>
+        <item>Romina</item>
+        <item>Don Iker</item>
+        <item>A la izquierda</item>
+        <item>El Moreno</item>
+    </string-array>
+    <string-array name="boss_titles" translatable="false">
+        <item>cerbero guardian del reino</item>
+        <item>el señor del ruido</item>
+        <item>el angel del cielo</item>
+        <item>el musico orinico</item>
+        <item>señora de la masa</item>
+        <item>guardian cuatro ruedas</item>
+        <item>derrochadora positiva proloquesea</item>
+        <item>vigilante antiplataformas</item>
+        <item>señor del crédito sin fin</item>
+        <item>guardiana de la fe pristina</item>
+        <item>la carisma viviente</item>
+        <item>cosechador del destino</item>
+        <item>cazaaguinaldos</item>
+        <item>el creado de paz</item>
+    </string-array>
+    <string-array name="boss_states">
+        <item>Still</item>
+        <item>Walking</item>
+        <item>Running</item>
+        <item>Fury</item>
+        <item>Tired</item>
+        <item>Rushing</item>
+        <item>Drunk</item>
+        <item>Asleep</item>
+        <item>Scared</item>
+        <item>Confused</item>
+        <item>Sad</item>
+        <item>Excited</item>
+        <item>Euphoric</item>
+        <item>Hit</item>
+    </string-array>
+    <string-array name="boss_about">
+        <item>A stray dog that goes mad and barks when the band plays, and attacks for no reason.</item>
+        <item>A reckless biker who always causes accidents, cuts in without looking and makes his engine roar.</item>
+        <item>A gang member of the Mexican streets, quick and dangerous with his switchblade.</item>
+        <item>A charming and fierce musician of a grupera band, with pointed boots and a hat.</item>
+        <item>A lady of strong character who sells quesadillas in the street. She defends her stall with an iron griddle and boiling oil.</item>
+        <item>A kid who saves parking places and helps the cars to get out. His red rag is a signal and a deadly weapon.</item>
+        <item>A high society girl who complains about everything, records stories and throws tantrums. Her powerful dad gets her out of any trouble.</item>
+        <item>A hot-headed taxi driver who always runs the red lights. When there is trouble, he calls all his pals on the radio.</item>
+        <item>A relentless collector who follows the debtors home to hand them their payment notices.</item>
+        <item>A devout nun, horrified by the thundering music of the band, which she takes for damnation. She wants to purify the musicians.</item>
+        <item>She says that she is famous, and complains live to her fans about all she dislikes. She unleashes cancel campaigns and hordes of followers.</item>
+        <item>He is always drinking on the sidewalk, with endless boring talks that nobody asked for.</item>
+        <item>The corrupt and arrogant officer who abuses his authority. He uses his club, his gun and his patrol car to extort anybody.</item>
+        <item>A narcissistic political leader who hates the music of the band, and will do anything to close down its final concert.</item>
+    </string-array>
+    <string-array name="boss_weapons">
+        <item>Rabies</item>
+        <item>A noisy engine</item>
+        <item>A pocket knife</item>
+        <item>His amplified accordion</item>
+        <item>Griddle and oil</item>
+        <item>Rag and bucket</item>
+        <item>A smartphone and a businessman dad</item>
+        <item>CB radio, lug wrench and a fleet of taxis</item>
+        <item>Payment notices and a clipboard</item>
+        <item>Prayers, rosary and holy water</item>
+        <item>A phone and a legion of followers</item>
+        <item>A very cold beer and heavy talk</item>
+        <item>Club, gun and patrol car</item>
+        <item>Politics, closures and the police</item>
+    </string-array>
+    <string-array name="boss_attack_names">
+        <item>Furious rabies</item>
+        <item>Deafening bark</item>
+        <item>Wild charge</item>
+        <item>Tornado of bites</item>
+        <item>Thundering throttle</item>
+        <item>Wrong-way charge</item>
+        <item>Wheelie out of control</item>
+        <item>Exhaust whirlwind</item>
+        <item>Edge of the hood</item>
+        <item>Cross cut</item>
+        <item>Whistle and charge</item>
+        <item>Tornado of knives</item>
+        <item>Accordion thunder</item>
+        <item>Grupera charge</item>
+        <item>Roar of the tiger</item>
+        <item>Whirlwind of notes</item>
+        <item>Iron griddle blow</item>
+        <item>Rain of boiling oil</item>
+        <item>Steam from the pot</item>
+        <item>Tornado of snacks</item>
+        <item>Master rag whip</item>
+        <item>Come on, come on!</item>
+        <item>Bucket of dirty water</item>
+        <item>Rag whirl</item>
+        <item>Dad, get me out of here!</item>
+        <item>Viral tantrum</item>
+        <item>Do you know who my dad is?</item>
+        <item>VIP card slap</item>
+        <item>Call to the base</item>
+        <item>Deadly cut-in</item>
+        <item>Lug wrench blow</item>
+        <item>Thundering horn</item>
+        <item>Storm of notices</item>
+        <item>Motorbike charge</item>
+        <item>Immediate seizure</item>
+        <item>Late fee</item>
+        <item>Exorcist prayers</item>
+        <item>Purifying holy water</item>
+        <item>Heavenly clamor</item>
+        <item>Casting out sinners</item>
+        <item>Mass cancelling</item>
+        <item>Attack, my followers!</item>
+        <item>Ring light flash</item>
+        <item>Live complaints</item>
+        <item>Endless talk</item>
+        <item>Jet of foam</item>
+        <item>The sidewalk philosopher</item>
+        <item>Drunken whirl</item>
+        <item>Repressive clubbing</item>
+        <item>Service shot</item>
+        <item>Patrol car charge</item>
+        <item>The bribe / Total fine</item>
+        <item>Municipal closure</item>
+        <item>Diverted funds</item>
+        <item>Public force</item>
+        <item>Demagogic speech</item>
+    </string-array>
+    <string-array name="boss_attack_hints">
+        <item>A foaming bite</item>
+        <item>Sound against the band</item>
+        <item>A frenzy of claws</item>
+        <item>A whirl of rabies</item>
+        <item>Sound wave of the exhaust</item>
+        <item>A suicidal lane change</item>
+        <item>A runaway wheelie</item>
+        <item>A noisy donut of smoke</item>
+        <item>A quick stab</item>
+        <item>A double crossed slash</item>
+        <item>The call of the hood</item>
+        <item>A whirl of steel</item>
+        <item>Sound wave of the bellows</item>
+        <item>A destroying huapango</item>
+        <item>Wild bellows of notes</item>
+        <item>A musical whirl</item>
+        <item>A crushing hit</item>
+        <item>A burning fry</item>
+        <item>A burst of steam</item>
+        <item>The whirl of the griddle</item>
+        <item>A sonic whip of cloth</item>
+        <item>A stampede of traffic</item>
+        <item>A blast of the street</item>
+        <item>The parking cyclone</item>
+        <item>Calling her father</item>
+        <item>A complaint in her stories</item>
+        <item>Abuse of influence</item>
+        <item>An avalanche of privileges</item>
+        <item>A strike of taxi drivers!</item>
+        <item>A reckless overtaking</item>
+        <item>The tool of the union</item>
+        <item>A deafening horn</item>
+        <item>A rain of demands</item>
+        <item>Collection on wheels</item>
+        <item>Taking all you have</item>
+        <item>Interest upon interest</item>
+        <item>A prayer to purify</item>
+        <item>A consecrated rain</item>
+        <item>A choir of bells</item>
+        <item>A sacred sanctuary</item>
+        <item>A cancel campaign</item>
+        <item>A horde of fans</item>
+        <item>Digital blindness</item>
+        <item>A storm of complaints</item>
+        <item>Deadly boredom</item>
+        <item>A cold beer blast</item>
+        <item>The hug of a pal</item>
+        <item>A tornado of bottles</item>
+        <item>A beating of authority</item>
+        <item>Deterrent fire</item>
+        <item>A patrol out of control</item>
+        <item>Abuse of power</item>
+        <item>Closure seals</item>
+        <item>An avalanche of corruption</item>
+        <item>Clearing the concert</item>
+        <item>Waves of propaganda</item>
+    </string-array>
+    <string name="boss_fight">Fight!</string>
+    <string name="boss_speed">Speed %1$d</string>
+    <string name="boss_weapon">Weapon: %1$s</string>
+    <string name="boss_attacks">Final attacks</string>
 </resources>

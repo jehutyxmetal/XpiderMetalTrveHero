@@ -1,0 +1,701 @@
+// La historia del juego. Su borrador y sus notas están en docs/historia, pero lo que se juega es este archivo.
+//
+// capitulo: antes de qué concierto va | empieza: su primera escena | cuando: «despues», si va después de tocarlo
+//     Los lugares son GARAGE, BAR, CLUB, THEATER, ARENA y FESTIVAL, y sus conciertos van de 0 a 2.
+// personaje: cómo se le llama aquí | nombre: cómo se ve en el juego | figura: de 1 a 73, en el orden de «cast_names» en strings.xml, y de 74 a 87 los jefes, que ya traen sus cuatro ataques
+// rival: un personaje con el que se pelea | vida | ataque | velocidad | turnos: los que tiene en cada ronda | simpatia: cuánta hay que
+//     ganar para hacerse amigos | gusta: pan o demo, lo que prefiere. Lo que prefiere da 50 de simpatía, y lo demás 20.
+//     final: el nombre de su ataque final, para quien no es jefe | cada: después de cuántos turnos suyos se prepara. Golpea a todos en el siguiente.
+//     premio: el regalo que deja (pan, demo, cafe, vela, maiz o copal). Sin él, uno al azar.
+//     La banda empieza con una vida de 50 a 75, un ataque de 8 a 14 y una velocidad de 7 a 14.
+// # nombre de una escena
+// fondo: el lugar de un concierto
+// Hablan LIDER, GUITARRISTA, BAJISTA, VOCALISTA, BATERISTA, VIENTOS, NARRADOR y los personajes.
+// En lo que dicen, {banda} es su nombre, y {lider}, {baterista}, {vecino}… el de cada uno.
+// En una pelea caben hasta tres rivales: «pelea: vecino, primo | …».
+// Una escena termina con «pelea», con «sigue: otra escena» o con «fin».
+//
+// en.txt tiene que llevar las mismas escenas y las mismas líneas. Los tests avisan de lo que falte.
+
+// ---------- Garaje ----------
+
+capitulo: GARAGE-0 | empieza: ensayo
+capitulo: GARAGE-1 | empieza: garaje_concierto2
+capitulo: GARAGE-2 | empieza: garaje_concierto3
+
+personaje: vecino | nombre: El vecino | figura: 19
+rival: vecino | vida: 230 | ataque: 24 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | premio: pan
+personaje: chilaquil | nombre: El chilaquil | figura: 74
+rival: chilaquil | vida: 390 | ataque: 31 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: maiz
+personaje: iker | nombre: Don Iker | figura: 85
+rival: iker | vida: 390 | ataque: 31 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: cafe
+
+# ensayo
+fondo: GARAGE-0
+NARRADOR: Primer ensayo de {banda}. Son las once de la noche y el garaje tiembla.
+LIDER: ¡Otra vez desde el principio! Y ahora más fuerte.
+NARRADOR: Afuera se caen dos macetas.
+GUITARRISTA: Eran de la casa de al lado. No cuentan.
+NARRADOR: Alguien golpea la cortina del garaje. No lleva el ritmo.
+vecino: ¿Saben qué hora es?
+VOCALISTA: ¡Hora de {banda}!
+vecino: Mañana entro a las cinco. O apagan eso, o lo apago yo.
+vecino: En mis tiempos las bandas al menos te regalaban su demo.
+BAJISTA: Creo que viene en serio.
+pelea: vecino | gana: silencio | amigo: invitado | pierde: desvelo
+
+# silencio
+fondo: GARAGE-0
+vecino: Está bien, está bien… Toquen. Pero que se les entienda la letra.
+VOCALISTA: Eso no te lo puedo prometer.
+LIDER: Si aguantamos esto, aguantamos un concierto.
+sigue: manana
+
+# invitado
+fondo: GARAGE-0
+vecino: Oigan… eso último no está nada mal.
+VIENTOS: ¿Te quedas a oír otra?
+vecino: Una. Y mañana traigo a mis primos.
+LIDER: Ya tenemos público. Entonces mañana hay concierto.
+sigue: manana
+
+# desvelo
+fondo: GARAGE-0
+vecino: Se acabó. Buenas noches.
+NARRADOR: El vecino se lleva el fusible. El garaje queda a oscuras.
+LIDER: Mañana conseguimos otro. Y tocamos con la cortina abierta.
+sigue: manana
+
+# manana
+fondo: GARAGE-0
+NARRADOR: Al día siguiente hay gente en la banqueta. Y un señor de guayabera que no aplaude: apunta.
+inspector: Ruido sin permiso. Foja uno.
+NARRADOR: Pega un papel amarillo en la cortina y se va. {banda} toca de todos modos.
+fin
+
+# garaje_concierto2
+fondo: GARAGE-1
+NARRADOR: Llueve. Se corrió la voz, y hoy vino gente de tres calles más allá.
+VIENTOS: ¿Oyen eso? Alguien afina muy grave.
+BATERISTA: Eso no afina. Eso gruñe.
+NARRADOR: De entre los arbustos sale el dueño del terreno. Nadie sabe quién lo nombró dueño, pero nadie se lo discute.
+chilaquil: ¡Grrrr!
+VOCALISTA: Es El chilaquil. Dicen que mordió a una patrulla y que la patrulla pidió perdón.
+BAJISTA: Mírenle las costillas. Ese perro no ha cenado.
+chilaquil: ¡Guau! ¡GUAU!
+pelea: chilaquil | gana: garaje2_gana | amigo: garaje2_amigo | pierde: garaje2_pierde
+
+# garaje2_gana
+fondo: GARAGE-1
+NARRADOR: El chilaquil da tres vueltas, se echa y se hace el dormido. Con un ojo abierto.
+GUITARRISTA: Lo tomo como un permiso.
+sigue: garaje2_listo
+
+# garaje2_amigo
+fondo: GARAGE-1
+NARRADOR: El chilaquil se come el pan, el papel del pan y se sienta frente al escenario.
+VIENTOS: Mueve la cola a tiempo. Más que nosotros.
+sigue: garaje2_listo
+
+# garaje2_pierde
+fondo: GARAGE-1
+NARRADOR: El chilaquil se lleva un cable y lo entierra donde solo él sabe.
+BAJISTA: Tocamos con un cable menos. Nadie va a notar la diferencia.
+sigue: garaje2_listo
+
+# garaje2_listo
+fondo: GARAGE-1
+LIDER: La lluvia no se va a quitar. Nosotros tampoco.
+fin
+
+# garaje_concierto3
+fondo: GARAGE-2
+NARRADOR: Amanece con niebla. En la banqueta hay un señor sentado desde ayer, o desde el jueves.
+iker: Siéntense, siéntense. Les voy a contar de cuando yo casi fui famoso.
+GUITARRISTA: Don Iker, tocamos en diez minutos.
+iker: Entonces es la versión corta. Todo empezó en mil novecientos ochenta y tantos…
+NARRADOR: Pasan cuarenta minutos. Casi fue famoso tres veces y todavía no llega a la primera.
+iker: Teníamos un demo, ¿eh? En casete. Lo presté y nunca volvió. Ya nadie regala demos.
+VOCALISTA: El público nos espera allá, y él está justo en medio.
+iker: ¿Cómo que se van? ¡Si no he llegado a lo bueno!
+pelea: iker | gana: garaje3_gana | amigo: garaje3_amigo | pierde: garaje3_pierde
+
+# garaje3_gana
+fondo: GARAGE-2
+iker: Bueno… se los cuento luego. De cualquier modo, no me acuerdo del final.
+sigue: garaje3_listo
+
+# garaje3_amigo
+fondo: GARAGE-2
+iker: ¿Para mí? ¿Un demo? Yo conozco al del bar El Incendio. Me debe varias… o yo a él.
+sigue: garaje3_listo
+
+# garaje3_pierde
+fondo: GARAGE-2
+NARRADOR: Llega el final de la historia. No tenía moraleja. El público se quedó a oírla y aplaudió.
+VIENTOS: Ya nos calentó a la gente. Hay que aprovechar.
+sigue: garaje3_listo
+
+# garaje3_listo
+fondo: GARAGE-2
+NARRADOR: En la cortina ya son tres los papeles amarillos.
+BAJISTA: El garaje nos va a quedar chico. O nos lo van a cerrar.
+LIDER: Entonces hoy nos despedimos como se debe.
+fin
+
+// ---------- Bar ----------
+
+capitulo: BAR-0 | empieza: bar_entrada
+capitulo: BAR-1 | empieza: bar_concierto2
+capitulo: BAR-2 | empieza: bar_concierto3
+
+personaje: vieneviene | nombre: Viene Viene | figura: 79
+rival: vieneviene | vida: 450 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: demo
+personaje: kekas | nombre: La kekas | figura: 78
+rival: kekas | vida: 450 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: maiz
+personaje: bryan | nombre: El Bryan | figura: 76
+rival: bryan | vida: 450 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: vela
+
+# bar_entrada
+fondo: BAR-0
+NARRADOR: El bar El Incendio. Se ha quemado dos veces y las dos siguió tocando la banda.
+LIDER: Nuestro primer escenario con techo. Hay que bajar el equipo.
+vieneviene: ¡Viene, viene, viene! ¡Quiébrele, quiébrele! ¡Aaahí!
+GUITARRISTA: Venimos a pie.
+vieneviene: Pues este lugar está apartado. Tengo mi cubeta.
+BATERISTA: ¿Y dónde ponemos el equipo?
+vieneviene: Son cincuenta por adelantado. O algo para la panza, que llevo aquí desde las seis.
+NARRADOR: Viene Viene sacude la franela. Truena como un látigo.
+pelea: vieneviene | gana: bar_gana | amigo: bar_amigo | pierde: bar_pierde
+
+# bar_gana
+fondo: BAR-0
+vieneviene: Ya estuvo, ya estuvo. Pásenle. ¡Viene, viene… con cuidado con el escalón!
+sigue: bar_listo
+
+# bar_amigo
+fondo: BAR-0
+vieneviene: Con pan, lo que quieran. Les cuido el equipo. Y a ustedes también.
+sigue: bar_listo
+
+# bar_pierde
+fondo: BAR-0
+NARRADOR: El equipo entra por la puerta de atrás, mojado con agua de cubeta.
+VOCALISTA: Huele a calle. Ya sonamos a calle.
+sigue: bar_listo
+
+# bar_listo
+fondo: BAR-0
+NARRADOR: Adentro hay diez mesas. En una, un señor de guayabera pide agua mineral y saca su pluma.
+fin
+
+# bar_concierto2
+fondo: BAR-1
+NARRADOR: Llueve otra vez. Frente al bar hay una lona, un comal y una fila más larga que la del concierto.
+VIENTOS: Nuestro público está cenando.
+kekas: ¿Van a pedir o nada más van a estorbar?
+VOCALISTA: Señora, su puesto tapa la entrada.
+kekas: Este puesto estaba aquí antes que el bar, antes que la calle y antes que ustedes.
+NARRADOR: Junto al aceite hay una grabadora vieja, con la casetera abierta y vacía.
+kekas: Veinte años oyendo la misma estación. Ya ni ganas de echarle sabor.
+LIDER: Solo queremos que la gente pase.
+kekas: ¡Y yo quiero que no me muevan la fila!
+pelea: kekas | gana: bar2_gana | amigo: bar2_amigo | pierde: bar2_pierde
+
+# bar2_gana
+fondo: BAR-1
+kekas: Bueno, me recorro un metro. ¡Uno! Y la de queso es con queso, no me pregunten.
+sigue: bar2_listo
+
+# bar2_amigo
+fondo: BAR-1
+NARRADOR: La grabadora se traga el demo. Por primera vez en veinte años, el comal lleva otro ritmo.
+kekas: ¡Ándenle, que la fila entre bailando! Las quesadillas se venden mejor adentro.
+sigue: bar2_listo
+
+# bar2_pierde
+fondo: BAR-1
+NARRADOR: La fila no se mueve. El dueño del bar abre las ventanas, y el concierto se oye hasta el comal.
+BAJISTA: Público parado, sentado y comiendo. No está mal.
+sigue: bar2_listo
+
+# bar2_listo
+fondo: BAR-1
+NARRADOR: Esta noche el bar huele a masa, a lluvia y a cable caliente.
+fin
+
+# bar_concierto3
+fondo: BAR-2
+NARRADOR: Última noche en El Incendio. Entre la banda y la puerta hay alguien recargado en el poste.
+bryan: Fiu, fiu. ¿Y ustedes de qué barrio son?
+BATERISTA: Del garaje.
+bryan: Ese no me lo sé. Aquí, para pasar, se pide permiso. Y el permiso soy yo.
+GUITARRISTA: ¿Otro más? ¿En qué ventanilla se piden los permisos en esta ciudad?
+NARRADOR: El Bryan abre su navaja. Trae pegado un pedazo de bolillo.
+bryan: Estaba cenando. Mi jefa hacía el mejor pan de la cuadra, y este ni a pan llega.
+VOCALISTA: Extraña el pan de su mamá. Y trae una navaja. Con calma.
+pelea: bryan | gana: bar3_gana | amigo: bar3_amigo | pierde: bar3_pierde
+
+# bar3_gana
+fondo: BAR-2
+bryan: Tranquilos. Era de las de cortar fruta. Pásenle, yo cuido la puerta.
+sigue: bar3_listo
+
+# bar3_amigo
+fondo: BAR-2
+bryan: Sabe igualito… No estoy llorando, es el humo. Desde hoy, {banda} es del barrio.
+sigue: bar3_listo
+
+# bar3_pierde
+fondo: BAR-2
+NARRADOR: El Bryan se queda con la chamarra de alguien. Le queda mejor.
+VIENTOS: Al menos entramos.
+sigue: bar3_listo
+
+# bar3_listo
+fondo: BAR-2
+inspector: Foja doce. Vibración de vasos, sonrisas después de medianoche.
+BAJISTA: ¿Y él por qué nunca se ríe?
+LIDER: Que apunte. Hoy le damos para llenar el cuaderno.
+fin
+
+// ---------- Club ----------
+
+capitulo: CLUB-0 | empieza: club_entrada
+capitulo: CLUB-1 | empieza: club_concierto2
+capitulo: CLUB-2 | empieza: club_concierto3
+
+personaje: madre | nombre: La madre | figura: 83
+rival: madre | vida: 525 | ataque: 36 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: vela
+personaje: notas | nombre: Don notas | figura: 77
+rival: notas | vida: 525 | ataque: 36 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: copal
+personaje: motosimio | nombre: El motosimio | figura: 75
+rival: motosimio | vida: 525 | ataque: 36 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: cafe
+
+# club_entrada
+fondo: CLUB-0
+NARRADOR: El club está en una plaza, pared con pared con una iglesia roja. Es mediodía y la prueba de sonido ya despertó a las palomas.
+madre: ¡Jesús, María y José! ¿Qué es ese estruendo?
+VOCALISTA: La prueba de sonido, madre.
+madre: ¡Las ventanas tiemblan! ¡Los santos me miran feo!
+BATERISTA: Bajito no nos sale.
+madre: Yo cierro los ojos y solo pido una cosa: que alguien llegue con pan para los niños, y no con escándalo.
+LIDER: No venimos a faltarle al respeto a nadie.
+madre: Entonces no les va a doler una purificadita.
+pelea: madre | gana: club_gana | amigo: club_amigo | pierde: club_pierde
+
+# club_gana
+fondo: CLUB-0
+madre: No se les sale nada… Será que no traían nada malo. Toquen, pero a la hora de misa, ni una nota.
+sigue: club_listo
+
+# club_amigo
+fondo: CLUB-0
+madre: Los niños ya están comiendo. Dicen que si pueden ir a oírlos. Y yo… voy a cuidarlos.
+sigue: club_listo
+
+# club_pierde
+fondo: CLUB-0
+NARRADOR: La banda sale empapada de agua bendita. El equipo saca chispas, pero chispas bonitas.
+GUITARRISTA: Nunca había sonado tan limpio.
+sigue: club_listo
+
+# club_listo
+fondo: CLUB-0
+NARRADOR: Suenan las campanas. La banda espera a que terminen y entra justo en la última.
+fin
+
+# club_concierto2
+fondo: CLUB-1
+NARRADOR: Atardece. En el kiosco ya hay un músico, con sombrero y con un letrero: «Plaza ocupada desde 1987».
+notas: ¡Ajúa! Esta plaza tiene dueño, y el dueño tiene acordeón.
+VIENTOS: Qué bien suena. Lástima que nos quiera correr.
+notas: Ustedes gritan. Yo hago llorar. ¿Cuándo han hecho llorar a alguien?
+GUITARRISTA: Nuestro vecino lloraba.
+notas: Treinta años tocando, y los jóvenes ni me dejan una grabación de lo que hacen. ¡Pues que hable la música!
+pelea: notas | gana: club2_gana | amigo: club2_amigo | pierde: club2_pierde
+
+# club2_gana
+fondo: CLUB-1
+notas: Me ganaron en volumen. En sentimiento lo dejamos en empate.
+sigue: club2_listo
+
+# club2_amigo
+fondo: CLUB-1
+notas: A ver este demo… Aquí, en medio, falta un acordeón. ¿Me prestan el segundo coro?
+VOCALISTA: Le prestamos hasta el tercero.
+sigue: club2_listo
+
+# club2_pierde
+fondo: CLUB-1
+NARRADOR: Don notas toca tres más, con la plaza entera cantando. Luego señala a la banda y le cede el público.
+notas: Se los dejo calientito. No me lo enfríen.
+sigue: club2_listo
+
+# club2_listo
+fondo: CLUB-1
+NARRADOR: Del otro lado de la plaza, el señor de guayabera mueve el pie. Se da cuenta y lo detiene.
+fin
+
+# club_concierto3
+fondo: CLUB-2
+NARRADOR: Última noche en el club. Un escape ruge en la plaza y no se va. Da vueltas.
+motosimio: ¡BRRRUM! ¿Quién suena más fuerte que yo?
+BATERISTA: Nosotros, pero con pausas.
+motosimio: ¡Nadie le gana a mi escape! ¡Le quité el silenciador, el filtro y los frenos!
+BAJISTA: ¿Los frenos?
+motosimio: ¡Hacían ruido del aburrido! Llevo dando vueltas desde ayer. No he parado ni por un pan.
+LIDER: Hay gente cruzando la plaza. Hay que pararlo ya.
+pelea: motosimio | gana: club3_gana | amigo: club3_amigo | pierde: club3_pierde
+
+# club3_gana
+fondo: CLUB-2
+NARRADOR: La moto se apaga con un pujido. La plaza entera oye el silencio y le aplaude.
+motosimio: Nunca me habían aplaudido… y fue por callarme.
+sigue: club3_listo
+
+# club3_amigo
+fondo: CLUB-2
+motosimio: ¿Y si acelero en el coro? Una vez. Afinado. Lo prometo, con la boca llena.
+sigue: club3_listo
+
+# club3_pierde
+fondo: CLUB-2
+NARRADOR: El motosimio se va en una rueda, feliz, con medio puesto de globos enganchado.
+VIENTOS: Cruzó en rojo. Con globos.
+sigue: club3_listo
+
+# club3_listo
+fondo: CLUB-2
+NARRADOR: En la puerta del club hay un sobre: una invitación del teatro del centro. Y, debajo, un papel amarillo.
+GUITARRISTA: Ya no dice «ruido». Dice «reincidentes».
+VOCALISTA: Suena a nombre de disco.
+fin
+
+// ---------- Teatro ----------
+
+capitulo: THEATER-0 | empieza: teatro_entrada
+capitulo: THEATER-1 | empieza: teatro_concierto2
+capitulo: THEATER-2 | empieza: teatro_concierto3
+
+personaje: uber | nombre: Uber | figura: 81
+rival: uber | vida: 595 | ataque: 39 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: cafe
+personaje: anasofi | nombre: Anasofi | figura: 80
+rival: anasofi | vida: 595 | ataque: 39 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: copal
+personaje: cobron | nombre: El cobrón | figura: 82
+rival: cobron | vida: 595 | ataque: 39 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: cafe
+
+# teatro_entrada
+fondo: THEATER-0
+NARRADOR: El teatro del centro. Arcos, toldos rojos y un solo problema: hay que llegar.
+uber: ¡Súbanse, súbanse! Los llevo por donde yo me sé.
+NARRADOR: Cuatro altos después, {banda} va en sentido contrario y el taxímetro marca una fortuna.
+BAJISTA: Mejor nos bajamos aquí. Podemos pedir un viaje por teléfono.
+NARRADOR: El taxi frena. Se hace un silencio terrible.
+uber: ¿Por te-lé-fo-no? ¿Por APLICACIÓN?
+VIENTOS: Pero si usted se llama Uber…
+uber: ¡Uber me puso mi madre, treinta años antes que a ellos! ¡Base, base, tenemos un catorce!
+GUITARRISTA: El estéreo todavía traga casetes. Y no trae ninguno.
+pelea: uber | gana: teatro_gana | amigo: teatro_amigo | pierde: teatro_pierde
+
+# teatro_gana
+fondo: THEATER-0
+uber: Está bueno. Les cobro la dejada mínima, y porque me cayeron bien.
+sigue: teatro_listo
+
+# teatro_amigo
+fondo: THEATER-0
+NARRADOR: El demo suena en el taxi. Por la radio, toda la base pide que le suba.
+uber: ¡Atención, unidades! Hoy todos los viajes terminan en el teatro.
+sigue: teatro_listo
+
+# teatro_pierde
+fondo: THEATER-0
+NARRADOR: La banda llega a pie, cargando el equipo, seguida de veinte taxis que no dejan de pitar.
+BATERISTA: Entramos con escolta. Y a tiempo de compás.
+sigue: teatro_listo
+
+# teatro_listo
+fondo: THEATER-0
+LIDER: Un teatro de verdad. Con butacas. La gente se va a sentar a oírnos.
+VOCALISTA: Hay que lograr que se levante.
+fin
+
+# teatro_concierto2
+fondo: THEATER-1
+NARRADOR: Segunda función. En el camerino de {banda} hay flores, un espejo con focos y alguien que no es {banda}.
+anasofi: O sea, hola. ¿Ustedes son los que cargan las cosas?
+BATERISTA: Somos los que tocan.
+anasofi: Ay, no. Este camerino me lo prometió mi papi. Yo vine a grabarme, no a oír… eso.
+VOCALISTA: La función empieza en diez minutos.
+anasofi: ¡Estoy teniendo el peor día de mi vida! Nadie me da nunca nada exclusivo. ¡Ni una canción antes que a los demás!
+NARRADOR: Anasofi levanta el teléfono. Son dos peligros: lo que graba y a quién llama.
+pelea: anasofi | gana: teatro2_gana | amigo: teatro2_amigo | pierde: teatro2_pierde
+
+# teatro2_gana
+fondo: THEATER-1
+anasofi: Mi papi dice que no va a venir… que está oyendo el concierto en la fila tres.
+sigue: teatro2_listo
+
+# teatro2_amigo
+fondo: THEATER-1
+anasofi: ¿Un demo que nadie más tiene? O sea… ¿nadie, nadie? Okey. Me caen bien. No lo repitan.
+sigue: teatro2_listo
+
+# teatro2_pierde
+fondo: THEATER-1
+NARRADOR: La banda se viste en el pasillo. La queja de Anasofi ya tiene un millón de vistas, y todas preguntan qué banda es.
+VIENTOS: Nos hizo el favor más enojado del mundo.
+sigue: teatro2_listo
+
+# teatro2_listo
+fondo: THEATER-1
+NARRADOR: Se apagan las luces. Por primera vez, el teatro corea el nombre de {banda}.
+fin
+
+# teatro_concierto3
+fondo: THEATER-2
+NARRADOR: El equipo nuevo suena enorme. Lo malo de comprar a doce meses es que pasan doce meses.
+cobron: Buenas noches. ¿Se encuentra {banda}? Es la visita ciento catorce.
+GUITARRISTA: No está. Salió de gira.
+cobron: Están en el escenario. Con su nombre en el cartel. De dos metros.
+BAJISTA: Después de esta función le pagamos, se lo juro.
+cobron: Todos juran. Nadie invita. Dieciséis años tocando puertas, y ni un pan me han ofrecido.
+cobron: Pago inmediato, o me llevo los amplificadores, las luces y el telón.
+LIDER: Sin amplificadores no hay función. Hay que negociar.
+pelea: cobron | gana: teatro3_gana | amigo: teatro3_amigo | pierde: teatro3_pierde
+
+# teatro3_gana
+fondo: THEATER-2
+cobron: Queda reestructurada la deuda. En la próxima visita traigo audífonos.
+sigue: teatro3_listo
+
+# teatro3_amigo
+fondo: THEATER-2
+NARRADOR: El cobrón come en silencio. Luego arranca una hoja de la tabla y la dobla en forma de avioncito.
+cobron: El sistema perdió su expediente. Qué pena. Pasa muy seguido desde ahorita.
+sigue: teatro3_listo
+
+# teatro3_pierde
+fondo: THEATER-2
+NARRADOR: Se lleva un amplificador y deja un recibo. El teatro tiene tan buena acústica que nadie lo extraña.
+VOCALISTA: Yo sí lo extraño.
+sigue: teatro3_listo
+
+# teatro3_listo
+fondo: THEATER-2
+cobron: Un consejo, gratis. Alguien compró todas sus multas amarillas. Todas. Y ese no acepta abonos.
+NARRADOR: La firma de los papeles es siempre la misma: una M muy grande.
+LIDER: Entonces vamos a tocar donde quepa más gente. A ver si nos cierra a todos.
+fin
+
+// ---------- Arena ----------
+
+capitulo: ARENA-0 | empieza: arena_entrada
+capitulo: ARENA-1 | empieza: arena_concierto2
+capitulo: ARENA-2 | empieza: arena_concierto3
+
+personaje: romina | nombre: Romina | figura: 84
+rival: romina | vida: 670 | ataque: 42 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: vela
+personaje: izquierda | nombre: A la izquierda | figura: 86
+rival: izquierda | vida: 670 | ataque: 42 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: maiz
+
+# arena_entrada
+fondo: ARENA-0
+NARRADOR: La Arena. Nieva sobre un espejo de agua y un templo que parece hecho para {banda}.
+VIENTOS: Aquí ya no se ve dónde termina la gente.
+romina: ¡Hola, mi gente hermosa! Aquí, en vivo, con la banda que NO me saludó.
+GUITARRISTA: Acabamos de llegar.
+romina: ¿Ya oyeron? ¡Me gritó! Mándenme corazones, que estoy temblando.
+VOCALISTA: Está transmitiendo todo.
+romina: Dicen que soy pura queja. ¡Pues que alguien me dé algo bueno que estrenar! Un demo, algo. Pero no. Nadie piensa en Romina.
+romina: ¡Seguidores! ¡Ya saben qué hacer!
+pelea: romina | gana: arena_gana | amigo: arena_amigo | pierde: arena_pierde
+
+# arena_gana
+fondo: ARENA-0
+romina: Me quedé sin pila… ¿Y ahora con quién hablo? ¿Con ustedes? ¿En persona?
+BATERISTA: Duele al principio. Luego se quita.
+sigue: arena_listo
+
+# arena_amigo
+fondo: ARENA-0
+romina: ¡Gente, apaguen todo y oigan esto! Bueno, no apaguen. Pero oigan.
+NARRADOR: Por una vez, los comentarios dicen todos lo mismo: «otra, otra».
+sigue: arena_listo
+
+# arena_pierde
+fondo: ARENA-0
+NARRADOR: {banda} es tendencia, por malas razones. Las entradas se agotan, por curiosidad.
+BAJISTA: Vinieron a vernos caer. Se van a quedar a vernos tocar.
+sigue: arena_listo
+
+# arena_listo
+fondo: ARENA-0
+LIDER: Todo el mundo está mirando. Hay que darles algo que ver.
+fin
+
+# arena_concierto2
+fondo: ARENA-1
+NARRADOR: Truena. El segundo concierto se retrasa por la tormenta y la banda se queda a solas en el escenario vacío.
+BATERISTA: ¿Se acuerdan del garaje? Se caían las macetas.
+VIENTOS: Ahora se caen los truenos.
+BAJISTA: Llevamos meses peleando por tocar. A veces pienso que peleamos más de lo que tocamos.
+GUITARRISTA: Cada uno de ellos quería algo. Casi siempre, que alguien lo escuchara.
+VOCALISTA: Como nosotros.
+NARRADOR: Al fondo, entre las butacas, hay un hombre de guayabera. Hoy no trae pluma.
+inspector: No vine a apuntar. Vine a avisar. Mañana mandan al oficial, y él no usa papeles amarillos.
+VIENTOS: ¿Por qué nos lo dice?
+inspector: Porque llevo cuarenta fojas suyas… y ya me las sé de memoria.
+NARRADOR: Se va antes de que se encienda la luz. Afuera, la gente aguanta la lluvia y no se mueve.
+LIDER: Si ellos no se van, nosotros tampoco. A tocar.
+fin
+
+# arena_concierto3
+fondo: ARENA-2
+NARRADOR: Última noche en la Arena. Una patrulla se estaciona en medio del escenario. Trae la torreta a tiempo.
+izquierda: A ver, a ver. Oríllense a la orilla.
+VOCALISTA: Estamos en un escenario.
+izquierda: Pues oríllenlo. A ver: permiso, licencia, tarjeta de circulación de los tambores…
+GUITARRISTA: ¿Por dónde nos movemos?
+izquierda: A la izquierda. No, a la otra izquierda. Eso también es infracción.
+izquierda: Pero no soy malo. Esto se arregla con una mordida. Y no he cenado.
+BAJISTA: ¿Una mordida… de pan?
+NARRADOR: El oficial se queda pensando. Nunca se lo habían ofrecido así. Luego se acuerda de quién lo mandó y saca la macana.
+pelea: izquierda | gana: arena3_gana | amigo: arena3_amigo | pierde: arena3_pierde
+
+# arena3_gana
+fondo: ARENA-2
+izquierda: Aquí no vi nada, no oí nada y nunca vine. ¿Me firman una playera?
+sigue: arena3_listo
+
+# arena3_amigo
+fondo: ARENA-2
+NARRADOR: El oficial da la mordida más honrada de su carrera. Deja migajas en el acta y el acta ya no se lee.
+izquierda: Circulen, circulen. Y que sea fuerte.
+sigue: arena3_listo
+
+# arena3_pierde
+fondo: ARENA-2
+NARRADOR: La multa es por todo: por tocar, por no tocar y por preguntar. La paga el público, moneda por moneda.
+BATERISTA: Nunca nos habían pagado para pagar.
+sigue: arena3_listo
+
+# arena3_listo
+fondo: ARENA-2
+izquierda: Yo nada más cumplo órdenes. Las da El Moreno. Y a él, el ruido… le da miedo.
+NARRADOR: Falta un solo lugar. El más grande. El que nadie se ha atrevido a clausurar.
+LIDER: El Festival.
+fin
+
+// ---------- Festival ----------
+
+capitulo: FESTIVAL-0 | empieza: festival_entrada
+capitulo: FESTIVAL-1 | empieza: festival_concierto2
+capitulo: FESTIVAL-2 | empieza: festival_concierto3
+capitulo: FESTIVAL-2 | empieza: festival_jefe | cuando: despues
+
+personaje: inspector | nombre: El inspector | figura: 57
+rival: inspector | vida: 440 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | premio: copal
+personaje: moreno | nombre: El Moreno | figura: 87
+rival: moreno | vida: 750 | ataque: 44 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: copal
+
+# festival_entrada
+fondo: FESTIVAL-0
+NARRADOR: El Festival. Un escenario sobre el agua, pantallas gigantes y gente hasta donde alcanza la vista.
+VIENTOS: ¿Ese de allá no es el vecino?
+vecino: ¡Pedí el día! Traje a mis primos. ¡Y que se les entienda la letra!
+NARRADOR: Hay un puesto de quesadillas, un acordeón calentando y alguien grita «viene, viene» a un camión de sonido.
+chilaquil: ¡Guau!
+BATERISTA: Vinieron todos. Hasta los que nos querían correr.
+iker: Yo siempre lo dije. ¿Les conté de cuando los descubrí?
+GUITARRISTA: Después del concierto, don Iker. La versión larga.
+LIDER: Empezamos con macetas rotas. Miren esto.
+fin
+
+# festival_concierto2
+fondo: FESTIVAL-1
+NARRADOR: Llueve, y la luz se pone gris. El hombre de la guayabera sube al escenario con un rollo entero de papel amarillo.
+inspector: Foja cien. Orden de clausura. La firma ya viene puesta.
+BAJISTA: Usted nos avisó. Usted ya se sabe las canciones.
+inspector: Me sé las canciones y me sé el reglamento. Y solo uno de los dos me paga la renta.
+VOCALISTA: ¿Y cuál tararea?
+inspector: Cien fojas escribiendo sobre su música, y ni una copia para mi casa… ¡Basta! ¡Procedo!
+pelea: inspector | gana: festival2_gana | amigo: festival2_amigo | pierde: festival2_pierde
+
+# festival2_gana
+fondo: FESTIVAL-1
+inspector: Se me mojó la orden. Una orden mojada no vale. Artículo nueve.
+sigue: festival2_listo
+
+# festival2_amigo
+fondo: FESTIVAL-1
+NARRADOR: El inspector guarda el demo en la guayabera, del lado del corazón. Luego rompe la foja cien.
+inspector: Renuncio. ¿Dónde se aplaude?
+sigue: festival2_listo
+
+# festival2_pierde
+fondo: FESTIVAL-1
+NARRADOR: El escenario queda envuelto en papel amarillo. Con las luces de atrás, parece escenografía.
+GUITARRISTA: Se ve mejor que antes. No la quiten.
+sigue: festival2_listo
+
+# festival2_listo
+fondo: FESTIVAL-1
+inspector: Mañana viene él. En persona. Nunca lo hace.
+LIDER: Entonces mañana tocamos como si fuera la última vez.
+fin
+
+# festival_concierto3
+fondo: FESTIVAL-2
+NARRADOR: Última noche. Entre el público hay un palco con una sola silla. Está ocupada.
+moreno: Toquen, toquen. Quiero ver bien lo que voy a cerrar.
+BAJISTA: No parece enojado. Parece que nunca ha estado en un concierto.
+VIENTOS: Pues que lo recuerde.
+LIDER: Por el garaje. Por todos los que vinieron. ¡Somos {banda}!
+fin
+
+# festival_jefe
+fondo: FESTIVAL-2
+NARRADOR: Termina la última canción. El aplauso dura, y dura, y de pronto se va la luz. Queda un solo reflector.
+moreno: Conciudadanos. Este ruido queda clausurado. Por su bien. Y por mi tranquilidad.
+VOCALISTA: ¿Qué le hicimos?
+moreno: Una plaza que canta no me oye a mí. Veinte años de discursos, y nadie ha coreado uno.
+moreno: ¿Saben cuántas canciones me han dedicado? Ninguna. Ni un demo me ha llegado a la oficina.
+GUITARRISTA: Todo esto… ¿por una canción?
+moreno: ¡Todo esto por el ORDEN! ¡Sellos! ¡Fuerza pública! ¡Mi micrófono!
+NARRADOR: Detrás de {banda}, alguien del público empieza a marcar el ritmo con las palmas. Luego otro. Luego todos.
+LIDER: Una más. La última.
+pelea: moreno | gana: final_gana | amigo: final_amigo | pierde: final_pierde
+
+# final_gana
+fondo: FESTIVAL-2
+NARRADOR: El sello más grande se rompe a la mitad. El Moreno busca su discurso, pero nadie está mirando el papel.
+moreno: ¿Y ahora qué hacen?
+VOCALISTA: Ahora viene la otra.
+NARRADOR: El Moreno se queda de pie en medio de la gente. Sin querer, mueve la cabeza a tiempo.
+sigue: final_todos
+
+# final_amigo
+fondo: FESTIVAL-2
+NARRADOR: El Moreno le da vueltas al casete. Tiene su nombre, escrito a mano.
+moreno: No rima con nada, mi nombre… Y aun así lo intentaron.
+moreno: Queda sin efecto la clausura. Queda sin efecto todo. ¿Cómo va el coro?
+VIENTOS: Es fácil. Es puro grito.
+sigue: final_todos
+
+# final_pierde
+fondo: FESTIVAL-2
+NARRADOR: Los amplificadores se apagan, uno por uno. El Moreno sonríe. Dura tres segundos.
+NARRADOR: Porque la gente ya se sabe la letra, y a la gente no se le puede bajar el volumen.
+BATERISTA: Están tocando ellos. Nos están tocando a nosotros.
+moreno: ¿Y eso… dónde se desconecta?
+sigue: final_todos
+
+# final_todos
+fondo: FESTIVAL-2
+NARRADOR: Esa noche {banda} tocó hasta que salió el sol. Nadie pegó un papel amarillo.
+NARRADOR: En una calle cualquiera, otra banda baja la cortina de un garaje. Se caen dos macetas.
+vecino: Ahí vamos otra vez…
+LIDER: ¡Más fuerte!
+fin

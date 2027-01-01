@@ -68,10 +68,17 @@ object Cast {
     const val HERO = OWN
     const val AXOLOTL = OWN + 2
     const val GUITARIST = OWN + 3
-    const val SIZE = OWN + 7
+
+    /** The ones of the towns: ten men and ten women. */
+    const val FOLK = OWN + 7
+    const val SIZE = FOLK + 20
+
+    /** The bosses come after all of them: they are only in the story, and nobody can have them in a band. */
+    const val BOSSES = SIZE
+    const val ALL = BOSSES + 14
 
     /** The ones of the game first, for they are the best known. */
-    val order: List<Int> = (OWN until SIZE) + (0 until OWN)
+    val order: List<Int> = (OWN until FOLK) + (0 until OWN) + (FOLK until SIZE)
 }
 
 /**

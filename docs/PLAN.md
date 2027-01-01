@@ -432,6 +432,154 @@ Rama `slider_setlists_y_dificultad`, desde la 0.3.0. Van en este orden, una por 
 - **Peleas:** en los conciertos del Garaje suben dos personas a pelear a un lado del mástil, o cuatro, a los dos lados. Quiénes, cuándo y quién
   gana es al azar. Se detienen con la pausa y no salen si el escenario no se mueve.
 
+## Modo historia (fases 22 a 26)
+
+La historia acompaña el avance de la banda en la carrera, con diálogos y peleas por turnos. Lo primero es una prueba completa entre
+crear la banda y el primer concierto del Garaje, con texto y figuras provisionales.
+
+### Lo que elegiste
+
+| Tema | Decisión |
+| --- | --- |
+| Entrada | Al crear la banda: «Con historia» o «Solo conciertos». Las carreras que ya existen siguen sin historia |
+| Equipo | Los cinco integrantes, cada uno con su vida, su turno y la magia de su elemento |
+| Turnos | El juego espera tu comando. Atacar al ritmo da más daño, y al recibir un ataque se puede hacer parry, que contraataca |
+| Ofrecer regalo | Los tres efectos: ganar al enemigo como amigo, calmarlo y pedir ayuda a los espíritus. Depende del regalo |
+| Música | Un tema de 8 bits hecho por el juego |
+| Derrota | La historia sigue por otro camino |
+| Avance | Lo ganado en los conciertos y, además, experiencia de las peleas |
+| Regalos | Se compran en la tienda y se ganan. Se gastan al usarlos |
+
+### La prueba: «El vecino»
+
+1. Se crea la banda con historia. Si el jugador elige las canciones, eso va antes.
+2. Diálogo: la banda ensaya en el garaje y un vecino llega a quejarse del ruido. Las canciones se preparan mientras tanto.
+3. Pelea contra el vecino, con los tres comandos y unos regalos ya dados.
+4. Un diálogo distinto para cada final: ganar, hacerse amigos o perder.
+5. Se abre la carrera, con el primer concierto del Garaje listo.
+
+### 22. Guion y diálogos (hecha; falta que la apruebes y probarla en el teléfono)
+
+- **Guion en texto:** un archivo por idioma en `assets/story/`, que puedes escribir sin tocar código. Un test avisa de la línea que esté mal,
+  de los caminos que no llegan a ningún lado y de lo que falte en un idioma.
+
+  ```
+  capitulo: GARAGE-0 | empieza: ensayo
+  personaje: vecino | nombre: El vecino | figura: 19
+
+  # ensayo
+  fondo: GARAGE-0
+  LIDER: ¡Otra vez desde el principio!
+  vecino: ¿Saben qué hora es?
+  BATERISTA: Hora de {banda}.
+  pelea: vecino | gana: silencio | amigo: invitado | pierde: desvelo
+  ```
+
+- **Quién habla:** por su puesto, para que salga el personaje y el nombre que eligió el jugador.
+- **Pantalla:** el paisaje del lugar, las figuras y un cuadro de texto. Un toque completa el texto y otro avanza. Se lee con TalkBack y cabe
+  con letra grande, en vertical y tumbado.
+- **Saltar:** siempre se puede, con confirmación. El diálogo se salta hasta la siguiente pelea o hasta los conciertos. Una pelea saltada sigue
+  por el camino de ganar, y se guarda como saltada para no dar recompensa.
+- **Guardado:** por banda, en la versión 9 de la base de datos (tabla `stories`): línea, capítulos terminados y final de cada pelea. Si se
+  cierra la app, se retoma en la misma línea. La experiencia y los regalos se agregan en la fase 25.
+- **Antes de los conciertos:** mientras falte un capítulo, el botón fijo de Carrera lo abre, y también tocar los conciertos que van después.
+- **Pelea simulada:** muestra a la banda y al vecino, y tres botones para elegir el final. La fase 23 la reemplaza.
+- **Piezas:** `core/story/` (`Script.kt`, `ScriptReader.kt`, `StoryProgress.kt`), `data/story/StoryRepository.kt`, `ui/story/` y los guiones
+  `assets/story/es.txt` y `en.txt`. Cómo se escriben está explicado al principio de `es.txt`.
+- **Lista cuando:** la prueba se recorre de principio a fin con una pelea simulada, y una carrera sin historia queda igual que hoy.
+
+### 23. Pelea por turnos (hecha; falta que la pruebes en el teléfono)
+
+- **De lado a lado:** la banda a la izquierda y los rivales a la derecha. En horizontal, dos adelante (guitarrista y baterista) y tres atrás. En
+  vertical, los cinco en una sola fila. Quien ataca corre hasta su objetivo y vuelve.
+- **Poses de las plantillas del autor:** esperar (respiran, cada quien a su ritmo), cansado con poca vida, correr, golpear, rezar para la magia,
+  daño, caído y celebrar. Los cuatro músicos del juego no vienen en ninguna plantilla de pelea: tocan, alzan los brazos y caen por código.
+- **Veinte personajes nuevos** (figuras 54 a 73), con trece estados cada uno. También se pueden elegir para la banda.
+- **Catorce jefes** (figuras 74 a 87), solo para la historia, con los nombres de los archivos de su autor. Reemplazan a los quince de antes.
+  - 14 estados y **4 ataques finales** de cuatro tiempos. Los usa por turnos: se prepara, y en el siguiente lo lanza contra toda la banda. Protegerse
+    o darle café lo vuelve la mitad de fuerte.
+  - **Efectos especiales:** once tipos (`Blasts.kt`): carga alrededor del jefe, chorro hacia la banda y estallido, con temblor. Con las animaciones apagadas
+    no salen.
+  - **Ficha técnica:** se abre antes de cada pelea con un jefe (`BossCard.kt`), con sus estados y ataques en movimiento.
+  - Los dibujos se recortan con `docs/sprites/jefes.py`. Miran a la izquierda, con sus textos al derecho.
+- **El rival** se define en el guion, con la línea `rival:`. Caben hasta tres.
+- **Regalos de prueba:** se dan en cada pelea y no se guardan. El inventario llega en la fase 25.
+- **Los estados** (dormido, borracho, confuso, miedo…) todavía son solo dibujos: falta decidir qué hace cada uno.
+- **Dónde se escribe la historia:** `docs/historia/`, un archivo por lugar. **Cómo se recortaron las plantillas:** `docs/sprites/`.
+
+- **Reglas (`core/battle/`):** Kotlin puro con tests, y azar con semilla. El orden de cada ronda sale de la velocidad.
+- **Pelear:** daño según el ataque, sin costo. Se elige a quién si hay varios enemigos.
+- **Magia:** gasta energía, que se recupera un poco cada turno.
+
+  | Integrante | Elemento | Magia |
+  | --- | --- | --- |
+  | Guitarrista | Fuego | Daño fuerte a uno |
+  | Bajista | Agua | Cura a uno |
+  | Baterista | Tierra | Protege a todos dos rondas |
+  | Vientos | Aire | Daño a todos y los retrasa |
+  | Vocalista | Sagrado | Levanta a un caído o cura a todos |
+
+- **Ofrecer regalo:** cada enemigo prefiere unos regalos, y los diálogos dan la pista.
+
+  | Tipo | Ejemplo provisional | Efecto |
+  | --- | --- | --- |
+  | Para el enemigo | Pan dulce, demo en casete | Llena su simpatía. Completa, deja de pelear y se vuelve fan |
+  | Para calmarlo | Café de olla | Baja su ataque dos rondas |
+  | Ofrenda | Vela, maíz | Un espíritu cura, protege o ataca |
+
+- **Pantalla:** enemigos arriba y banda abajo en vertical; enfrentados en horizontal. Siempre a la vista: vida, energía y de quién es el turno.
+- **Figuras provisionales:** el vecino sale de `pixel_people.png`, que ya tiene golpe, herido y caído. La banda solo tiene dibujos tocando:
+  hasta tener los suyos, avanza, destella y se inclina por código. Las magias usan los elementos de `Auras.kt`.
+- **Lista cuando:** se puede ganar, hacerse amigo y perder contra el vecino, y cada final lleva a su diálogo.
+
+### 24. Ritmo y parry (hecha; falta sentirla en un teléfono real)
+
+- **Tema de 8 bits:** hecho por código a 120 pulsos por minuto, en bucle de 16 segundos, con el reproductor y la calibración de las canciones.
+  Los golpes caen en su pulso. Si la música no suena, el pulso sigue solo.
+- **Ataque:** tras elegir «Pelear», un anillo se cierra sobre el objetivo. Tocar en el pulso da 50 % más de daño; cerca, 20 %; fuera, el normal.
+- **Parry:** el anillo se cierra sobre quien va a recibir el golpe. Justo a tiempo no hay daño y el integrante contraataca (80 % de su ataque);
+  cerca, la mitad; fuera, completo. Si el golpe es para todos, un solo toque los cubre y contesta el que tiene más ataque.
+  - **Amagos (20 %):** el anillo se esfuma 300 ms antes de cerrarse y vuelve a empezar; el golpe llega dos pulsos después.
+  - **Combos (25 %):** dos o tres golpes seguidos que juntos valen uno. Solo hay contraataque si todos se paran.
+  - **Ataque final:** también se puede parar.
+- **Márgenes:** 50 ms justo y 120 ms cerca. Solo cuenta el primer toque de cada golpe. Están en `core/battle/Rhythm.kt`.
+- **Sin ritmo:** «Golpear al ritmo», en Opciones. Apagado, o con TalkBack, no hay toques y la banda detiene 25 % de cada golpe.
+- **El vecino** pasó de 19 a 24 de ataque. En 2000 peleas, solo pegando: 27 % de victorias fallando todos los toques, 99 % aprendiendo y 85 % sin ritmo.
+- **Lista cuando:** el parry se siente justo en un teléfono real, con altavoz y con Bluetooth calibrado.
+
+### 25. Avance de la banda (hecha; falta jugarla en un teléfono real)
+
+- **Estrellas:** cada una da 1 % más de vida a todos. **Instrumento:** el que lleva cada quien suma 8, 16, 25 o 35 % de ataque y magia según su
+  evolución.
+- **Experiencia:** cada puesto sube del nivel 1 al 20; cada nivel da 2 % de vida y 3 % de ataque y magia. Es del puesto y no del personaje. Ganar
+  y hacerse amigos dan lo mismo; quien cayó aprende la mitad, y al perder todos aprenden 30 %. Saltar la pelea no da nada.
+- **Fans:** «Público», una vez por pelea y desde 10 fans, gasta el turno y cura a los que siguen en pie: 10 % con 10 fans, 30 % con 1000 y 50 % como máximo.
+- **Regalos:** se venden en la tienda, de 30 a 80 $, y caben 9 de cada uno. Cada pelea ganada deja uno; un concierto que mejora su marca deja uno
+  con 3 estrellas y dos con 5. Lo gastado se guarda al terminar la pelea: salir a la mitad la empieza de nuevo con todo.
+- **Fuerza:** un botón en la carrera muestra nivel, vida, ataque y magia de cada quien. Solo lo ven las carreras con historia, como los regalos.
+- **Datos:** la base pasa a la versión 10. Las bandas que ya existían reciben los regalos del principio.
+- **Equilibrio:** `GrowthTest` juega 21 000 peleas con bandas de los seis lugares. Los números sugeridos para cada lugar están en `docs/historia/LEEME.md`.
+- **Lista cuando:** la misma pelea se nota más fácil tras ganar estrellas, y los récords de canciones no cambian.
+
+### 26. La historia completa (hecha; falta que la pruebes en el teléfono)
+
+- **19 capítulos:** uno antes de cada concierto, y el final después del último. 83 escenas y 16 peleas: los catorce jefes, El vecino y El inspector.
+  El borrador es de Claude, aprobado por el autor el 1 de enero de 2027, y está en `docs/historia/`.
+- **Orden:** un capítulo espera a que se toque el concierto anterior. Antes bastaba con que se abriera el lugar, y habrían salido tres seguidos. Quien se
+  adelanta a un concierto ve primero lo que le falta (`StoryProgress.due` y `before`).
+- **Después de un concierto:** `cuando: despues` en la línea del capítulo.
+- **Caminos:** cada pelea tiene tres finales, que se juntan antes del concierto. Los finales de antes todavía no cambian los diálogos de después.
+- **Dificultad:** un test simula las 16 peleas con la fuerza que la banda tendría al llegar. Con magia y ritmo se ganan nueve de cada diez o más, aunque se
+  hayan perdido todas las anteriores. Sin magia ni ritmo no se gana a un jefe.
+- **Falta, si lo quieres:** figuras de magia para cada elemento, debilidades, fases del jefe final y que la historia recuerde los finales anteriores.
+
+### Por defecto, sin que lo hayas elegido
+
+- Perder no permite repetir la pelea, porque cambia la historia. Nunca cierra los conciertos.
+- En las peleas la banda siempre se ve en 8 bits, aunque sea la Clásica.
+- Los números, los nombres de los regalos y el papel de cada magia son provisionales.
+- Los espíritus de las ofrendas no llevan nombres de deidades wixárikas hasta que tú lo decidas.
+
 ## Riesgos
 
 | Riesgo | Cómo se controla |
@@ -442,6 +590,9 @@ Rama `slider_setlists_y_dificultad`, desde la 0.3.0. Van en este orden, una por 
 | El slider no se siente bien al tacto | Camino continuo primero, probado en el teléfono antes de los otros dos |
 | El género falta o está mal escrito en los archivos | Manda lo medido, y el género solo corrige |
 | Un mástil translúcido hace ilegibles las notas | Contraste medido en cada lugar, y es la última fase |
+| El parry se siente injusto por el retraso del sonido | Usa la calibración, los márgenes se prueban en el teléfono y se puede quitar el ritmo |
+| El bucle del tema descuadra el pulso | El reloj cuenta las vueltas, con un test del cambio de una a otra |
+| Los caminos de la historia se multiplican | Se juntan antes de cada concierto, y un test revisa el guion |
 
 ## Decisiones tomadas por defecto
 

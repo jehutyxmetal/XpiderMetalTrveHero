@@ -43,19 +43,32 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 
 /** A drawing in 8 bits: each row is somebody, and each column is something that they do. They stand in the middle of their cell. */
-internal class PixelSheet(private val image: ImageBitmap, private val cell: IntSize) {
-    /** @param pixel how big each of its dots is, always whole so that all are the same */
-    fun DrawScope.draw(row: Int, column: Int, x: Float, floor: Float, pixel: Int, isMirrored: Boolean = false, filter: ColorFilter? = null) {
+/** @param top where its first row is in the picture @param legs how tall they are, in dots */
+internal class PixelSheet(private val image: ImageBitmap, private val cell: IntSize, private val top: Int = 0, private val legs: Int = 10) {
+    /**
+     * @param pixel how big each of its dots is, always whole so that all are the same
+     * @param dip how many dots the body goes down over the legs, to breathe
+     */
+    fun DrawScope.draw(row: Int, column: Int, x: Float, floor: Float, pixel: Int, isMirrored: Boolean = false, filter: ColorFilter? = null, dip: Int = 0) {
         val size = IntSize(cell.width * pixel, cell.height * pixel)
         val corner = IntOffset(x.roundToInt() - size.width / 2, floor.roundToInt() - size.height)
         scale(if (isMirrored) -1f else 1f, 1f, Offset(corner.x + size.width / 2f, floor)) {
-            drawImage(image, IntOffset(column * cell.width, row * cell.height), cell, corner, size, colorFilter = filter, filterQuality = FilterQuality.None)
+            if (dip == 0) drawImage(image, IntOffset(column * cell.width, top + row * cell.height), cell, corner, size, colorFilter = filter, filterQuality = FilterQuality.None)
+            else {
+                fun part(from: Int, to: Int, down: Int) = drawImage(
+                    image, IntOffset(column * cell.width, top + row * cell.height + from), IntSize(cell.width, to - from), corner + IntOffset(0, (from + down) * pixel), IntSize(size.width, (to - from) * pixel),
+                    colorFilter = filter, filterQuality = FilterQuality.None
+                )
+                val hip = cell.height - legs
+                part(hip + dip, cell.height, 0)
+                part(0, hip, dip)
+            }
         }
     }
 }
 
 /** All the ones that are not of the band, from the template of the author of the game. */
-internal class PixelCrowd(val people: PixelSheet, private val animals: PixelSheet) {
+internal class PixelCrowd(val people: PixelSheet, val animals: PixelSheet) {
     /** @param from and [to] where its way begins and ends, out of the screen */
     fun DrawScope.drawPasserby(one: Passerby, from: Float, to: Float, floor: Float, pixel: Int, filter: ColorFilter? = null) {
         val part = if (one.goesRight) one.part else 1f - one.part

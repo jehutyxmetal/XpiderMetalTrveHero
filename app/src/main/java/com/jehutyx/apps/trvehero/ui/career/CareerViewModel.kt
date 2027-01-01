@@ -1,5 +1,6 @@
 package com.jehutyx.apps.trvehero.ui.career
 
+import com.jehutyx.apps.trvehero.core.battle.Gift
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +13,7 @@ import com.jehutyx.apps.trvehero.core.career.Gear
 import com.jehutyx.apps.trvehero.core.career.Gig
 import com.jehutyx.apps.trvehero.core.career.Setlist
 import com.jehutyx.apps.trvehero.core.career.SongLength
+import com.jehutyx.apps.trvehero.core.story.Chapter
 import com.jehutyx.apps.trvehero.core.game.Frets
 import com.jehutyx.apps.trvehero.core.game.Instrument
 import com.jehutyx.apps.trvehero.core.game.PlayStyle
@@ -25,6 +27,8 @@ import com.jehutyx.apps.trvehero.data.career.SongPool
 import com.jehutyx.apps.trvehero.data.career.SongPreparer
 import com.jehutyx.apps.trvehero.data.library.LibraryRepository
 import com.jehutyx.apps.trvehero.data.prefs.GameSettingsRepository
+import com.jehutyx.apps.trvehero.data.story.BandStory
+import com.jehutyx.apps.trvehero.data.story.StoryRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -39,14 +43,26 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** @property band null if there is none yet */
-data class CareerState(val band: Band?, val stars: Map<Gig, Int>, val pool: SongPool, val careers: List<Career>) {
+data class CareerState(val band: Band?, val stars: Map<Gig, Int>, val pool: SongPool, val careers: List<Career>, private val story: BandStory? = null) {
     val allStars: Int = stars.values.sum()
+
+    /** Whether it has battles, and not only concerts. */
+    val hasStory: Boolean get() = story != null && story.bandId == band?.id
+
+    /** What has to be told before going on with the concerts. Null if there is nothing, or if this career has no story. */
+    val chapter: Chapter? = story?.takeIf { it.bandId == band?.id }?.due(stars)
+
+    /** Whether something has to be told before playing a concert. */
+    fun isToldBefore(gig: Gig): Boolean = hasStory && story?.before(gig) != null
+
+    /** Whether some of it was already told. */
+    val isStoryBegun: Boolean get() = story?.progress?.let { it.place != null || it.done.isNotEmpty() } == true
 }
 
 @HiltViewModel
-class CareerViewModel @Inject constructor(private val career: CareerRepository, private val preparer: SongPreparer, private val images: BandImages, library: LibraryRepository) : ViewModel() {
+class CareerViewModel @Inject constructor(private val career: CareerRepository, private val preparer: SongPreparer, private val images: BandImages, library: LibraryRepository, stories: StoryRepository) : ViewModel() {
     /** Null until it is read. */
-    val state: StateFlow<CareerState?> = combine(career.band, career.stars, career.pool, career.careers, ::CareerState)
+    val state: StateFlow<CareerState?> = combine(career.band, career.stars, career.pool, career.careers, stories.current, ::CareerState)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** While the band is made, for the career to begin sooner. */
@@ -71,8 +87,21 @@ class CareerViewModel @Inject constructor(private val career: CareerRepository, 
     val fitting: StateFlow<Map<SongLength, Int>> = library.tracks.filterNotNull().map { tracks -> SongLength.entries.associateWith { Setlist.candidates(tracks, it).size } }
         .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    fun add(band: Band) {
-        viewModelScope.launch { career.add(band) }
+    private var isAdding = false
+
+    /** @param onAdded when it is already the one that is played */
+    fun add(band: Band, hasStory: Boolean, onAdded: () -> Unit) {
+        // Another touch would make another one
+        if (isAdding) return
+        isAdding = true
+        viewModelScope.launch {
+            try {
+                career.add(band, hasStory)
+                onAdded()
+            } finally {
+                isAdding = false
+            }
+        }
     }
 
     fun saveLook(look: Band) {
@@ -99,8 +128,11 @@ class CareerViewModel @Inject constructor(private val career: CareerRepository, 
         viewModelScope.launch { career.setSongs(gig, songs) }
     }
 
-    fun start() {
-        viewModelScope.launch { career.start() }
+    fun start(onStarted: () -> Unit) {
+        viewModelScope.launch {
+            career.start()
+            onStarted()
+        }
     }
 
     /** What was found last. Null before searching. */
@@ -137,6 +169,10 @@ class CareerViewModel @Inject constructor(private val career: CareerRepository, 
 
     fun buy(gear: Gear) {
         viewModelScope.launch { career.buy(gear) }
+    }
+
+    fun buy(gift: Gift) {
+        viewModelScope.launch { career.buy(gift) }
     }
 
     fun use(gear: Gear) {

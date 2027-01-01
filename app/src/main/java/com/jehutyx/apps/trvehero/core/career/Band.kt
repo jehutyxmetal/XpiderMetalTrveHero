@@ -1,5 +1,9 @@
 package com.jehutyx.apps.trvehero.core.career
 
+import com.jehutyx.apps.trvehero.core.battle.Gift
+import com.jehutyx.apps.trvehero.core.battle.Level
+import com.jehutyx.apps.trvehero.core.battle.Spoils
+
 /** The color of the band, over its black and white. */
 enum class BandColor(val argb: Long) {
     RED(0xFFD71921), WHITE(0xFFF2F2F2), YELLOW(0xFFF5C400), GREEN(0xFF3FB950), BLUE(0xFF3D8BFF)
@@ -92,6 +96,10 @@ data class Band(
     val isClassic: Boolean = true,
     /** Of the songs by chance. */
     val songLength: SongLength = SongLength.ANY,
+    /** For the battles of its story. */
+    val gifts: Map<Gift, Int> = Gift.first,
+    /** What each post has learned in them. */
+    val experience: Map<Post, Int> = emptyMap(),
     /** Each career has its own band. 0 until it is kept. */
     val id: Int = 0
 ) {
@@ -103,6 +111,20 @@ data class Band(
     fun buy(gear: Gear): Band = if (!canBuy(gear)) this else copy(money = money - gear.price, owned = owned + gear).use(gear)
 
     fun use(gear: Gear): Band = if (gear in owned) copy(used = used + (gear.kind to gear)) else this
+
+    fun canBuy(gift: Gift): Boolean = money >= gift.price && (gifts[gift] ?: 0) < Gift.MOST
+
+    /** The same band if it can't be bought. */
+    fun buy(gift: Gift): Band = if (!canBuy(gift)) this else copy(money = money - gift.price).get(gift)
+
+    /** No more than what it can carry. */
+    fun get(gift: Gift): Band = copy(gifts = gifts + (gift to ((gifts[gift] ?: 0) + 1).coerceAtMost(Gift.MOST)))
+
+    /** After a battle. @param left the gifts that were not used */
+    fun after(spoils: Spoils, left: Map<Gift, Int>): Band {
+        val learned = copy(gifts = left, experience = Post.entries.associateWith { ((experience[it] ?: 0) + (spoils.experience[it] ?: 0)).coerceAtMost(Level.from(Level.LAST)) })
+        return if (spoils.gift == null) learned else learned.get(spoils.gift)
+    }
 
     companion object {
         const val LONGEST_NAME = 24

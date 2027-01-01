@@ -67,7 +67,9 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
             endsGig = prefs[ENDS_GIG] ?: usual.endsGig,
             frets = Frets.entries.find { it.name == prefs[FRETS] } ?: usual.frets,
             vibrates = prefs[VIBRATES] ?: usual.vibrates,
-            style = PlayStyle.entries.find { it.name == prefs[STYLE] } ?: usual.style
+            style = PlayStyle.entries.find { it.name == prefs[STYLE] } ?: usual.style,
+            battlesToTheBeat = prefs[BATTLE_BEAT] ?: usual.battlesToTheBeat,
+            battleMusic = prefs[BATTLE_MUSIC] ?: usual.battleMusic
         )
     }.distinctUntilChanged()
 
@@ -95,6 +97,8 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
             it[FRETS] = options.frets.name
             it[VIBRATES] = options.vibrates
             it[STYLE] = options.style.name
+            it[BATTLE_BEAT] = options.battlesToTheBeat
+            it[BATTLE_MUSIC] = options.battleMusic
         }
     }
 
@@ -138,6 +142,8 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
         val ENDS_GIG = booleanPreferencesKey("ends_gig")
         val FRETS = stringPreferencesKey("frets")
         val STYLE = stringPreferencesKey("play_style")
+        val BATTLE_BEAT = booleanPreferencesKey("battle_beat")
+        val BATTLE_MUSIC = booleanPreferencesKey("battle_music")
         val VIBRATES = booleanPreferencesKey("sound_vibrato")
         val RECENT = stringPreferencesKey("recent_songs")
         val FOLDERS = stringSetPreferencesKey("music_folders")

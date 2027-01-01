@@ -98,7 +98,7 @@ private fun CareerRow(career: Career, isPlayed: Boolean, onOpen: () -> Unit, onD
 
 /** The songs of all the concerts, which are chosen only here: once the career begins, they stay. */
 @Composable
-internal fun SetupScreen(viewModel: CareerViewModel, band: Band, state: CareerState, onOpenBand: () -> Unit, onOpenCareers: () -> Unit, onBack: () -> Unit) {
+internal fun SetupScreen(viewModel: CareerViewModel, band: Band, state: CareerState, onOpenBand: () -> Unit, onOpenCareers: () -> Unit, onOpenStory: () -> Unit, onBack: () -> Unit) {
     val chosen by viewModel.chosen.collectAsStateWithLifecycle()
     val tracks by viewModel.tracks.collectAsStateWithLifecycle()
     val themes by viewModel.themes.collectAsStateWithLifecycle()
@@ -124,7 +124,7 @@ internal fun SetupScreen(viewModel: CareerViewModel, band: Band, state: CareerSt
     }
     val footer: @Composable ColumnScope.() -> Unit = {
         Hint(stringResource(R.string.setup_last))
-        Choice(stringResource(R.string.career_start), isMain = true, icon = Icons.Outlined.PlayArrow) { viewModel.start() }
+        Choice(stringResource(R.string.career_start), isMain = true, icon = Icons.Outlined.PlayArrow) { viewModel.start { if (state.chapter != null) onOpenStory() } }
     }
     Page(stringResource(R.string.career_songs), onBack, footer = footer) {
         item {

@@ -138,7 +138,7 @@ internal class PixelPlayers(private val cast: ImageBitmap, private val tools: Im
     }
 
     /** Only who it is, standing. */
-    fun DrawScope.drawWho(who: Int, x: Float, floor: Float, dot: Int) = drawCell(cast, WHO, 0, who, x.roundToInt(), floor.roundToInt(), dot.toFloat(), null)
+    fun DrawScope.drawWho(who: Int, x: Float, floor: Float, dot: Int, filter: ColorFilter? = null) = drawCell(cast, WHO, 0, who, x.roundToInt(), floor.roundToInt(), dot.toFloat(), filter)
 
     /** @param filter to show what can't be played yet */
     fun DrawScope.drawTool(tool: Tool, evolution: Evolution, x: Float, floor: Float, dot: Int, filter: ColorFilter? = null) =
@@ -204,7 +204,8 @@ internal fun pixelPlayers(): PixelPlayers {
 /** How tall each one of the cast is, in half dots: a hat is higher than the ears of a cat. */
 private val Tall = intArrayOf(
     45, 46, 47, 46, 45, 46, 45, 45, 48, 47, 48, 47, 48, 45, 46, 46, 46, 46, 46, 47, 45, 44, 44, 44, 44, 44, 43,
-    46, 44, 47, 40, 40, 38, 38, 38, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 34, 48, 38, 32, 48, 48, 48, 50
+    46, 44, 47, 40, 40, 38, 38, 38, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 34, 48, 38, 32, 48, 48, 48, 50,
+    43, 43, 43, 42, 42, 43, 43, 44, 43, 42, 41, 42, 41, 42, 42, 42, 42, 41, 41, 40
 )
 
 /** What can't be played yet: only its shape. */

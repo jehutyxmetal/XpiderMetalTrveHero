@@ -102,6 +102,7 @@ fun OptionsScreen(viewModel: OptionsViewModel, onOpenFolders: () -> Unit, onOpen
             }
         }
         item { FailingCard(options, viewModel::change) }
+        item { BattlesCard(options, viewModel::change) }
         item { SoundsCard(options, viewModel::change) }
         item { DelayCard(viewModel) }
     }
@@ -116,6 +117,13 @@ private fun FailingCard(options: GameOptions, onChange: (GameOptions) -> Unit) =
     Toggle(stringResource(R.string.game_ends_gig), stringResource(R.string.game_ends_gig_desc), options.endsGig) { onChange(options.copy(endsGig = it)) }
 }
 
+/** The ones of the story. */
+@Composable
+private fun BattlesCard(options: GameOptions, onChange: (GameOptions) -> Unit) = Column(Modifier.padding(top = 24.dp).neonCard(), Arrangement.spacedBy(16.dp)) {
+    Label(R.string.game_battles)
+    Toggle(stringResource(R.string.game_battle_beat), stringResource(R.string.game_battle_beat_desc), options.battlesToTheBeat) { onChange(options.copy(battlesToTheBeat = it)) }
+}
+
 /** What is heard besides the song. Each kind is only shown while there is any. */
 @Composable
 private fun SoundsCard(options: GameOptions, onChange: (GameOptions) -> Unit) = Column(Modifier.padding(top = 24.dp).neonCard(), Arrangement.spacedBy(16.dp)) {
@@ -127,6 +135,7 @@ private fun SoundsCard(options: GameOptions, onChange: (GameOptions) -> Unit) = 
     Toggle(stringResource(R.string.game_sound_crow), stringResource(R.string.game_sound_crow_desc), options.crows) { onChange(options.copy(crows = it)) }
     Toggle(stringResource(R.string.game_sound_dip), stringResource(R.string.game_sound_dip_desc), options.dips) { onChange(options.copy(dips = it)) }
     Toggle(stringResource(R.string.game_sound_vibrato), stringResource(R.string.game_sound_vibrato_desc), options.vibrates) { onChange(options.copy(vibrates = it)) }
+    Toggle(stringResource(R.string.game_battle_music), stringResource(R.string.game_battle_music_desc), options.battleMusic) { onChange(options.copy(battleMusic = it)) }
 }
 
 /** How much later the song is heard than the phone says. */

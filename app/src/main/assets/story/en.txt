@@ -1,0 +1,684 @@
+// The story in English. How it is written is explained in es.txt, and both must have the same scenes and the same lines.
+
+// ---------- Garage ----------
+
+capitulo: GARAGE-0 | empieza: ensayo
+capitulo: GARAGE-1 | empieza: garaje_concierto2
+capitulo: GARAGE-2 | empieza: garaje_concierto3
+
+personaje: vecino | nombre: The neighbor | figura: 19
+rival: vecino | vida: 230 | ataque: 24 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | premio: pan
+personaje: chilaquil | nombre: El chilaquil | figura: 74
+rival: chilaquil | vida: 390 | ataque: 31 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: maiz
+personaje: iker | nombre: Don Iker | figura: 85
+rival: iker | vida: 390 | ataque: 31 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: cafe
+
+# ensayo
+fondo: GARAGE-0
+NARRADOR: The first rehearsal of {banda}. It is eleven at night, and the garage shakes.
+LIDER: Again, from the top! And louder this time.
+NARRADOR: Outside, two flowerpots fall.
+GUITARRISTA: They were from next door. They don't count.
+NARRADOR: Somebody bangs on the garage door. Not on the beat.
+vecino: Do you know what time it is?
+VOCALISTA: Time for {banda}!
+vecino: I start work at five. Either you turn that off, or I will.
+vecino: In my day, bands at least gave you their demo.
+BAJISTA: I think this one means it.
+pelea: vecino | gana: silencio | amigo: invitado | pierde: desvelo
+
+# silencio
+fondo: GARAGE-0
+vecino: All right, all right… Play. But let me understand the words.
+VOCALISTA: That I can't promise.
+LIDER: If we got through this, we can get through a concert.
+sigue: manana
+
+# invitado
+fondo: GARAGE-0
+vecino: Hey… that last one is not bad at all.
+VIENTOS: Will you stay for another one?
+vecino: One. And tomorrow I'm bringing my cousins.
+LIDER: We have a crowd already. Then tomorrow there is a concert.
+sigue: manana
+
+# desvelo
+fondo: GARAGE-0
+vecino: That's it. Good night.
+NARRADOR: The neighbor takes the fuse away. The garage goes dark.
+LIDER: Tomorrow we get another one. And we play with the door open.
+sigue: manana
+
+# manana
+fondo: GARAGE-0
+NARRADOR: The next day there are people on the sidewalk. And a man in a guayabera who doesn't clap: he takes notes.
+inspector: Noise without a permit. Page one.
+NARRADOR: He sticks a yellow paper on the door and leaves. {banda} plays anyway.
+fin
+
+# garaje_concierto2
+fondo: GARAGE-1
+NARRADOR: It rains. Word got around, and today people came from three streets away.
+VIENTOS: Do you hear that? Somebody is tuning very low.
+BATERISTA: That is not tuning. That is growling.
+NARRADOR: Out of the bushes comes the owner of the lot. Nobody knows who made him the owner, but nobody argues.
+chilaquil: Grrrr!
+VOCALISTA: It's El chilaquil. They say he bit a patrol car, and the patrol car said sorry.
+BAJISTA: Look at his ribs. That dog hasn't had dinner.
+chilaquil: Woof! WOOF!
+pelea: chilaquil | gana: garaje2_gana | amigo: garaje2_amigo | pierde: garaje2_pierde
+
+# garaje2_gana
+fondo: GARAGE-1
+NARRADOR: El chilaquil turns around three times, lies down and pretends to sleep. With one eye open.
+GUITARRISTA: I take that as a permit.
+sigue: garaje2_listo
+
+# garaje2_amigo
+fondo: GARAGE-1
+NARRADOR: El chilaquil eats the bread, eats the paper of the bread, and sits down in front of the stage.
+VIENTOS: He wags his tail on the beat. Better than we do.
+sigue: garaje2_listo
+
+# garaje2_pierde
+fondo: GARAGE-1
+NARRADOR: El chilaquil takes a cable and buries it where only he knows.
+BAJISTA: We play with one cable less. Nobody will tell the difference.
+sigue: garaje2_listo
+
+# garaje2_listo
+fondo: GARAGE-1
+LIDER: The rain is not going to stop. Neither are we.
+fin
+
+# garaje_concierto3
+fondo: GARAGE-2
+NARRADOR: A foggy dawn. On the sidewalk there is a man who has been sitting there since yesterday, or since Thursday.
+iker: Sit down, sit down. I'll tell you about the time I was almost famous.
+GUITARRISTA: Don Iker, we play in ten minutes.
+iker: Then it's the short version. It all began in nineteen eighty-something…
+NARRADOR: Forty minutes go by. He was almost famous three times, and he hasn't got to the first one yet.
+iker: We had a demo, you know? On cassette. I lent it and it never came back. Nobody gives demos anymore.
+VOCALISTA: The crowd is waiting over there, and he is right in the middle.
+iker: What do you mean, you're leaving? I haven't got to the good part!
+pelea: iker | gana: garaje3_gana | amigo: garaje3_amigo | pierde: garaje3_pierde
+
+# garaje3_gana
+fondo: GARAGE-2
+iker: Well… I'll tell you later. I don't remember the ending anyway.
+sigue: garaje3_listo
+
+# garaje3_amigo
+fondo: GARAGE-2
+iker: For me? A demo? I know the man at the bar, El Incendio. He owes me a few… or I owe him.
+sigue: garaje3_listo
+
+# garaje3_pierde
+fondo: GARAGE-2
+NARRADOR: The story comes to its end. It had no moral. The crowd stayed to hear it, and clapped.
+VIENTOS: He warmed up the crowd for us. Let's use it.
+sigue: garaje3_listo
+
+# garaje3_listo
+fondo: GARAGE-2
+NARRADOR: There are three yellow papers on the door by now.
+BAJISTA: The garage is getting small for us. Or they are going to close it.
+LIDER: Then today we say goodbye as we should.
+fin
+
+// ---------- Bar ----------
+
+capitulo: BAR-0 | empieza: bar_entrada
+capitulo: BAR-1 | empieza: bar_concierto2
+capitulo: BAR-2 | empieza: bar_concierto3
+
+personaje: vieneviene | nombre: Viene Viene | figura: 79
+rival: vieneviene | vida: 450 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: demo
+personaje: kekas | nombre: La kekas | figura: 78
+rival: kekas | vida: 450 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: maiz
+personaje: bryan | nombre: El Bryan | figura: 76
+rival: bryan | vida: 450 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: vela
+
+# bar_entrada
+fondo: BAR-0
+NARRADOR: The bar El Incendio, "The Fire". It burned down twice, and both times the band kept playing.
+LIDER: Our first stage with a roof. Let's get the gear in.
+vieneviene: Come on, come on, come on! Turn it, turn it! Riiight there!
+GUITARRISTA: We came on foot.
+vieneviene: Well, this place is taken. I have my bucket here.
+BATERISTA: And where do we put the gear?
+vieneviene: Fifty, in advance. Or something for my belly: I've been here since six.
+NARRADOR: Viene Viene shakes his rag. It cracks like a whip.
+pelea: vieneviene | gana: bar_gana | amigo: bar_amigo | pierde: bar_pierde
+
+# bar_gana
+fondo: BAR-0
+vieneviene: That's it, that's it. Go on in. Come on, come on… mind the step!
+sigue: bar_listo
+
+# bar_amigo
+fondo: BAR-0
+vieneviene: With bread, anything you want. I'll look after your gear. And after you, too.
+sigue: bar_listo
+
+# bar_pierde
+fondo: BAR-0
+NARRADOR: The gear goes in through the back door, soaked with water from a bucket.
+VOCALISTA: It smells like the street. Now we sound like the street.
+sigue: bar_listo
+
+# bar_listo
+fondo: BAR-0
+NARRADOR: There are ten tables inside. At one of them, a man in a guayabera asks for sparkling water and takes out his pen.
+fin
+
+# bar_concierto2
+fondo: BAR-1
+NARRADOR: It rains again. In front of the bar there is an awning, a griddle, and a line longer than the one for the concert.
+VIENTOS: Our crowd is having dinner.
+kekas: Are you going to order, or are you just in the way?
+VOCALISTA: Ma'am, your stall is blocking the door.
+kekas: This stall was here before the bar, before the street and before you.
+NARRADOR: Next to the oil there is an old tape player, open and empty.
+kekas: Twenty years with the same radio station. I don't even feel like adding flavor anymore.
+LIDER: We only want people to get through.
+kekas: And I want nobody to touch my line!
+pelea: kekas | gana: bar2_gana | amigo: bar2_amigo | pierde: bar2_pierde
+
+# bar2_gana
+fondo: BAR-1
+kekas: Fine, I'll move one meter. One! And the cheese one comes with cheese, so don't ask.
+sigue: bar2_listo
+
+# bar2_amigo
+fondo: BAR-1
+NARRADOR: The player swallows the demo. For the first time in twenty years, the griddle has another rhythm.
+kekas: Go on, let the line dance its way in! Quesadillas sell better inside.
+sigue: bar2_listo
+
+# bar2_pierde
+fondo: BAR-1
+NARRADOR: The line doesn't move. The owner of the bar opens the windows, and the concert is heard all the way to the griddle.
+BAJISTA: A crowd that stands, sits and eats. Not bad.
+sigue: bar2_listo
+
+# bar2_listo
+fondo: BAR-1
+NARRADOR: Tonight the bar smells of corn dough, of rain and of hot cables.
+fin
+
+# bar_concierto3
+fondo: BAR-2
+NARRADOR: Last night at El Incendio. Between the band and the door, somebody leans on the lamppost.
+bryan: Whew, whew. And what neighborhood are you from?
+BATERISTA: From the garage.
+bryan: Don't know that one. To get through here, you ask for permission. And permission is me.
+GUITARRISTA: Another one? At which window do they give out permits in this city?
+NARRADOR: El Bryan opens his knife. There is a bit of bread roll stuck to it.
+bryan: I was having dinner. My mom made the best bread on the block, and this one isn't even bread.
+VOCALISTA: He misses his mother's bread. And he has a knife. Easy now.
+pelea: bryan | gana: bar3_gana | amigo: bar3_amigo | pierde: bar3_pierde
+
+# bar3_gana
+fondo: BAR-2
+bryan: Relax. It was the one for cutting fruit. Go on in, I'll watch the door.
+sigue: bar3_listo
+
+# bar3_amigo
+fondo: BAR-2
+bryan: It tastes just like hers… I'm not crying, it's the smoke. From today, {banda} is from the hood.
+sigue: bar3_listo
+
+# bar3_pierde
+fondo: BAR-2
+NARRADOR: El Bryan keeps somebody's jacket. It looks better on him.
+VIENTOS: At least we got in.
+sigue: bar3_listo
+
+# bar3_listo
+fondo: BAR-2
+inspector: Page twelve. Rattling of glasses, smiles after midnight.
+BAJISTA: And why does he never laugh?
+LIDER: Let him write. Tonight we'll give him enough to fill the notebook.
+fin
+
+// ---------- Club ----------
+
+capitulo: CLUB-0 | empieza: club_entrada
+capitulo: CLUB-1 | empieza: club_concierto2
+capitulo: CLUB-2 | empieza: club_concierto3
+
+personaje: madre | nombre: La madre | figura: 83
+rival: madre | vida: 525 | ataque: 36 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: vela
+personaje: notas | nombre: Don notas | figura: 77
+rival: notas | vida: 525 | ataque: 36 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: copal
+personaje: motosimio | nombre: El motosimio | figura: 75
+rival: motosimio | vida: 525 | ataque: 36 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: cafe
+
+# club_entrada
+fondo: CLUB-0
+NARRADOR: The club is on a square, wall to wall with a red church. It is noon, and the sound check has already woken up the pigeons.
+madre: Jesus, Mary and Joseph! What is that racket?
+VOCALISTA: The sound check, sister.
+madre: The windows are shaking! The saints are giving me looks!
+BATERISTA: We don't know how to do quiet.
+madre: I close my eyes and ask for only one thing: for somebody to come with bread for the children, and not with noise.
+LIDER: We didn't come to disrespect anybody.
+madre: Then a little purifying won't hurt you.
+pelea: madre | gana: club_gana | amigo: club_amigo | pierde: club_pierde
+
+# club_gana
+fondo: CLUB-0
+madre: Nothing comes out of you… Maybe there was nothing bad inside. Play, but during mass, not a single note.
+sigue: club_listo
+
+# club_amigo
+fondo: CLUB-0
+madre: The children are eating already. They ask if they can go and hear you. And I… will go to look after them.
+sigue: club_listo
+
+# club_pierde
+fondo: CLUB-0
+NARRADOR: The band comes out soaked in holy water. The gear throws sparks, but pretty ones.
+GUITARRISTA: It never sounded so clean.
+sigue: club_listo
+
+# club_listo
+fondo: CLUB-0
+NARRADOR: The bells ring. The band waits for them to end, and comes in right on the last one.
+fin
+
+# club_concierto2
+fondo: CLUB-1
+NARRADOR: The sun goes down. There is already a musician in the bandstand, with a hat and a sign: "Square taken since 1987".
+notas: Ajúa! This square has an owner, and the owner has an accordion.
+VIENTOS: It sounds so good. A pity that he wants us out.
+notas: You shout. I make them cry. When did you ever make anybody cry?
+GUITARRISTA: Our neighbor used to cry.
+notas: Thirty years playing, and the young ones don't even leave me a recording of what they do. Then let the music talk!
+pelea: notas | gana: club2_gana | amigo: club2_amigo | pierde: club2_pierde
+
+# club2_gana
+fondo: CLUB-1
+notas: You beat me in volume. In feeling, let's call it a draw.
+sigue: club2_listo
+
+# club2_amigo
+fondo: CLUB-1
+notas: Let's hear this demo… Here, in the middle, it needs an accordion. Will you lend me the second chorus?
+VOCALISTA: You can have the third one, too.
+sigue: club2_listo
+
+# club2_pierde
+fondo: CLUB-1
+NARRADOR: Don notas plays three more, with the whole square singing. Then he points at the band and hands them the crowd.
+notas: I leave them nice and warm. Don't let them cool down.
+sigue: club2_listo
+
+# club2_listo
+fondo: CLUB-1
+NARRADOR: Across the square, the man in the guayabera taps his foot. He notices, and stops it.
+fin
+
+# club_concierto3
+fondo: CLUB-2
+NARRADOR: Last night at the club. An exhaust roars in the square and doesn't go away. It goes around.
+motosimio: VROOOM! Who is louder than me?
+BATERISTA: We are, but with rests.
+motosimio: Nobody beats my exhaust! I took off the silencer, the filter and the brakes!
+BAJISTA: The brakes?
+motosimio: They made a boring noise! I've been going around since yesterday. I haven't stopped even for a bit of bread.
+LIDER: There are people crossing the square. He has to be stopped now.
+pelea: motosimio | gana: club3_gana | amigo: club3_amigo | pierde: club3_pierde
+
+# club3_gana
+fondo: CLUB-2
+NARRADOR: The motorbike goes off with a groan. The whole square hears the silence, and claps.
+motosimio: Nobody ever clapped for me… and it was for being quiet.
+sigue: club3_listo
+
+# club3_amigo
+fondo: CLUB-2
+motosimio: And if I rev in the chorus? Once. In tune. I promise, with my mouth full.
+sigue: club3_listo
+
+# club3_pierde
+fondo: CLUB-2
+NARRADOR: El motosimio leaves on one wheel, happy, dragging half a balloon stand.
+VIENTOS: He ran a red light. With balloons.
+sigue: club3_listo
+
+# club3_listo
+fondo: CLUB-2
+NARRADOR: There is an envelope at the door of the club: an invitation from the theater downtown. And, under it, a yellow paper.
+GUITARRISTA: It doesn't say "noise" anymore. It says "repeat offenders".
+VOCALISTA: It sounds like the name of a record.
+fin
+
+// ---------- Theater ----------
+
+capitulo: THEATER-0 | empieza: teatro_entrada
+capitulo: THEATER-1 | empieza: teatro_concierto2
+capitulo: THEATER-2 | empieza: teatro_concierto3
+
+personaje: uber | nombre: Uber | figura: 81
+rival: uber | vida: 595 | ataque: 39 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: cafe
+personaje: anasofi | nombre: Anasofi | figura: 80
+rival: anasofi | vida: 595 | ataque: 39 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: copal
+personaje: cobron | nombre: El cobrón | figura: 82
+rival: cobron | vida: 595 | ataque: 39 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: cafe
+
+# teatro_entrada
+fondo: THEATER-0
+NARRADOR: The theater downtown. Arches, red awnings and only one problem: getting there.
+uber: Get in, get in! I'll take you my own way.
+NARRADOR: Four red lights later, {banda} is going the wrong way, and the meter shows a fortune.
+BAJISTA: We'd better get out here. We can order a ride by phone.
+NARRADOR: The taxi brakes. There is a terrible silence.
+uber: By te-le-phone? With an APP?
+VIENTOS: But your name is Uber…
+uber: My mother named me Uber, thirty years before them! Base, base, we have a fourteen!
+GUITARRISTA: The stereo still takes cassettes. And there are none in here.
+pelea: uber | gana: teatro_gana | amigo: teatro_amigo | pierde: teatro_pierde
+
+# teatro_gana
+fondo: THEATER-0
+uber: All right. I'll charge you the minimum fare, and only because I like you.
+sigue: teatro_listo
+
+# teatro_amigo
+fondo: THEATER-0
+NARRADOR: The demo plays in the taxi. Over the radio, the whole base asks for it louder.
+uber: Attention, all units! Today every ride ends at the theater.
+sigue: teatro_listo
+
+# teatro_pierde
+fondo: THEATER-0
+NARRADOR: The band arrives on foot, carrying the gear, followed by twenty taxis that don't stop honking.
+BATERISTA: We come in with an escort. And on the beat.
+sigue: teatro_listo
+
+# teatro_listo
+fondo: THEATER-0
+LIDER: A real theater. With seats. People are going to sit down to hear us.
+VOCALISTA: We have to make them stand up.
+fin
+
+# teatro_concierto2
+fondo: THEATER-1
+NARRADOR: Second show. In the dressing room of {banda} there are flowers, a mirror with light bulbs, and somebody who is not {banda}.
+anasofi: Like, hi. Are you the ones who carry things?
+BATERISTA: We are the ones who play.
+anasofi: Ugh, no. My daddy promised me this dressing room. I came to film myself, not to hear… that.
+VOCALISTA: The show begins in ten minutes.
+anasofi: I'm having the worst day of my life! Nobody ever gives me anything exclusive. Not even a song before everybody else!
+NARRADOR: Anasofi lifts her phone. That means two dangers: what it films, and who it calls.
+pelea: anasofi | gana: teatro2_gana | amigo: teatro2_amigo | pierde: teatro2_pierde
+
+# teatro2_gana
+fondo: THEATER-1
+anasofi: My daddy says he isn't coming… because he is at the concert, in row three.
+sigue: teatro2_listo
+
+# teatro2_amigo
+fondo: THEATER-1
+anasofi: A demo that nobody else has? Like… nobody, nobody? Okay. I like you. Don't repeat that.
+sigue: teatro2_listo
+
+# teatro2_pierde
+fondo: THEATER-1
+NARRADOR: The band gets dressed in the hallway. Anasofi's complaint already has a million views, and they all ask what band it is.
+VIENTOS: That was the angriest favor in the world.
+sigue: teatro2_listo
+
+# teatro2_listo
+fondo: THEATER-1
+NARRADOR: The lights go out. For the first time, the theater chants the name of {banda}.
+fin
+
+# teatro_concierto3
+fondo: THEATER-2
+NARRADOR: The new gear sounds huge. The bad thing about paying in twelve months is that twelve months go by.
+cobron: Good evening. Is {banda} in? This is visit one hundred and fourteen.
+GUITARRISTA: Not here. Gone on tour.
+cobron: You are on the stage. With your name on the sign. Two meters tall.
+BAJISTA: We'll pay you after this show, we swear.
+cobron: They all swear. Nobody offers. Sixteen years knocking on doors, and not even a piece of bread.
+cobron: Pay now, or I take the amplifiers, the lights and the curtain.
+LIDER: Without amplifiers there is no show. We have to negotiate.
+pelea: cobron | gana: teatro3_gana | amigo: teatro3_amigo | pierde: teatro3_pierde
+
+# teatro3_gana
+fondo: THEATER-2
+cobron: The debt has been restructured. I'll bring headphones on the next visit.
+sigue: teatro3_listo
+
+# teatro3_amigo
+fondo: THEATER-2
+NARRADOR: El cobrón eats in silence. Then he tears a sheet off his clipboard and folds it into a paper plane.
+cobron: The system lost your file. What a shame. It happens a lot, starting now.
+sigue: teatro3_listo
+
+# teatro3_pierde
+fondo: THEATER-2
+NARRADOR: He takes an amplifier and leaves a receipt. The theater sounds so good that nobody misses it.
+VOCALISTA: I do miss it.
+sigue: teatro3_listo
+
+# teatro3_listo
+fondo: THEATER-2
+cobron: A piece of advice, for free. Somebody bought all your yellow fines. All of them. And that one takes no installments.
+NARRADOR: The signature on the papers is always the same: a very big M.
+LIDER: Then let's play where more people fit. Let's see if they can close all of us.
+fin
+
+// ---------- Arena ----------
+
+capitulo: ARENA-0 | empieza: arena_entrada
+capitulo: ARENA-1 | empieza: arena_concierto2
+capitulo: ARENA-2 | empieza: arena_concierto3
+
+personaje: romina | nombre: Romina | figura: 84
+rival: romina | vida: 670 | ataque: 42 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: vela
+personaje: izquierda | nombre: A la izquierda | figura: 86
+rival: izquierda | vida: 670 | ataque: 42 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: maiz
+
+# arena_entrada
+fondo: ARENA-0
+NARRADOR: The Arena. Snow falls over a mirror of water and a temple that seems made for {banda}.
+VIENTOS: From here you can't see where the people end.
+romina: Hi, my beautiful people! I'm here, live, with the band that did NOT say hello to me.
+GUITARRISTA: We just got here.
+romina: Did you hear that? They yelled at me! Send me hearts, I'm shaking.
+VOCALISTA: She is streaming all of this.
+romina: They say that I only complain. Then give me something good to premiere! A demo, anything. But no. Nobody thinks of Romina.
+romina: Followers! You know what to do!
+pelea: romina | gana: arena_gana | amigo: arena_amigo | pierde: arena_pierde
+
+# arena_gana
+fondo: ARENA-0
+romina: My battery died… Now who do I talk to? To you? In person?
+BATERISTA: It hurts at first. Then it goes away.
+sigue: arena_listo
+
+# arena_amigo
+fondo: ARENA-0
+romina: People, turn everything off and listen to this! Well, don't turn it off. But listen.
+NARRADOR: For once, all the comments say the same thing: "encore, encore".
+sigue: arena_listo
+
+# arena_pierde
+fondo: ARENA-0
+NARRADOR: {banda} is trending, for the wrong reasons. The tickets sell out, out of curiosity.
+BAJISTA: They came to see us fall. They'll stay to see us play.
+sigue: arena_listo
+
+# arena_listo
+fondo: ARENA-0
+LIDER: The whole world is watching. Let's give them something to see.
+fin
+
+# arena_concierto2
+fondo: ARENA-1
+NARRADOR: Thunder. The storm delays the second concert, and the band is left alone on the empty stage.
+BATERISTA: Remember the garage? The flowerpots used to fall.
+VIENTOS: Now it's lightning that falls.
+BAJISTA: We've been fighting for months to play. Sometimes I think we fight more than we play.
+GUITARRISTA: Each one of them wanted something. Almost always, for somebody to listen.
+VOCALISTA: Like us.
+NARRADOR: At the back, among the seats, there is a man in a guayabera. Today he has no pen.
+inspector: I didn't come to write. I came to warn you. Tomorrow they send the officer, and he doesn't use yellow papers.
+VIENTOS: Why are you telling us?
+inspector: Because I have forty pages about you… and I know them by heart.
+NARRADOR: He leaves before the lights come on. Outside, people stand in the rain and don't move.
+LIDER: If they don't leave, neither do we. Let's play.
+fin
+
+# arena_concierto3
+fondo: ARENA-2
+NARRADOR: Last night at the Arena. A patrol car parks in the middle of the stage. Its lights flash on the beat.
+izquierda: Now, now. Pull over to the side.
+VOCALISTA: We are on a stage.
+izquierda: Then pull it over. Let's see: permit, license, registration for the drums…
+GUITARRISTA: Which way do we move?
+izquierda: To the left. No, the other left. That is also a violation.
+izquierda: But I'm not a bad man. This can be fixed with a little bite. And I haven't had dinner.
+BAJISTA: A bite… of bread?
+NARRADOR: The officer stops to think. Nobody had ever offered it like that. Then he remembers who sent him, and takes out his club.
+pelea: izquierda | gana: arena3_gana | amigo: arena3_amigo | pierde: arena3_pierde
+
+# arena3_gana
+fondo: ARENA-2
+izquierda: I saw nothing, I heard nothing and I was never here. Will you sign a shirt for me?
+sigue: arena3_listo
+
+# arena3_amigo
+fondo: ARENA-2
+NARRADOR: The officer takes the most honest bite of his career. He leaves crumbs on the report, and it can't be read anymore.
+izquierda: Move along, move along. And make it loud.
+sigue: arena3_listo
+
+# arena3_pierde
+fondo: ARENA-2
+NARRADOR: The fine is for everything: for playing, for not playing and for asking. The crowd pays it, coin by coin.
+BATERISTA: Nobody had ever paid us so that we could pay.
+sigue: arena3_listo
+
+# arena3_listo
+fondo: ARENA-2
+izquierda: I only follow orders. El Moreno gives them. And noise… scares him.
+NARRADOR: Only one place is left. The biggest one. The one that nobody has dared to close.
+LIDER: The Festival.
+fin
+
+// ---------- Festival ----------
+
+capitulo: FESTIVAL-0 | empieza: festival_entrada
+capitulo: FESTIVAL-1 | empieza: festival_concierto2
+capitulo: FESTIVAL-2 | empieza: festival_concierto3
+capitulo: FESTIVAL-2 | empieza: festival_jefe | cuando: despues
+
+personaje: inspector | nombre: The inspector | figura: 57
+rival: inspector | vida: 440 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | premio: copal
+personaje: moreno | nombre: El Moreno | figura: 87
+rival: moreno | vida: 750 | ataque: 44 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: copal
+
+# festival_entrada
+fondo: FESTIVAL-0
+NARRADOR: The Festival. A stage over the water, giant screens, and people as far as the eye can see.
+VIENTOS: Isn't that the neighbor over there?
+vecino: I asked for the day off! I brought my cousins. And let us understand the words!
+NARRADOR: There is a quesadilla stall, an accordion warming up, and somebody shouts "come on, come on" at a sound truck.
+chilaquil: Woof!
+BATERISTA: They all came. Even the ones who wanted us out.
+iker: I always said so. Did I tell you about the time I discovered you?
+GUITARRISTA: After the concert, don Iker. The long version.
+LIDER: We began with broken flowerpots. Look at this.
+fin
+
+# festival_concierto2
+fondo: FESTIVAL-1
+NARRADOR: It rains, and the light turns gray. The man in the guayabera climbs the stage with a whole roll of yellow paper.
+inspector: Page one hundred. Order to close. It comes already signed.
+BAJISTA: You warned us. You know the songs by now.
+inspector: I know the songs and I know the rules. And only one of them pays my rent.
+VOCALISTA: And which one do you hum?
+inspector: A hundred pages writing about your music, and not even a copy to take home… Enough! I proceed!
+pelea: inspector | gana: festival2_gana | amigo: festival2_amigo | pierde: festival2_pierde
+
+# festival2_gana
+fondo: FESTIVAL-1
+inspector: My order got wet. A wet order is not valid. Article nine.
+sigue: festival2_listo
+
+# festival2_amigo
+fondo: FESTIVAL-1
+NARRADOR: The inspector puts the demo in his guayabera, on the side of the heart. Then he tears up page one hundred.
+inspector: I quit. Where do I clap?
+sigue: festival2_listo
+
+# festival2_pierde
+fondo: FESTIVAL-1
+NARRADOR: The stage is wrapped in yellow paper. With the lights behind it, it looks like part of the show.
+GUITARRISTA: It looks better than before. Leave it there.
+sigue: festival2_listo
+
+# festival2_listo
+fondo: FESTIVAL-1
+inspector: Tomorrow he is coming. In person. He never does.
+LIDER: Then tomorrow we play as if it was the last time.
+fin
+
+# festival_concierto3
+fondo: FESTIVAL-2
+NARRADOR: Last night. In the crowd there is a box with a single chair. It is taken.
+moreno: Play, play. I want a good look at what I'm going to close.
+BAJISTA: He doesn't look angry. He looks like he has never been to a concert.
+VIENTOS: Then let him remember this one.
+LIDER: For the garage. For everybody who came. We are {banda}!
+fin
+
+# festival_jefe
+fondo: FESTIVAL-2
+NARRADOR: The last song ends. The applause goes on, and on, and suddenly the power goes out. Only one spotlight is left.
+moreno: Fellow citizens. This noise is hereby closed. For your own good. And for my peace of mind.
+VOCALISTA: What did we do to you?
+moreno: A square that sings doesn't hear me. Twenty years of speeches, and nobody has ever sung along to one.
+moreno: Do you know how many songs were written for me? None. Not even a demo ever came to my office.
+GUITARRISTA: All of this… for a song?
+moreno: All of this for ORDER! Seals! Police! My microphone!
+NARRADOR: Behind {banda}, somebody in the crowd starts to clap the beat. Then another one. Then everybody.
+LIDER: One more. The last one.
+pelea: moreno | gana: final_gana | amigo: final_amigo | pierde: final_pierde
+
+# final_gana
+fondo: FESTIVAL-2
+NARRADOR: The biggest seal breaks in half. El Moreno looks for his speech, but nobody is looking at the paper.
+moreno: And now what do they do?
+VOCALISTA: Now comes the next one.
+NARRADOR: El Moreno is left standing among the people. Without meaning to, he nods on the beat.
+sigue: final_todos
+
+# final_amigo
+fondo: FESTIVAL-2
+NARRADOR: El Moreno turns the cassette over and over. It has his name on it, written by hand.
+moreno: My name doesn't rhyme with anything… And still, you tried.
+moreno: The closing is cancelled. Everything is cancelled. How does the chorus go?
+VIENTOS: It's easy. It's all shouting.
+sigue: final_todos
+
+# final_pierde
+fondo: FESTIVAL-2
+NARRADOR: The amplifiers go off, one by one. El Moreno smiles. It lasts three seconds.
+NARRADOR: Because the people know the words by now, and nobody can turn down the people.
+BATERISTA: They are the ones playing. They are playing us.
+moreno: And that… where do you unplug it?
+sigue: final_todos
+
+# final_todos
+fondo: FESTIVAL-2
+NARRADOR: That night {banda} played until the sun came up. Nobody stuck up a yellow paper.
+NARRADOR: On some street, another band pulls down the door of a garage. Two flowerpots fall.
+vecino: Here we go again…
+LIDER: Louder!
+fin

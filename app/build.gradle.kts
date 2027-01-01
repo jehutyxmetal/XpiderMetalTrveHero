@@ -14,8 +14,8 @@ android {
         applicationId = "com.jehutyx.apps.trvehero"
         minSdk = 29
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
     }
 
     buildTypes {
@@ -47,6 +47,9 @@ android {
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
+
+// The tests read the script of the story: they run again when only it changes
+tasks.withType<Test>().configureEach { inputs.dir("src/main/assets/story").withPathSensitivity(PathSensitivity.RELATIVE) }
 
 dependencies {
     implementation(libs.androidx.core.ktx)

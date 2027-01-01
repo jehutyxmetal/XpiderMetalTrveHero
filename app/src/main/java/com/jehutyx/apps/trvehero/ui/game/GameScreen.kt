@@ -1,5 +1,6 @@
 package com.jehutyx.apps.trvehero.ui.game
 
+import androidx.compose.ui.res.stringArrayResource
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -691,6 +692,7 @@ private fun GigResult(end: GigEnd) {
     Column(Modifier.padding(bottom = 20.dp)) {
         Figure(stringResource(R.string.gig_money), "+${end.reward.money.withThousands()} $")
         Figure(stringResource(R.string.gig_fans), "+${end.reward.fans.withThousands()}")
+        if (end.gifts.isNotEmpty()) stringArrayResource(R.array.gift_names).let { names -> Figure(stringResource(R.string.gig_gifts), end.gifts.joinToString(", ") { names[it.ordinal] }) }
         if (end.timesOut > 0) Figure(stringResource(R.string.gig_times_out), end.timesOut.toString())
     }
     for ((tool, evolution) in end.evolved) NewTool(tool, evolution, stringResource(R.string.gig_evolved, tool.said(evolution)))

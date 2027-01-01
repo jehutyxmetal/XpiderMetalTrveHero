@@ -1,0 +1,121 @@
+package com.jehutyx.apps.trvehero.ui.story
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.unit.IntSize
+import com.jehutyx.apps.trvehero.R
+import com.jehutyx.apps.trvehero.core.career.Cast
+import com.jehutyx.apps.trvehero.core.career.Member
+import com.jehutyx.apps.trvehero.core.game.CrowdPose
+import com.jehutyx.apps.trvehero.ui.game.PixelCrowd
+import com.jehutyx.apps.trvehero.ui.game.PixelPlayers
+import com.jehutyx.apps.trvehero.ui.game.PixelSheet
+import com.jehutyx.apps.trvehero.ui.game.column
+import com.jehutyx.apps.trvehero.ui.game.picture
+import com.jehutyx.apps.trvehero.ui.game.pixelCrowd
+import com.jehutyx.apps.trvehero.ui.game.pixelPlayers
+
+/** What somebody does in a battle. */
+internal enum class Mood { WAIT, WEAK, RUN, STRIKE, RAMPAGE, CAST, GIVE, HURT, HAPPY, DOWN, PREPARE, UNLEASH, FINISH }
+
+/** The poses of the template for the battles, in the order of its columns. */
+private enum class FightPose { DOWN, HURT, KNEEL, PRAY, SURPRISED, SCARED, FURY, STAND }
+
+/** The states of those of the towns, in the order of their template. */
+private enum class FolkPose { QUIET, WALK, RUN, FURY, TIRED, FAST, DRUNK, ASLEEP, FEAR, CONFUSED, SAD, EXCITED, EUPHORIC }
+
+/** Everybody in a battle, with the poses that the template of the author has for each one. */
+internal class FightFigures(private val fights: PixelSheet, private val folk: PixelSheet, private val heroes: PixelSheet, private val crowd: PixelCrowd, private val players: PixelPlayers) {
+    /**
+     * @param member who it is in the band, to play what it plays. Null for a rival
+     * @param looksRight to where the others are
+     * @param beat counts slowly while they wait, for each one to breathe
+     */
+    fun DrawScope.drawFigure(who: Int, member: Member?, mood: Mood, looksRight: Boolean, beat: Float, x: Float, floor: Float, dot: Int, filter: ColorFilter?) {
+        val isOdd = beat.toInt() % 2 != 0
+        val dip = if (isOdd && (mood == Mood.WAIT || mood == Mood.WEAK)) 1 else 0
+        fun fight(pose: FightPose, isToRight: Boolean) = with(fights) { draw(who, pose.ordinal, x, floor, dot, isMirrored = isToRight != looksRight, filter = filter, dip = dip) }
+        when {
+            who >= Cast.FOLK -> {
+                val pose = when (mood) {
+                    Mood.WAIT, Mood.FINISH -> FolkPose.QUIET
+                    Mood.WEAK -> FolkPose.TIRED
+                    Mood.RUN -> FolkPose.FAST
+                    Mood.STRIKE, Mood.RAMPAGE, Mood.PREPARE, Mood.UNLEASH -> FolkPose.FURY
+                    Mood.CAST -> FolkPose.EUPHORIC
+                    Mood.GIVE -> FolkPose.WALK
+                    Mood.HURT -> FolkPose.FEAR
+                    Mood.HAPPY -> FolkPose.EXCITED
+                    Mood.DOWN -> FolkPose.ASLEEP
+                }
+                with(folk) { draw(who - Cast.FOLK, pose.ordinal, x, floor, dot, isMirrored = !looksRight, filter = filter, dip = dip) }
+            }
+            who < Cast.PEOPLE -> {
+                fun person(pose: CrowdPose, isToRight: Boolean) = with(crowd.people) { draw(who, pose.column, x, floor, dot, isMirrored = isToRight != looksRight, filter = filter, dip = dip) }
+                when (mood) {
+                    Mood.WAIT, Mood.FINISH -> person(CrowdPose.WALK, false)
+                    Mood.RUN -> person(if (isOdd) CrowdPose.RUN else CrowdPose.WALK, false)
+                    Mood.STRIKE -> person(CrowdPose.STICK, true)
+                    Mood.GIVE -> person(CrowdPose.PUNCH, true)
+                    Mood.HAPPY -> person(CrowdPose.ARMS_UP, false)
+                    Mood.WEAK -> fight(FightPose.KNEEL, false)
+                    Mood.RAMPAGE, Mood.PREPARE, Mood.UNLEASH -> fight(FightPose.FURY, true)
+                    Mood.CAST -> fight(FightPose.PRAY, false)
+                    Mood.HURT -> fight(FightPose.HURT, false)
+                    Mood.DOWN -> fight(FightPose.DOWN, false)
+                }
+            }
+            who < Cast.HERO -> {
+                val isTurtle = who == Cast.HERO - 1
+                when (mood) {
+                    Mood.WAIT, Mood.RUN, Mood.GIVE, Mood.HAPPY, Mood.FINISH -> animal(who, if (mood == Mood.RUN && isOdd) 1 else 0, x, floor, dot, looksRight, filter, dip)
+                    // The template has no other pose for it
+                    Mood.DOWN -> if (isTurtle) withTransform({ scale(1f, -1f, Offset(x, floor - 12f * dot)) }) { animal(who, 0, x, floor, dot, looksRight, filter, 0) } else fight(FightPose.DOWN, false)
+                    else -> if (isTurtle) animal(who, 2, x, floor, dot, looksRight, filter, dip) else when (mood) {
+                        Mood.WEAK -> fight(FightPose.KNEEL, false)
+                        Mood.CAST -> fight(FightPose.PRAY, false)
+                        Mood.HURT -> fight(FightPose.HURT, false)
+                        else -> fight(FightPose.FURY, true)
+                    }
+                }
+            }
+            who < Cast.GUITARIST -> when (mood) {
+                Mood.WAIT, Mood.RUN, Mood.GIVE, Mood.HAPPY, Mood.FINISH -> fight(FightPose.STAND, who != Cast.AXOLOTL)
+                Mood.WEAK -> fight(FightPose.KNEEL, true)
+                Mood.STRIKE, Mood.RAMPAGE, Mood.PREPARE, Mood.UNLEASH -> fight(FightPose.FURY, true)
+                Mood.CAST -> fight(FightPose.PRAY, true)
+                Mood.HURT -> fight(FightPose.HURT, true)
+                Mood.DOWN -> fight(FightPose.DOWN, true)
+            }
+            // The musicians of the game are not in the template: they play, lift their arms and fall
+            else -> {
+                fun hero(column: Int) = with(heroes) { draw(who - Cast.HERO, column, x, floor, dot, isMirrored = !looksRight, filter = filter) }
+                when (mood) {
+                    Mood.CAST, Mood.HAPPY -> hero(2)
+                    Mood.DOWN -> withTransform({ rotate(if (looksRight) -90f else 90f, Offset(x, floor - 14f * dot)) }) { with(players) { drawWho(who, x, floor, dot, filter) } }
+                    Mood.HURT -> hero(1)
+                    else -> if (member != null) with(players) {
+                        drawPlayer(member, x, floor - dot * 3, dot, beat, energy = if (mood == Mood.STRIKE) 0.6f else 0.3f, isLeft = !looksRight, filter = filter)
+                    } else hero(if (mood == Mood.STRIKE || mood == Mood.RAMPAGE) 3 + beat.toInt() % 2 else beat.toInt() % 2)
+                }
+            }
+        }
+    }
+
+    private fun DrawScope.animal(who: Int, column: Int, x: Float, floor: Float, dot: Int, looksRight: Boolean, filter: ColorFilter?, dip: Int) =
+        with(crowd.animals) { draw(who - Cast.PEOPLE, column, x, floor, dot, isMirrored = looksRight, filter = filter, dip = dip) }
+}
+
+@Composable
+internal fun fightFigures(): FightFigures {
+    val fights = picture(R.drawable.pixel_fight)
+    val folk = picture(R.drawable.pixel_folk)
+    val heroes = picture(R.drawable.pixel_heroes)
+    val crowd = pixelCrowd()
+    val players = pixelPlayers()
+    return remember(fights, folk, heroes, crowd, players) { FightFigures(PixelSheet(fights, IntSize(72, 60)), PixelSheet(folk, IntSize(72, 60)), PixelSheet(heroes, IntSize(80, 56)), crowd, players) }
+}

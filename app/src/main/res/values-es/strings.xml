@@ -436,6 +436,26 @@
         <item>Rubio</item>
         <item>Cara pintada</item>
         <item>Vikingo</item>
+        <item>Campesino</item>
+        <item>Vaquero</item>
+        <item>Charro</item>
+        <item>Señor de guayabera</item>
+        <item>Taquero de pueblo</item>
+        <item>Obrero</item>
+        <item>Mariachi</item>
+        <item>Panadero de pueblo</item>
+        <item>Joven urbano</item>
+        <item>Abuelo</item>
+        <item>Campesina</item>
+        <item>Adelita</item>
+        <item>Vendedora</item>
+        <item>Abuela</item>
+        <item>Tehuana</item>
+        <item>Joven urbana</item>
+        <item>Cocinera</item>
+        <item>Artesana</item>
+        <item>Estudiante</item>
+        <item>China poblana</item>
     </string-array>
     <string-array name="tool_names">
         <item>Guitarra eléctrica</item>
@@ -499,4 +519,280 @@
         <item>Micrófono de Hueso</item>
         <item>Micrófono Celestial</item>
     </string-array>
+    <string name="story_file">story/es.txt</string>
+    <string name="story">Historia</string>
+    <string name="story_with">Con historia</string>
+    <string name="story_without">Solo conciertos</string>
+    <string name="story_with_desc">Diálogos y peleas entre los conciertos, según avanza la banda. Se pueden saltar. No se cambia después.</string>
+    <string name="story_without_desc">La carrera de siempre, sin diálogos ni peleas. No se cambia después.</string>
+    <string name="story_begin">Comenzar la historia</string>
+    <string name="story_continue">Continuar la historia</string>
+    <string name="story_leave">Salir a la carrera</string>
+    <string name="story_next">Seguir</string>
+    <string name="story_skip">Saltar el diálogo</string>
+    <string name="story_skip_to_battle">Irás directo a la próxima pelea.</string>
+    <string name="story_skip_to_end">Irás directo a los conciertos.</string>
+    <string name="story_skip_battle">Saltar la pelea</string>
+    <string name="story_skip_battle_why">La historia seguirá como si la hubieras ganado, pero sin recompensa.</string>
+    <string name="story_stay">Seguir aquí</string>
+    <string name="battle_turn">Turno de %1$s</string>
+    <string name="battle_against">Contra %1$s</string>
+    <string name="battle_fight">Pelear</string>
+    <string name="battle_magic">Magia</string>
+    <string name="battle_gift">Ofrecer regalo</string>
+    <string name="battle_whom">¿A quién?</string>
+    <string name="battle_which">¿Qué le ofreces?</string>
+    <string name="battle_no_energy">Falta energía para la magia.</string>
+    <string name="battle_gift_count">Quedan %1$d</string>
+    <string name="battle_strikes">%1$s ataca</string>
+    <string name="battle_prepares">%1$s prepara su ataque final</string>
+    <string name="battle_ready">Prepara su ataque final</string>
+    <string name="battle_rampage">%1$s arremete contra todos</string>
+    <string name="battle_casts">%1$s usa %2$s</string>
+    <string name="battle_gives">%1$s ofrece: %2$s</string>
+    <string name="battle_falls">%1$s cae.</string>
+    <string name="battle_loves">¡A %1$s le encanta!</string>
+    <string name="battle_likes">A %1$s le agrada, pero no es lo que más le gusta.</string>
+    <string name="battle_is_friend">¡%1$s ya no quiere pelear!</string>
+    <string name="battle_guarded">Protección</string>
+    <string name="battle_calmed">Calma</string>
+    <string name="battle_delayed">Retraso</string>
+    <string name="battle_won">¡Ganaron la pelea!</string>
+    <string name="battle_friends">¡Hicieron un amigo!</string>
+    <string name="battle_lost">La banda cayó</string>
+    <string name="battle_life_said">vida %1$d de %2$d</string>
+    <string name="battle_energy_said">energía %1$d de %2$d</string>
+    <string name="battle_sympathy_said">simpatía %1$d de %2$d</string>
+    <string-array name="magic_names">
+        <item>Fuego</item>
+        <item>Agua</item>
+        <item>Tierra</item>
+        <item>Aire</item>
+        <item>Sagrado</item>
+    </string-array>
+    <string-array name="magic_hints">
+        <item>Fuego: un golpe fuerte a uno. Usa %1$d de energía.</item>
+        <item>Agua: cura a uno. Usa %1$d de energía.</item>
+        <item>Tierra: protege a la banda. Usa %1$d de energía.</item>
+        <item>Aire: daña a todos los rivales y los deja al final. Usa %1$d de energía.</item>
+        <item>Sagrado: levanta a un caído o cura a todos. Usa %1$d de energía.</item>
+    </string-array>
+    <string-array name="gift_names">
+        <item>Pan dulce</item>
+        <item>Demo en casete</item>
+        <item>Café de olla</item>
+        <item>Vela</item>
+        <item>Maíz</item>
+        <item>Copal</item>
+    </string-array>
+    <string-array name="gift_hints">
+        <item>Para caerle bien al rival</item>
+        <item>Para caerle bien al rival</item>
+        <item>Calma al rival: pega la mitad</item>
+        <item>Un espíritu cura a la banda</item>
+        <item>Un espíritu protege a la banda</item>
+        <item>Un espíritu daña a los rivales</item>
+    </string-array>
+    <string name="battle_threatens">%1$s va a atacar</string>
+    <string name="battle_touch">Toca la pantalla cuando el anillo se cierre.</string>
+    <string name="battle_touch_parry">¡Parry! Toca justo cuando el anillo se cierre.</string>
+    <string name="battle_perfect">¡Justo!</string>
+    <string name="battle_near">Casi</string>
+    <string name="battle_missed">Fuera de ritmo</string>
+    <string name="battle_parry">¡Parry!</string>
+    <string name="battle_counters">%1$s contraataca.</string>
+    <string name="game_battles">Peleas de la historia</string>
+    <string name="game_battle_beat">Golpear al ritmo</string>
+    <string name="game_battle_beat_desc">Toca al ritmo para pegar más fuerte y para detener los golpes. Sin esto, la banda siempre detiene una parte.</string>
+    <string name="game_battle_music">Música de las peleas</string>
+    <string name="game_battle_music_desc">Marca el ritmo de los golpes.</string>
+    <string name="strength">Fuerza de la banda</string>
+    <string name="strength_short">Fuerza</string>
+    <string name="strength_why">Así pelea cada quien en la historia. Las estrellas de los conciertos dan vida, los instrumentos que evolucionan dan ataque y magia, y las peleas suben el nivel de cada puesto.</string>
+    <string name="strength_level">Nivel %1$d</string>
+    <string name="strength_life">Vida %1$d</string>
+    <string name="strength_attack">Ataque %1$d</string>
+    <string name="strength_magic">Magia %1$d</string>
+    <string name="strength_fans">Tus fans: una vez por pelea, el público cura a todos el %1$d %% de su vida.</string>
+    <string name="strength_no_fans">Con %1$d fans, el público podrá ayudar una vez por pelea.</string>
+    <string name="shop_gifts">Regalos</string>
+    <string name="shop_gifts_why">Para las peleas de la historia. Se gastan al usarlos.</string>
+    <string name="shop_gift_count">Tienes %1$d</string>
+    <string name="shop_gift_full">No caben más</string>
+    <string name="gig_gifts">Regalos del público</string>
+    <string name="battle_cheer">Público</string>
+    <string name="battle_cheers">¡El público apoya a %1$s!</string>
+    <string name="battle_learned">Experiencia: +%1$d</string>
+    <string name="battle_level">¡Nivel %1$d! %2$s</string>
+    <string name="battle_prize">Regalo: %1$s</string>
+
+    <!-- The bosses, in the order of their drawings -->
+    <string-array name="boss_states">
+        <item>Quieto</item>
+        <item>Caminar</item>
+        <item>Correr</item>
+        <item>Furia</item>
+        <item>Cansado</item>
+        <item>Acelerado</item>
+        <item>Borracho</item>
+        <item>Dormido</item>
+        <item>Miedo</item>
+        <item>Confuso</item>
+        <item>Triste</item>
+        <item>Emocionado</item>
+        <item>Eufórico</item>
+        <item>Golpeado</item>
+    </string-array>
+    <string-array name="boss_about">
+        <item>Un perro callejero que se vuelve loco y ladra cuando la banda toca, atacando sin motivo.</item>
+        <item>Un motociclista imprudente que siempre ocasiona accidentes, se cruza sin fijarse y ruge su motor.</item>
+        <item>Un pandillero de las calles mexicanas, ágil y peligroso con su navaja de resorte.</item>
+        <item>Un carismático y feroz músico de banda grupera, con botas picudas y sombrero.</item>
+        <item>Una señora de carácter firme que vende quesadillas en la calle. Defiende su puesto con comal de hierro y aceite hirviendo.</item>
+        <item>Un chavo que aparta lugares y ayuda a salir a los carros en la calle. Usa su trapo rojo como señalador y arma mortal.</item>
+        <item>Una chica de la alta sociedad que se queja de todo, graba historias y arma berrinches. Su papá influyente la saca de cualquier bronca.</item>
+        <item>Chofer de taxi muy colérico que siempre se pasa los altos y rebasa a lo loco. Cuando hay bronca, llama por radio a todos sus cuates.</item>
+        <item>Un cobrador implacable que persigue a los deudores a domicilio para entregar notificaciones de pago.</item>
+        <item>Una monja devota que se horroriza con la música estruendosa de la banda y la trata como perdición. Busca purificar a los músicos.</item>
+        <item>Según ella es famosa, y si algo no le parece se queja en vivo con sus fans. Desata campañas de cancelación y hordas de seguidores.</item>
+        <item>Se la pasa tomando en la banqueta y te echa pláticas interminables y aburridas que nadie pidió.</item>
+        <item>El oficial corrupto y prepotente que abusa de su autoridad. Usa su macana, su arma de cargo y su patrulla para extorsionar a cualquiera.</item>
+        <item>Líder político narcisista que odia la música de la banda y hará lo que sea por clausurar su concierto final.</item>
+    </string-array>
+    <string-array name="boss_weapons">
+        <item>La rabia</item>
+        <item>Acelerón ruidoso</item>
+        <item>Navaja de bolsillo</item>
+        <item>Su acordeón amplificado</item>
+        <item>Comal y aceite</item>
+        <item>Trapo, franela y cubeta</item>
+        <item>Smartphone y papá empresario</item>
+        <item>Radio CB, cruceta y flota de taxis</item>
+        <item>Avisos de pago y tabla portapapeles</item>
+        <item>Rezos, rosario y agua bendita</item>
+        <item>Celular y legión de seguidores</item>
+        <item>Su caguama bien fría y plática pesada</item>
+        <item>Macana, pistola y patrulla</item>
+        <item>Política, clausuras y fuerza pública</item>
+    </string-array>
+    <string-array name="boss_attack_names">
+        <item>Rabia furiosa</item>
+        <item>Ladrido ensordecedor</item>
+        <item>Embestida salvaje</item>
+        <item>Tornado de mordidas</item>
+        <item>Acelerón retumbante</item>
+        <item>Embestida contraflujo</item>
+        <item>Caballito descontrolado</item>
+        <item>Torbellino de escape</item>
+        <item>Filo del barrio</item>
+        <item>Corte en cruz</item>
+        <item>Silbido y embestida</item>
+        <item>Tornado de navajas</item>
+        <item>Acordeonazo trueno</item>
+        <item>Embestida grupera</item>
+        <item>Rugido de tigre</item>
+        <item>Torbellino de notas</item>
+        <item>Comalazo de hierro</item>
+        <item>Lluvia de aceite hirviendo</item>
+        <item>Vaporazo de la olla</item>
+        <item>Tornado de antojitos</item>
+        <item>Franelazo maestro</item>
+        <item>¡Viene, viene!</item>
+        <item>Cubetazo de agua sucia</item>
+        <item>Remolino de franela</item>
+        <item>¡Papá, sácame de aquí!</item>
+        <item>Berrinche viral</item>
+        <item>¿Sabes quién es mi papá?</item>
+        <item>Tarjetazo VIP</item>
+        <item>Llamado a la base</item>
+        <item>Cerrón mortal</item>
+        <item>Palazo de cruceta</item>
+        <item>Bocinazo retumbante</item>
+        <item>Tormenta de avisos</item>
+        <item>Embestida en motito</item>
+        <item>Embargo inmediato</item>
+        <item>Recargo moratorio</item>
+        <item>Rezos exorcistas</item>
+        <item>Agua bendita purificadora</item>
+        <item>Clamor celestial</item>
+        <item>Expulsión de pecadores</item>
+        <item>Funa masiva</item>
+        <item>¡Ataquen, mis seguidores!</item>
+        <item>Flash de aro de luz</item>
+        <item>Directo de reclamos</item>
+        <item>Plática interminable</item>
+        <item>Chorro de espuma</item>
+        <item>El filósofo de banqueta</item>
+        <item>Remolino etílico</item>
+        <item>Macanazo represivo</item>
+        <item>Disparo de cargo</item>
+        <item>Embestida de patrulla</item>
+        <item>La mordida / Multa total</item>
+        <item>Clausura municipal</item>
+        <item>Desvío de recursos</item>
+        <item>Fuerza pública</item>
+        <item>Discurso demagógico</item>
+    </string-array>
+    <string-array name="boss_attack_hints">
+        <item>Mordida con espuma</item>
+        <item>Sónico contra la banda</item>
+        <item>Frenesí de garras</item>
+        <item>Remolino de rabia</item>
+        <item>Onda sonora de escape</item>
+        <item>Corte de carril suicida</item>
+        <item>Wheelie desbocado</item>
+        <item>Dona ruidosa de humo</item>
+        <item>Navajazo rápido</item>
+        <item>Doble tajo cruzado</item>
+        <item>Llamado de barrio</item>
+        <item>Remolino de acero</item>
+        <item>Onda sónica de fuelle</item>
+        <item>Huapango destructor</item>
+        <item>Fuelle salvaje de notas</item>
+        <item>Remolino musical</item>
+        <item>Golpe contundente</item>
+        <item>Fritura abrasiva</item>
+        <item>Estallido de vapor</item>
+        <item>Torbellino del comal</item>
+        <item>Látigo de trapo sónico</item>
+        <item>Estampida de tráfico</item>
+        <item>Ráfaga de calle</item>
+        <item>Ciclón apartalugares</item>
+        <item>Invocación paterna</item>
+        <item>Historia de queja en redes</item>
+        <item>Abuso de influencias</item>
+        <item>Avalancha de privilegios</item>
+        <item>¡Paro de taxistas!</item>
+        <item>Rebase imprudente</item>
+        <item>Herramienta del sindicato</item>
+        <item>Claxon ensordecedor</item>
+        <item>Lluvia de requerimientos</item>
+        <item>Cobranza motorizada</item>
+        <item>Reposesión de bienes</item>
+        <item>Intereses acumulados</item>
+        <item>Oración de purificación</item>
+        <item>Lluvia consagrada</item>
+        <item>Coro de campanas</item>
+        <item>Santuario sagrado</item>
+        <item>Campaña de cancelación</item>
+        <item>Horda de fans</item>
+        <item>Ceguera digital</item>
+        <item>Tormenta de quejas</item>
+        <item>Aburrimiento mortal</item>
+        <item>Caguamazo frío</item>
+        <item>Abrazo de compadre</item>
+        <item>Tornado de caguamas</item>
+        <item>Tunda de autoridad</item>
+        <item>Fuego disuasivo</item>
+        <item>Ronda descontrolada</item>
+        <item>Abuso de poder</item>
+        <item>Sellos de clausura</item>
+        <item>Avalancha de corrupción</item>
+        <item>Desalojo del concierto</item>
+        <item>Ondas de propaganda</item>
+    </string-array>
+    <string name="boss_fight">¡A pelear!</string>
+    <string name="boss_speed">Velocidad %1$d</string>
+    <string name="boss_weapon">Arma: %1$s</string>
+    <string name="boss_attacks">Ataques finales</string>
 </resources>

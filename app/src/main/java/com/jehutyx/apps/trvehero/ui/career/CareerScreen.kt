@@ -1,5 +1,8 @@
 package com.jehutyx.apps.trvehero.ui.career
 
+import com.jehutyx.apps.trvehero.core.battle.Gift
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.material.icons.outlined.SportsMma
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +29,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
@@ -103,27 +107,35 @@ import kotlinx.coroutines.flow.first
 
 /** The band and its concerts. Without a band, the first thing is to make one. */
 @Composable
-fun CareerScreen(viewModel: CareerViewModel, onOpenGig: (Gig) -> Unit, onOpenShop: () -> Unit, onOpenBand: () -> Unit, onOpenCareers: () -> Unit, onBack: () -> Unit) {
+fun CareerScreen(viewModel: CareerViewModel, onOpenGig: (Gig) -> Unit, onOpenShop: () -> Unit, onOpenBand: () -> Unit, onOpenCareers: () -> Unit, onOpenStory: (Gig?) -> Unit, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val prepared by viewModel.prepared.collectAsStateWithLifecycle()
     val themes by viewModel.themes.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.prepareSongs() }
     val now = state ?: return
-    val band = now.band ?: return BandScreen(viewModel, isNew = true, onBack = onBack, onSaved = {})
-    if (!band.hasStarted) return SetupScreen(viewModel, band, now, onOpenBand, onOpenCareers, onBack)
+    val band = now.band ?: return BandScreen(viewModel, isNew = true, onBack = onBack, onSaved = { if (it) onOpenStory(null) })
+    if (!band.hasStarted) return SetupScreen(viewModel, band, now, onOpenBand, onOpenCareers, { onOpenStory(null) }, onBack)
     // Another career begins at the top
     key(band.id) {
         // The first one that was never finished, not to look for it
         val next = Gig.all.find { it.isOpen(now.allStars) && (now.stars[it] ?: 0) == 0 && (now.pool.canPlay || it in prepared) }
-        val footer: (@Composable ColumnScope.() -> Unit)? = if (next == null) null else {
-            { Choice(stringResource(R.string.career_next, stringResource(next.venue.label), next.number + 1), isMain = true, icon = Icons.Outlined.PlayArrow) { onOpenGig(next) } }
+        val chapter = now.chapter
+        var isStrengthShown by rememberSaveable { mutableStateOf(false) }
+        if (isStrengthShown) StrengthSheet(band, now.allStars) { isStrengthShown = false }
+        val footer: (@Composable ColumnScope.() -> Unit)? = if (chapter != null) {
+            { Choice(stringResource(if (now.isStoryBegun) R.string.story_continue else R.string.story_begin), isMain = true, icon = Icons.Outlined.AutoStories) { onOpenStory(null) } }
+        } else if (next == null) null else {
+            { Choice(stringResource(R.string.career_next, stringResource(next.venue.label), next.number + 1), isMain = true, icon = Icons.Outlined.PlayArrow) { if (now.isToldBefore(next)) onOpenStory(next) else onOpenGig(next) } }
         }
         Page(stringResource(R.string.career), onBack, footer = footer) {
-            item { BandCard(band, now.allStars, onOpenShop, onOpenBand, onOpenCareers) }
+            item { BandCard(band, now.allStars, onOpenShop, onOpenBand, onOpenCareers, onOpenStrength = if (now.hasStory) ({ isStrengthShown = true }) else null) }
             if (now.pool.wanted == 0) item { Text(stringResource(R.string.career_no_songs), Modifier.padding(bottom = 40.dp)) }
             Venue.entries.forEach { venue ->
                 item(key = venue.name) {
-                    VenueRows(venue, now.stars, themes, isOpen = now.allStars >= venue.stars, canPlay = { now.pool.canPlay || it in prepared }, missing = venue.stars - now.allStars, onOpenGig)
+                    VenueRows(venue, now.stars, themes, isOpen = now.allStars >= venue.stars, canPlay = { now.pool.canPlay || it in prepared }, missing = venue.stars - now.allStars) { gig ->
+                        // What is told before it goes first
+                        if (now.isToldBefore(gig)) onOpenStory(gig) else onOpenGig(gig)
+                    }
                 }
             }
         }
@@ -132,7 +144,7 @@ fun CareerScreen(viewModel: CareerViewModel, onOpenGig: (Gig) -> Unit, onOpenSho
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BandCard(band: Band, stars: Int, onOpenShop: () -> Unit, onOpenBand: () -> Unit, onOpenCareers: () -> Unit) = Column(Modifier.fillMaxWidth().padding(bottom = 40.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+private fun BandCard(band: Band, stars: Int, onOpenShop: () -> Unit, onOpenBand: () -> Unit, onOpenCareers: () -> Unit, onOpenStrength: (() -> Unit)?) = Column(Modifier.fillMaxWidth().padding(bottom = 40.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
     BandFace(band.image, band.logo, band.color, Modifier.size(if (band.isClassic) 172.dp else 120.dp))
     if (!band.isClassic) BandOnStage(band.lineup, Modifier.height(150.dp))
     Text(band.name.uppercase(), style = MaterialTheme.typography.headlineLarge.lit(), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -146,9 +158,10 @@ private fun BandCard(band: Band, stars: Int, onOpenShop: () -> Unit, onOpenBand:
         Tag(stringResource(R.string.career_money, band.money.withThousands()), Neon.Green)
         if (band.songLength != SongLength.ANY) Tag(stringResource(R.string.length_tag, band.songLength.minutes), Neon.Marigold)
     }
-    ActionRow(listOf(
+    ActionRow(listOfNotNull(
         Action(Icons.Outlined.ShoppingCart, stringResource(R.string.shop), Neon.Solar, onClick = onOpenShop),
         Action(Icons.Outlined.Groups, stringResource(R.string.band_edit), onClick = onOpenBand),
+        onOpenStrength?.let { Action(Icons.Outlined.SportsMma, stringResource(R.string.strength_short), Neon.Crimson, onClick = it) },
         Action(Icons.Outlined.SwapHoriz, stringResource(R.string.careers), Neon.Marigold, onClick = onOpenCareers)
     ), Modifier.padding(top = 4.dp))
 }
@@ -201,10 +214,14 @@ private fun FlowRowOfTwo(first: @Composable () -> Unit, second: @Composable () -
         Box(Modifier.align(Alignment.CenterVertically)) { second() }
     }
 
-/** To make a band for another career, and to change how the one that is played looks. */
+/**
+ * To make a band for another career, and to change how the one that is played looks.
+ *
+ * @param onSaved gets whether its story begins now
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun BandScreen(viewModel: CareerViewModel, isNew: Boolean, onBack: () -> Unit, onSaved: () -> Unit) {
+fun BandScreen(viewModel: CareerViewModel, isNew: Boolean, onBack: () -> Unit, onSaved: (Boolean) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val now = state ?: return
     val band = if (isNew) null else now.band
@@ -215,6 +232,7 @@ fun BandScreen(viewModel: CareerViewModel, isNew: Boolean, onBack: () -> Unit, o
     var image by rememberSaveable { mutableStateOf(band?.image.orEmpty()) }
     var credit by rememberSaveable { mutableStateOf(band?.imageCredit.orEmpty()) }
     var picksSongs by rememberSaveable { mutableStateOf(false) }
+    var hasStory by rememberSaveable { mutableStateOf(true) }
     val saver = listSaver<Lineup, String>({ listOf(it.membersText, it.wonText) }, { Lineup.of(it[0], it[1]) })
     var lineup by rememberSaveable(stateSaver = saver) { mutableStateOf(band?.lineup ?: Lineup().named(Random.Default)) }
     // The player has to say it: nothing is chosen at first
@@ -248,12 +266,22 @@ fun BandScreen(viewModel: CareerViewModel, isNew: Boolean, onBack: () -> Unit, o
         ) {
             if (isWrong) return@Choice
             val look = Band(called, Logo(dots), color, image = image, imageCredit = credit, picksSongs = picksSongs, hasStarted = !picksSongs, lineup = lineup.named(Random.Default), isClassic = isClassic, songLength = length ?: SongLength.ANY)
-            if (isNew) viewModel.add(look) else viewModel.saveLook(look)
-            onSaved()
+            // The songs are chosen before the story
+            if (isNew) viewModel.add(look, hasStory) { onSaved(hasStory && !picksSongs) } else {
+                viewModel.saveLook(look)
+                onSaved(false)
+            }
         }
     }
     Page(stringResource(if (band == null) R.string.band_new else R.string.band_edit), onBack, footer = footer) {
         item { LineField(name, { name = it.take(Band.LONGEST_NAME) }, stringResource(R.string.band_name)) }
+        if (isNew) item {
+            Column(Modifier.padding(top = 32.dp), Arrangement.spacedBy(8.dp)) {
+                Label(R.string.story)
+                Segments(listOf(true, false), hasStory, { stringResource(if (it) R.string.story_with else R.string.story_without) }) { hasStory = it }
+                Hint(stringResource(if (hasStory) R.string.story_with_desc else R.string.story_without_desc))
+            }
+        }
         if (isNew) item {
             Column(Modifier.padding(top = 32.dp), Arrangement.spacedBy(8.dp)) {
                 Label(R.string.career_songs)
@@ -342,7 +370,18 @@ fun ShopScreen(viewModel: CareerViewModel, onBack: () -> Unit) {
     val band = state?.band ?: return
     // What there is to spend is always in sight
     Page(stringResource(R.string.shop), onBack, end = { Tag(stringResource(R.string.career_money, band.money.withThousands()), Neon.Green) }) {
-        item { Hint(stringResource(R.string.shop_why)) }
+        // Who came for a gift before a battle finds them first
+        if (state?.hasStory == true) {
+            item(key = "gifts") {
+                Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Badge(GearKind.entries.size, 32.dp, Modifier.padding(end = 12.dp))
+                    Text(stringResource(R.string.shop_gifts).uppercase(), Modifier.semantics { heading() }, Neon.Solar, style = MaterialTheme.typography.headlineSmall)
+                }
+                Hint(stringResource(R.string.shop_gifts_why), Modifier.padding(bottom = 8.dp))
+            }
+            items(Gift.entries, key = { it.name }) { gift -> GiftRow(band, gift) { viewModel.buy(gift) } }
+        }
+        item { Hint(stringResource(R.string.shop_why), Modifier.padding(top = if (state?.hasStory == true) 40.dp else 0.dp)) }
         GearKind.entries.forEach { kind ->
             item(key = kind.name) {
                 Row(Modifier.padding(top = 40.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -353,6 +392,19 @@ fun ShopScreen(viewModel: CareerViewModel, onBack: () -> Unit) {
             }
             items(Gear.entries.filter { it.kind == kind }, key = { it.name }) { gear -> GearRow(band, gear, { viewModel.buy(gear) }, { viewModel.use(gear) }) }
         }
+    }
+}
+
+@Composable
+private fun GiftRow(band: Band, gift: Gift, onBuy: () -> Unit) = Column(Modifier.padding(vertical = 4.dp).neonPanel()) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringArrayResource(R.array.gift_names)[gift.ordinal])
+            Hint(stringArrayResource(R.array.gift_hints)[gift.ordinal])
+            Text(stringResource(R.string.shop_gift_count, band.gifts[gift] ?: 0), color = Neon.Turquoise, style = MaterialTheme.typography.labelLarge)
+        }
+        if ((band.gifts[gift] ?: 0) >= Gift.MOST) Tag(stringResource(R.string.shop_gift_full), Neon.Green)
+        else SmallButton(stringResource(R.string.career_money, gift.price), color = Neon.Solar, isEnabled = band.canBuy(gift), onClick = onBuy)
     }
 }
 
