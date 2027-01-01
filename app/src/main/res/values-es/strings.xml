@@ -27,6 +27,13 @@
     <string name="game_fury_full">100 %</string>
     <string name="game_rooster">Gallo de la Furia</string>
     <string name="game_rooster_desc">Sale y canta al empezar la Furia.</string>
+    <string name="pixel_hero">Héroe</string>
+    <string name="pixel_rooster">Gallo</string>
+    <string name="pixel_axolotl">Ajolote</string>
+    <string name="pixel_guitarist">Guitarrista</string>
+    <string name="pixel_bassist">Bajista</string>
+    <string name="pixel_singer">Cantante</string>
+    <string name="pixel_drummer">Baterista</string>
     <string name="hero_rocks">El héroe toca la escoba como una guitarra</string>
     <string name="hero_raises">El héroe levanta la escoba</string>
     <string name="hero_throws">El héroe tira la escoba, decepcionado</string>
@@ -63,7 +70,6 @@
     <string name="game_never_finished">Sin partidas</string>
     <string name="game_normal">Normal</string>
     <string name="game_only_part">Solo una parte</string>
-    <string name="game_other_level">Elegir otro nivel</string>
     <string name="game_other_part">Elegir otra parte</string>
     <string name="game_part">De %1$s a %2$s</string>
     <string name="game_part_end">Final</string>
@@ -76,7 +82,6 @@
     <string name="game_pick_song">Elegir una canción</string>
     <string name="game_recent">Jugadas hace poco</string>
     <string name="game_all_songs">Todas las canciones</string>
-    <string name="game_restart">Empezar de nuevo</string>
     <string name="game_resume">Continuar</string>
     <string name="game_shape">Forma</string>
     <string name="game_shape_bar">Barra</string>
@@ -144,7 +149,7 @@
     <string name="gig_finished">¡Concierto terminado!</string>
     <string name="gig_money">Dinero</string>
     <string name="gig_fans">Fans</string>
-    <string name="gig_times_out">Veces que te echaron</string>
+    <string name="gig_times_out">Veces que el público se hartó</string>
     <string name="gig_back">Volver a la carrera</string>
     <string name="stars_said">%1$d de 5 estrellas</string>
     <string name="difficulty_said">Dificultad %1$d de 5</string>
@@ -182,7 +187,6 @@
     <string name="color_yellow">Amarillo</string>
     <string name="color_green">Verde</string>
     <string name="color_blue">Azul</string>
-    <string name="editor_open">Editar las notas</string>
     <string name="editor_edited">editada</string>
     <string name="editor_back">Volver al editor</string>
     <string name="editor_is_automatic">Notas automáticas</string>
@@ -234,12 +238,12 @@
     <string name="gig_choose">Elegir canciones</string>
     <string name="gig_songs_done">Tocar estas: %1$d</string>
     <string name="gig_how_mine">Elegiste estas canciones antes de empezar la carrera. Un concierto más largo se paga mejor.</string>
-    <string name="gig_how_chance">Tres canciones al azar, del mismo género si hay suficientes.</string>
+    <string name="gig_how_chance">Canciones al azar para este concierto, de su género y su dificultad si hay suficientes.</string>
     <string name="gig_how_festival">El festival toca black metal, death metal y derivados. Si tus canciones no dicen su género, se tocan otras.</string>
     <string name="career_songs">Canciones de los conciertos</string>
     <string name="career_songs_chance">Al azar</string>
     <string name="career_songs_mine">Las elijo yo</string>
-    <string name="career_songs_chance_desc">Tres en cada concierto, según su género y su dificultad. Cuando empiece la carrera ya no se podrán cambiar.</string>
+    <string name="career_songs_chance_desc">De tres a seis en cada concierto, según el lugar, su género y su dificultad. Cuando empiece la carrera ya no se podrán cambiar.</string>
     <string name="career_songs_mine_desc">Ahora eliges las de cada concierto, tantas como quieras. Cuando empiece la carrera ya no se podrán cambiar.</string>
     <string name="band_image">Imagen de la banda</string>
     <string name="image_from_phone">Del teléfono</string>
@@ -253,12 +257,11 @@
     <string name="image_too_many">Openverse no permite más búsquedas por ahora. Prueba mañana, o usa una imagen del teléfono.</string>
     <string name="image_no_answer">No hay respuesta. Revisa la conexión a internet y prueba de nuevo.</string>
     <string name="image_bad">Esa imagen no se puede usar. Prueba con otra.</string>
-    <string name="gig_songs_none">Tres al azar</string>
+    <string name="gig_songs_none">Al azar</string>
     <string name="career_start">Comenzar la carrera</string>
-    <string name="setup_how">Toca un concierto para elegir sus canciones. Empieza con tres al azar, y pueden ser las que quieras.</string>
-    <string name="setup_chance">Tres al azar</string>
-    <string name="setup_chance_festival">Tres al azar, de black y death metal</string>
-    <string name="setup_last">Cuando empiece la carrera, las canciones ya no se podrán cambiar. Los conciertos que no toques tendrán tres al azar.</string>
+    <string name="setup_how">Toca un concierto para elegir sus canciones. Empieza con algunas al azar, y pueden ser las que quieras.</string>
+    <string name="setup_chance">%1$d al azar</string>
+    <string name="setup_last">Cuando empiece la carrera, las canciones ya no se podrán cambiar. Los conciertos que no toques tendrán canciones al azar.</string>
     <string name="careers">Carreras</string>
     <string name="careers_new">Nueva carrera</string>
     <string name="careers_now">En juego</string>
@@ -267,4 +270,206 @@
     <string name="careers_delete_why">Se perderán %1$s, sus %2$d estrellas, su dinero y su equipo. No se puede deshacer.</string>
     <string name="careers_keep">Conservarla</string>
     <string name="band_taken">Otra de tus bandas tiene ese nombre. Elige uno distinto.</string>
+    <string name="game_sounds">Efectos de sonido</string>
+    <string name="game_sounds_desc">Todo lo que se oye además de la canción.</string>
+    <string name="game_sound_count">Cuenta atrás</string>
+    <string name="game_sound_count_desc">Los pitidos antes de la canción.</string>
+    <string name="game_sound_crowd">Público</string>
+    <string name="game_sound_crowd_desc">La ovación del final y los abucheos.</string>
+    <string name="game_sound_crow">Canto del gallo</string>
+    <string name="game_sound_crow_desc">Al empezar la Furia, si el gallo sale.</string>
+    <string name="game_sound_dip">Bajar la música al fallar</string>
+    <string name="game_sound_dip_desc">Por un momento, cuando se te va una nota.</string>
+    <string name="game_failing">Si fallas mucho</string>
+    <string name="game_ends_song">Terminar una canción suelta</string>
+    <string name="game_ends_song_desc">Termina cuando el público se harta. Apagado, siempre tocas hasta el final.</string>
+    <string name="game_ends_gig">Que te echen en la carrera</string>
+    <string name="game_ends_gig_desc">Apagado, tocas hasta el final, pero el concierto se paga menos cada vez que el público se harta.</string>
+    <string name="game_failed">Fin de la canción</string>
+    <string name="game_failed_desc">El público se hartó. No se guarda como récord.</string>
+    <string name="gig_fed_up">El público se hartó: el concierto se pagará menos.</string>
+    <string name="game_play">Jugar</string>
+    <string name="game_restart_short">Reiniciar</string>
+    <string name="game_other_song_short">Otra canción</string>
+    <string name="game_other_level_short">Nivel</string>
+    <string name="game_buttons_short">Botones</string>
+    <string name="editor_open_short">Editar notas</string>
+    <string name="career_next">%1$s · Concierto %2$d</string>
+    <string name="gig_now_next">Sigue</string>
+    <string-array name="gig_names">
+        <item>Noche de %1$s</item>
+        <item>Ritual de %1$s</item>
+        <item>%1$s hasta el amanecer</item>
+        <item>Tormenta de %1$s</item>
+        <item>%1$s en las venas</item>
+        <item>Fuego y %1$s</item>
+    </string-array>
+    <string name="game_frets">Trastes</string>
+    <string name="game_frets_auto">Auto</string>
+    <string name="game_frets_said">%1$d trastes</string>
+    <string name="game_sound_vibrato">Vibrato en las notas largas</string>
+    <string name="game_sound_vibrato_desc">Mueve el dedo mientras sostienes una nota larga: la canción vibra y ganas más puntos. Apagado, ganas los puntos sin el sonido. Por Bluetooth se oye un poco tarde.</string>
+    <string name="game_style">Estilo de juego</string>
+    <string name="game_style_taps">Taps</string>
+    <string name="game_style_path">Camino</string>
+    <string name="game_style_path_said">Camino continuo</string>
+    <string name="game_style_path_desc">Una cinta une todas las notas. Síguela con un dedo sin levantarlo: cuanto más al centro pases, mejor.</string>
+    <string name="game_style_stretches">Tramos</string>
+    <string name="game_style_stretches_said">Tramos con descansos</string>
+    <string name="game_style_stretches_desc">La cinta viene en tramos. Baja el dedo a tiempo en la primera nota, síguela y levántalo en el aro blanco.</string>
+    <string name="game_style_mixed">Mezcla</string>
+    <string name="game_style_mixed_said">Mezclado</string>
+    <string name="game_style_mixed_desc">Las notas sueltas se tocan y los pasajes rápidos se arrastran siguiendo su cinta.</string>
+    <string name="lineup">Integrantes</string>
+    <string name="lineup_classic">Clásica</string>
+    <string name="lineup_pixel">8 bits</string>
+    <string name="lineup_how">Toca a un integrante para cambiar quién es y qué toca.</string>
+    <string name="lineup_classic_desc">La banda del principio a todo color, con las guitarras y baterías de la tienda.</string>
+    <string name="lineup_said">%1$s: %2$s, %3$s</string>
+    <string name="lineup_who">Personaje</string>
+    <string name="lineup_plays">Instrumento</string>
+    <string name="lineup_locked">Se abre con %1$d estrellas</string>
+    <string name="lineup_missing">Faltan %1$d</string>
+    <string name="lineup_evolves">%1$d de %2$d estrellas para evolucionar</string>
+    <string name="lineup_full">Evolución máxima</string>
+    <string name="lineup_bonus">%1$d %% más fans</string>
+    <string name="lineup_why">Cada concierto suma sus estrellas al instrumento que lleva cada integrante. Así evoluciona.</string>
+    <string name="gig_evolved">Evolucionó: %1$s</string>
+    <string name="gig_opened">Nuevo instrumento: %1$s</string>
+    <string name="shop_classic">Se ven con la banda clásica. Los instrumentos de 8 bits evolucionan tocando.</string>
+    <string name="lineup_leader">Líder</string>
+    <string name="lineup_leads">Es el líder: su instrumento atrae el doble de fans</string>
+    <string name="lineup_make_leader">Hacer líder</string>
+    <string name="lineup_random">Al azar</string>
+    <string-array name="post_names">
+        <item>Guitarrista</item>
+        <item>Bajista</item>
+        <item>Vocalista</item>
+        <item>Baterista</item>
+        <item>Vientos</item>
+    </string-array>
+    <string-array name="evolution_names">
+        <item>Común</item>
+        <item>Huichol</item>
+        <item>Nórdica</item>
+        <item>De huesos</item>
+        <item>Celestial</item>
+    </string-array>
+    <string-array name="cast_names">
+        <item>Cholo clásico</item>
+        <item>Gorra de lado</item>
+        <item>Chamarra de cuero</item>
+        <item>Sudadera gigante</item>
+        <item>Chaleco y bandana</item>
+        <item>Grafitero</item>
+        <item>Franela abierta</item>
+        <item>Camiseta y cadena</item>
+        <item>Cholo de la vieja escuela</item>
+        <item>Encapuchado</item>
+        <item>Sombrero de periódico</item>
+        <item>Sombrero de paja</item>
+        <item>Chaleco reflejante</item>
+        <item>Camisa de mezclilla</item>
+        <item>Mandil de herramientas</item>
+        <item>Camiseta y bandana</item>
+        <item>Gorra y mezclilla</item>
+        <item>Faja de carga</item>
+        <item>Toalla al cuello</item>
+        <item>Maestro de obra</item>
+        <item>Taquero</item>
+        <item>Mecánico</item>
+        <item>Cartero</item>
+        <item>Enfermera</item>
+        <item>Barrendero</item>
+        <item>Vendedora de tamales</item>
+        <item>Policía</item>
+        <item>Bombero</item>
+        <item>Repartidor</item>
+        <item>Panadero</item>
+        <item>Xoloitzcuintle</item>
+        <item>Chihuahueño</item>
+        <item>Firulais</item>
+        <item>Perro de rancho</item>
+        <item>Cachorro de barrio</item>
+        <item>Gato naranja</item>
+        <item>Gato negro</item>
+        <item>Gato blanco</item>
+        <item>Gato calicó</item>
+        <item>Gato siamés</item>
+        <item>Gato gris</item>
+        <item>Gato carey</item>
+        <item>Gato tuxedo</item>
+        <item>Gato de azotea</item>
+        <item>Gato callejero</item>
+        <item>Tortuga</item>
+        <item>Héroe</item>
+        <item>Gallo</item>
+        <item>Ajolote</item>
+        <item>Pelirrojo</item>
+        <item>Rubio</item>
+        <item>Cara pintada</item>
+        <item>Vikingo</item>
+    </string-array>
+    <string-array name="tool_names">
+        <item>Guitarra eléctrica</item>
+        <item>Guitarra de la Serpiente de Fuego</item>
+        <item>Guitarra Rúnica de Odín</item>
+        <item>Guitarra de Costillas y Calavera</item>
+        <item>Guitarra de Luz Celestial</item>
+        <item>Bajo eléctrico</item>
+        <item>Bajo del Jaguar de Chaquira</item>
+        <item>Bajo de las Mareas de Thor</item>
+        <item>Bajo de Espina Dorsal</item>
+        <item>Bajo del Coro Celestial</item>
+        <item>Violín</item>
+        <item>Violín del Viento Sagrado</item>
+        <item>Violín de Yggdrasil</item>
+        <item>Violín de Arco de Hueso</item>
+        <item>Violín de Alas de Querubín</item>
+        <item>Arpa</item>
+        <item>Arpa del Quetzal de Sol</item>
+        <item>Arpa de Hielo de Valquiria</item>
+        <item>Arpa de Costillas de Dragón</item>
+        <item>Arpa del Edén Sagrado</item>
+        <item>Flauta</item>
+        <item>Flauta del Pájaro del Sol</item>
+        <item>Cuerno de Valhalla</item>
+        <item>Flauta de Fémur Ancestral</item>
+        <item>Flauta del Aliento Divino</item>
+        <item>Trompeta</item>
+        <item>Trompeta del Jaguar de Fuego</item>
+        <item>Cuerno de Drakkar</item>
+        <item>Trompeta de Cráneo Ancestral</item>
+        <item>Trompeta del Juicio Celestial</item>
+        <item>Tambores de botes de pintura</item>
+        <item>Tambores de Pintura Ritual</item>
+        <item>Tambores de Guerra Rúnicos</item>
+        <item>Tambores de Huesos</item>
+        <item>Tambores del Templo Celestial</item>
+        <item>Xilófono</item>
+        <item>Xilófono de Cuentas de Chaquira</item>
+        <item>Xilófono de Runas de Hielo</item>
+        <item>Xilófono de Costillas</item>
+        <item>Xilófono de Cristal Divino</item>
+        <item>Batería de botes y cubetas</item>
+        <item>Batería de Pintura Ritual</item>
+        <item>Batería de Guerra Rúnica</item>
+        <item>Batería de Huesos</item>
+        <item>Batería del Templo Celestial</item>
+        <item>Acordeón</item>
+        <item>Acordeón del Fuego Cósmico</item>
+        <item>Acordeón del Viento del Norte</item>
+        <item>Acordeón de Costillas de Almas</item>
+        <item>Acordeón del Halo Sagrado</item>
+        <item>Órgano</item>
+        <item>Órgano del Sol Sagrado</item>
+        <item>Órgano Rúnico de Asgard</item>
+        <item>Órgano de Huesos y Criptas</item>
+        <item>Órgano de Catedral Celestial</item>
+        <item>Micrófono</item>
+        <item>Micrófono de Chaquira</item>
+        <item>Micrófono del Trueno</item>
+        <item>Micrófono de Hueso</item>
+        <item>Micrófono Celestial</item>
+    </string-array>
 </resources>

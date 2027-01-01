@@ -208,9 +208,9 @@ Inspirada en los cuadros de estambre del pueblo wixárika. Los dibujos son propi
   `HuicholScheme`, y botones, cordones, triángulos y medallones en `ui/components/YarnParts.kt`. Los textos van sobre fondo liso.
   Con «Nothing» quedan como estaban.
 - **Fuente de los títulos (pendiente):** sigue la de puntos hasta que elijas otra.
-- **Escenario (hechos todos menos Bar, que espera su imagen):** detrás de la banda va la imagen de cada lugar
+- **Escenario (hechos todos):** detrás de la banda va la imagen de cada lugar
   (`drawable-nodpi/stage_*.webp`), oscurecida para que se lean las notas. Se aclara con la música y se tiñe con la furia. Las medidas
-  de cada una están en `Backdrop.kt`; para añadir otra basta la imagen y una línea ahí. En el bar y fuera de la
+  de cada una están en `Backdrop.kt`; para añadir otra basta la imagen y una línea ahí. Fuera de la
   carrera sigue el muro de puntos.
   - Medido en el emulador, en Arena, en vertical, unos 13 segundos: 0,51 % de fotogramas tardíos (4 de 780).
 - **Lista cuando:** apruebas las pantallas y mantiene los 60 fps en el teléfono.
@@ -220,7 +220,7 @@ Inspirada en los cuadros de estambre del pueblo wixárika. Los dibujos son propi
 Sustituye al estambre de la fase 10 y a «Nothing». Sigue la skill `.claude/skills/huichol-design`.
 
 1. **Base (hecha; falta que apruebes las capturas):** colores en `ui/theme/Neon.kt`, Metal Mania y Rajdhani en `Type.kt`, y la araña de
-   `imgs/logo.svg` como icono y al abrir la app. El logo completo es `drawable-nodpi/logo.webp`.
+   `imgs/logo.svg` como icono y al abrir la app, hasta que en la fase 15 los cambió el gallo en 8 bits. El logo completo es `drawable-nodpi/logo.webp`.
 2. **Componentes y portada (hechos; falta que apruebes las capturas):** en `ui/components/NeonParts.kt`: botones con gema, marco y
    filas de cuentas, interruptor, deslizador, medallones, ventanas y fondo de telaraña. El fondo se queda quieto sin «Escenario con
    movimiento» o con una ventana encima. Lo que hay tras una ventana se desenfoca desde Android 12; antes solo se oscurece.
@@ -266,9 +266,151 @@ Sustituye al estambre de la fase 10 y a «Nothing». Sigue la skill `.claude/ski
   en Carrera. Una barra abajo dice cuántas van, y luego que ya se puede tocar. Se detiene mientras se toca una canción, se abre el
   editor o se calibra. Sin permisos nuevos: con el juego cerrado o en pausa por Android no avanza, y sigue al volver.
 - Un concierto con canciones elegidas se puede tocar sin esperar a las demás.
-- **Inicio de la canción:** dos segundos entre el último número y la canción. Al continuar tras una pausa, no.
+- **Inicio de la canción:** esperaba dos segundos tras el último número; se quitó en la fase 14.
 - **«Salir»** de una canción vuelve a sus niveles en lugar de cerrar el juego.
 - **Lista cuando:** la preparación no se nota en los menús del teléfono y el aviso llega.
+
+### Fases 14 a 19: lo decidido el 31 de diciembre de 2026
+
+Rama `slider_setlists_y_dificultad`, desde la 0.3.0. Van en este orden, una por una, con capturas al final de cada una.
+
+| Tema | Decisión |
+| --- | --- |
+| Slider | Tres modos a elegir: camino continuo, tramos con descansos, y taps y sliders mezclados |
+| «Salir» en una canción abierta desde otra app | Cierra el juego y vuelve a esa app |
+| Fallar mucho | Dos opciones: una para la canción suelta y otra para la carrera |
+| Trastes | De 3 a 5 en cualquier dificultad, solo en guitarra |
+| Mover el dedo en una nota larga | La cinta ondula, da puntos y furia, y la canción vibra |
+| Setlists | Más largos según el lugar, con nombre y género, sin repetir, y a la vista como cartel |
+| Paisajes | Más visibles, con más vida, grandes en los menús y distintos en cada concierto |
+| Personajes en 8 bits | En el menú principal, y como público en los conciertos |
+
+### 14. Ajustes de la partida y pantallas (hecha; falta que apruebes las capturas y probarla en el teléfono)
+
+- **Efectos de sonido:** en «Opciones», un interruptor general y uno por grupo: cuenta atrás, público (abucheo y ovación), gallo, y
+  bajar la música al fallar. El calibrador suena siempre, porque sin sus clics no sirve.
+- **«Salir»:** si la canción vino de otra app, cierra el juego desde la pausa, desde el final y desde la X de los niveles. Si se
+  eligió dentro del juego, sigue volviendo a los niveles. «Otra canción» se queda en el juego.
+- **Terminar al fallar:** la canción suelta usa el mismo medidor de público que la carrera (`GameSession.demand`), y se ve en pantalla.
+  - Canción suelta: apagada al principio, como hasta ahora. Al fallar, la canción termina con su resultado y sin récord.
+  - Carrera: encendida al principio, como hasta ahora. Apagada, se sigue hasta el final, y cada canción en la que el público se
+    hartó baja la paga igual que un «te echaron».
+  - En las pruebas del editor no se aplica.
+- **Pantallas:** el botón principal queda fijo abajo, siempre a la vista, y lo demás se desplaza encima. Empieza por el final de una
+  canción, el final de un concierto, el concierto, los niveles, la pausa y «Te echaron»; luego carrera, tienda y banda. En vertical y tumbado.
+  - En los niveles, tocar uno lo elige y «Jugar» empieza. Antes empezaba al tocar el nivel.
+  - En Carrera, el botón fijo lleva al primer concierto sin terminar.
+- **Inicio de la canción:** entra justo al acabar la cuenta «3, 2, 1», sin espera. Las notas ya bajan durante la cuenta.
+- **Imagen del Bar:** añadida en `Backdrop.kt`, así que ya todos los lugares tienen la suya.
+- **Iconos:** los botones llevan icono con texto. Los secundarios van en una fila de iconos con su nombre debajo, para que se
+  entiendan y los lea el lector de pantalla.
+- **Lista cuando:** en un teléfono pequeño y con letra grande se continúa un concierto sin desplazar la pantalla.
+
+### 15. Dificultad por género y setlists (hecha; falta que apruebes las capturas y probarla en el teléfono)
+
+- **Dificultad (`Difficulty.kt`):** de 0 a 1. Golpes por segundo 45 %, bombo y caja muy seguidos 35 %, velocidad del pulso 10 % y
+  cambios de altura 10 %. Ajustada con 24 canciones de Helloween, Iotunn, In One Place e Immortal.
+  - Manda lo que se oye; el género corrige una cuarta parte, con la tabla de `Genres.kt`, de balada y doom a grindcore y technical
+    death. Una canción sin género usa solo lo medido.
+  - De 1 a 5 en escala fija, en vez de comparada con las demás del teléfono. Se ve en las listas de canciones si ya se midió.
+  - Las canciones ya preparadas se recalculan con sus golpes guardados, sin escucharlas otra vez. Mientras tanto se pueden tocar
+    los conciertos que ya tienen canciones; los demás esperan, para no elegir entre pocas.
+- **Al azar en la carrera:** cada concierto busca una dificultad, de 0,25 en el primero a 0,85 en el último, y elige entre las más
+  cercanas de su género.
+- **Largo:** Garaje y Bar 3, Club y Teatro 4, Arena 5, Festival 6. Son 75 canciones por carrera. Se preparan hasta 90, o las que
+  hagan falta para los géneros de los conciertos, empezando por los primeros. La paga sube con el número de canciones.
+- **Identidad:** cada concierto recibe un género de los que hay en el teléfono y un nombre según él, como «Noche de power metal».
+  Sin géneros escritos en las canciones, el concierto se llama por su lugar y su número.
+- **Sin repetir:** ninguna canción sale en dos conciertos mientras haya otras. Con pocas se repiten, y las recién tocadas van al final.
+- **Cartel (`Poster.kt`):** el setlist se ve antes de tocar, entre canciones y al final, con las tocadas, sus estrellas y la que sigue.
+- **Icono de la app:** el gallo en 8 bits, en `drawable/ic_launcher_foreground.xml`, también al abrir el juego. Sirve de modelo para la fase 18.
+- Las carreras ya empezadas conservan sus canciones y su largo. La base de datos pasa a la versión 6 sin perder nada.
+- **Lista cuando:** con tu música, la dificultad de unas 20 canciones conocidas te parece bien, y una carrera nueva no repite.
+
+### 16. Trastes y notas largas (hecha; falta que apruebes las capturas y probarla en el teléfono)
+
+- **Trastes:** «Auto» (3, 4 y 5, como hasta ahora), 3, 4 o 5, junto al nivel, en canción suelta y en carrera. La batería usa
+  siempre sus tambores. Cambia dónde caen las notas, no cuántas hay.
+  - Con otro número de trastes, el récord es aparte. Los récords de ahora cuentan como «Auto». Elegir el número que el nivel ya trae
+    es lo mismo que «Auto».
+  - Las notas editadas a mano valen para el número de trastes con el que se hicieron.
+- **Mover el dedo en una nota larga:** la cinta ondula con la velocidad del dedo y da puntos extra y algo de furia, con un tope para
+  que no convenga más que acertar. Salirse del traste no suelta la nota: solo levantar el dedo.
+- **Vibrato:** sobre toda la mezcla, con un procesador de audio propio en `GamePlayer`. No cambia la duración, así que las notas no
+  se desfasan. Se puede apagar con los demás efectos de sonido. Por Bluetooth se oirá un poco tarde.
+- **Lista cuando:** las notas siguen a tiempo tras una canción entera con vibrato, y la carga del teléfono no sube.
+- **Cómo quedó:** el dedo cuenta en cualquier dirección. El extra llega como mucho a la mitad de lo que da sostener la nota, y la furia
+  sube como con una nota más por cada 0,6 s de dedo rápido. Con el vibrato encendido, la canción espera solo 120 ms en el búfer, para
+  que se oiga casi con el dedo; un test comprueba que al parar la canción sigue en su sitio exacto. En el emulador, el hilo de
+  sonido usó 4,2 % de un núcleo con el dedo quieto y 3,1 % con vibrato. Falta oírlo y medirlo en un teléfono.
+
+### 17. Modo Slider (hecha; falta que apruebes las capturas y probarla en el teléfono)
+
+- **Estilo de juego:** Taps (el de siempre), Camino continuo, Tramos con descansos, o Mezclado. Se elige antes de tocar, en canción
+  suelta y en carrera. Solo en guitarra: el bombo de la batería cruza todo el mástil.
+  - **Camino continuo:** una cinta une todas las notas. Cada una cuenta si el dedo está en su traste cuando llega; cuanto más
+    centrado, mejor. Levantar el dedo no termina nada, solo se pierden las notas que pasen.
+  - **Tramos con descansos:** se unen las notas a menos de unos 600 ms. Se baja el dedo al empezar, a tiempo, y se levanta al acabar.
+  - **Mezclado:** las notas sueltas son taps y los pasajes rápidos se arrastran.
+- Un camino es de un solo dedo: en los tramos de slider no hay acordes. Los saltos entre notas muy seguidas se acortan, para que el dedo llegue.
+- Las reglas van en `core/game`, con sus tests. Récords aparte para cada estilo. El editor sigue con taps.
+- Primero se hace Camino continuo para que lo pruebes, y con lo que digas, los otros dos.
+- **Cómo quedó Camino continuo:** se elige en «Estilo de juego», bajo los trastes. Una nota cuenta si el dedo pasa por su traste hasta
+  60 ms antes o después; cerca del centro es perfecta. De un traste al siguiente hay al menos 100 ms. El dedo puede estar puesto
+  desde la cuenta atrás. En una nota larga se puede salir y volver: solo se pierden los puntos de ese rato. Acostado, cada lado
+  tiene todos los trastes, para el pulgar que prefieras. Probar las notas desde el editor siempre es con taps.
+- **Cómo quedaron los otros dos:** la primera nota de cada cinta se toca a tiempo y las demás se siguen; un aro blanco dice dónde
+  levantar el dedo. No levantarlo solo cuesta la primera nota de la cinta siguiente, y se puede retomar una cinta ya empezada sin que cuente como error.
+  - **Tramos:** una cinta de más de 6 s se corta donde haya más hueco, para que siempre haya descansos. Con 25 canciones reales duran unos
+    3 s, con medio segundo de descanso o más (en Fácil, 1 s cada cinta y otro de descanso).
+  - **Mezclado:** es cinta lo que tenga 4 notas rápidas seguidas o más, y «rápido» depende del nivel. En esas canciones es entre un
+    cuarto y un tercio de las notas. Lo demás son taps, con sus acordes y notas largas.
+- **Por decidir cuando lo pruebes:** si 60 ms, el ancho del centro y los 100 ms por traste se sienten bien en un teléfono.
+- **Lista cuando:** los tres se juegan bien en Normal y Difícil en el teléfono, en vertical y tumbado.
+
+### 18. Personajes en 8 bits (hecha; falta que apruebes las capturas y probarla en el teléfono)
+
+- **Quiénes:** el héroe, el gallo, el ajolote y los cuatro de la banda son dibujos propios (`pixel_heroes.png`). El público y los que
+  pasan salen de la plantilla del autor del juego: 30 personas con cinco poses (`pixel_people.png`), 5 perros, 10 gatos y una tortuga
+  (`pixel_animals.png`). Los personajes a todo color siguen en el escenario y en los finales.
+- **La plantilla:** venía con el fondo azul y borrosa. Cada figura se redujo a sus píxeles de verdad, con pocos colores y contorno.
+  En la fila «Gato Carey» tres de las cinco poses son tortugas: el gato usa las dos suyas, y la tortuga pasa por su cuenta.
+- **Menú principal:** los siete en dos filas, respirando. Al tocar uno, salta y toca o canta. Entre las dos filas pasan personas y animales.
+- **Público:** en los conciertos y en la canción suelta. Bailan con el pulso, levantan los brazos según el ánimo, y con la furia se
+  empujan. Cuando están por echar a la banda sacan los palos. Hay de una a tres filas, según el lugar y la calidad gráfica.
+- **Medido en el emulador:** 60 fps con tres filas y furia (0,2 % de cuadros lentos).
+
+### Banda a tu gusto (hecha; falta que la pruebes en el teléfono)
+
+- **Quiénes:** en «Editar la banda» se elige entre 8 bits y Clásica (la de todo color, con las guitarras y baterías de la tienda).
+  Las carreras que ya existían siguen en Clásica; las nuevas empiezan en 8 bits. Hay 53 personajes para los cinco puestos, y nadie se repite.
+- **Cinco puestos:** cuatro que tocan y el vocalista, que solo canta. Guitarrista: guitarra, violín y arpa. Bajista: bajo, acordeón y
+  órgano. Baterista: batería, tambores y xilófono. Vientos: flauta y trompeta. Los instrumentos salen de la plantilla del autor
+  (`pixel_instruments.png`); el micrófono no venía y es un dibujo propio.
+- **Líder:** lo elige el jugador. Lleva corona y su instrumento atrae el doble de fans. Al principio es el vocalista.
+- **Desbloqueables:** los demás instrumentos de cada puesto se abren con las estrellas de la carrera. Cada uno evoluciona con las
+  estrellas ganadas mientras se lleva puesto: Común, Huichol (6), Nórdica (16), De huesos (30) y Celestial (50). Cada evolución da
+  3, 6, 10 y 15 % más de fans. Al terminar un concierto se dice qué evolucionó y qué se abrió.
+- **Tocando:** se ven tocar en el escenario, la carrera, la pantalla del concierto y el editor. Las manos, las baquetas y el arco van
+  con el pulso. El tamaño de cada instrumento sale de medir el cuerpo: 36 de ancho y 44 de alto, en medios puntos.
+
+- **En la furia:** mientras dura (12 s), todos tocan la versión Celestial de su instrumento, aunque no la tengan, y a cada uno lo rodea
+  su elemento: fuego el guitarrista, agua el bajista, tierra el baterista, aire los vientos y sagrado el vocalista (`Auras.kt`).
+  El vocalista se transforma en guerrero azteca (`pixel_warrior.png`, dibujo propio). La banda Clásica solo tiene los elementos.
+
+### 19. Paisajes de la carrera (hecha; falta que apruebes las capturas y probarla en el teléfono)
+
+- **Más visibles:** la imagen se oscurece entre la mitad y un tercio de lo que antes. El mástil empieza más abajo y es translúcido a lo lejos.
+  Una prueba exige que el borde claro de cada nota tenga 3 a 1 de contraste en los 18 conciertos, aun sobre blanco puro.
+- **Con más vida:** el suelo se mueve más que los edificios. Las ventanas, los faroles y la luna laten con la música, y cada concierto
+  tiene su clima: luciérnagas, lluvia, tormenta, niebla, chispas, confeti, hojas, nieve o fuegos artificiales.
+- **Distintos:** los tres conciertos de un lugar cambian de luz y de clima sobre la misma imagen (`Atmosphere.kt`).
+- **En los menús:** la carrera es un mapa de gira con cada lugar en grande, en gris si aún no se abre. El concierto abre con su paisaje y la
+  banda tocando sobre el cartel.
+- Con «Escenario con movimiento» apagado todo se queda quieto, también la banda. El relámpago es suave y uno cada seis segundos.
+- **Corregido de paso:** al entrar a un concierto con «Horizontal» elegido, la pantalla se bloqueaba antes de girar.
+- **Medido en el emulador:** 60 fps en calidad Media, con 0,2 a 0,3 % de cuadros lentos.
+- **Lista cuando:** el lugar se reconoce mientras tocas, las notas se leen y mantiene los 60 fps en el teléfono.
 
 ## Riesgos
 
@@ -277,6 +419,9 @@ Sustituye al estambre de la fase 10 y a «Nothing». Sigue la skill `.claude/ski
 | La batería deducida de una mezcla densa falla | Fase propia, evaluación con canciones reales y editor para corregir |
 | Las capas y los efectos bajan los fotogramas y empeoran el ritmo | Calidades gráficas y medición en cada fase |
 | El audio Bluetooth llega tarde | Calibración separada para Bluetooth, como en la base |
+| El slider no se siente bien al tacto | Camino continuo primero, probado en el teléfono antes de los otros dos |
+| El género falta o está mal escrito en los archivos | Manda lo medido, y el género solo corrige |
+| Un mástil translúcido hace ilegibles las notas | Contraste medido en cada lugar, y es la última fase |
 
 ## Decisiones tomadas por defecto
 

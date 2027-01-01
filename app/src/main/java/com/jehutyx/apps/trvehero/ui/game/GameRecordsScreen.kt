@@ -56,7 +56,7 @@ fun GameRecordsScreen(viewModel: GameRecordsViewModel, onBack: () -> Unit) {
 
 @Composable
 internal fun SongRecord.part(): String =
-    listOfNotNull(stringResource(instrument.label), stringResource(level.label), if (isEdited) stringResource(R.string.editor_edited) else null).joinToString(" · ")
+    listOfNotNull(stringResource(instrument.label), stringResource(level.label), frets.said(), style.said(), if (isEdited) stringResource(R.string.editor_edited) else null).joinToString(" · ")
 
 @Composable
 internal fun GameRecordEntity.summary(): String =

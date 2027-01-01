@@ -11,6 +11,7 @@ import com.jehutyx.apps.trvehero.core.editor.BeatGrid
 import com.jehutyx.apps.trvehero.core.editor.ChartEditor
 import com.jehutyx.apps.trvehero.core.editor.EditHistory
 import com.jehutyx.apps.trvehero.core.editor.Snap
+import com.jehutyx.apps.trvehero.core.game.Frets
 import com.jehutyx.apps.trvehero.core.game.GameClock
 import com.jehutyx.apps.trvehero.core.game.GameLevel
 import com.jehutyx.apps.trvehero.core.game.GameNote
@@ -53,7 +54,11 @@ class EditorViewModel @Inject constructor(
         private set
     var level by mutableStateOf(GameLevel.entries.find { it.name == savedState.get<String>(LEVEL) } ?: GameLevel.NORMAL)
         private set
-    val lanes: Int get() = instrument.lanes(level)
+
+    /** The ones that were chosen to play: each number of them has its own notes. */
+    private var chosenFrets by mutableStateOf(Frets.AUTO)
+    val frets: Frets get() = chosenFrets.on(instrument, level)
+    val lanes: Int get() = instrument.lanes(level, frets)
 
     /** From 0 to 1, while the song is listened to. */
     var progress by mutableFloatStateOf(0f)
@@ -113,6 +118,7 @@ class EditorViewModel @Inject constructor(
         viewModelScope.launch {
             val id = savedState.get<String>(TRACK)?.toLongOrNull()
             val song = library.tracks.filterNotNull().first().find { it.id == id }
+            chosenFrets = settings.options.first().frets
             track = song
             hits = song?.let { found -> songHits.hitsOf(found) { progress = it } }
             hits?.let {
@@ -136,8 +142,8 @@ class EditorViewModel @Inject constructor(
             selected = null
             this@EditorViewModel.instrument = instrument
             this@EditorViewModel.level = level
-            automatic = withContext(Dispatchers.Default) { found.notes(instrument, level) }
-            history = EditHistory(charts.notesOf(song, instrument, level) ?: automatic)
+            automatic = withContext(Dispatchers.Default) { found.notes(instrument, level, chosenFrets) }
+            history = EditHistory(charts.notesOf(song, instrument, level, chosenFrets) ?: automatic)
             show()
         }
     }
@@ -162,7 +168,7 @@ class EditorViewModel @Inject constructor(
         val new = history.current.takeIf { it != automatic }
         val (instrument, level) = instrument to level
         // Also if the editor is left at once
-        saveJob = viewModelScope.launch { withContext(NonCancellable) { charts.save(song, instrument, level, new) } }
+        saveJob = viewModelScope.launch { withContext(NonCancellable) { charts.save(song, instrument, level, chosenFrets, new) } }
     }
 
     fun undo() {

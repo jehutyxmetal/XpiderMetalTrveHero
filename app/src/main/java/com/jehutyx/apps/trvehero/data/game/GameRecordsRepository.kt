@@ -1,8 +1,10 @@
 package com.jehutyx.apps.trvehero.data.game
 
+import com.jehutyx.apps.trvehero.core.game.Frets
 import com.jehutyx.apps.trvehero.core.game.GameLevel
 import com.jehutyx.apps.trvehero.core.game.GameResult
 import com.jehutyx.apps.trvehero.core.game.Instrument
+import com.jehutyx.apps.trvehero.core.game.PlayStyle
 import com.jehutyx.apps.trvehero.core.model.Track
 import com.jehutyx.apps.trvehero.data.db.GameRecordDao
 import com.jehutyx.apps.trvehero.data.db.GameRecordEntity
@@ -17,37 +19,47 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** @property isEdited whether its notes were changed by hand: its points can't be compared with those of the others */
-data class SongRecord(val track: Track, val instrument: Instrument, val level: GameLevel, val isEdited: Boolean, val best: GameRecordEntity)
+/**
+ * @property frets only if they are not the ones of the level
+ * @property style how it was played
+ * @property isEdited whether its notes were changed by hand: its points can't be compared with those of the others
+ */
+data class SongRecord(val track: Track, val instrument: Instrument, val level: GameLevel, val isEdited: Boolean, val best: GameRecordEntity, val frets: Frets = Frets.AUTO, val style: PlayStyle = PlayStyle.TAPS)
 
 @Singleton
 class GameRecordsRepository @Inject constructor(private val dao: GameRecordDao, library: LibraryRepository) {
-    private data class Part(val instrument: Instrument, val level: GameLevel, val isEdited: Boolean) {
+    private data class Part(val instrument: Instrument, val level: GameLevel, val frets: Frets, val style: PlayStyle, val isEdited: Boolean) {
         /** The guitar was the first one, and its records have only the level. */
-        val name: String = (if (instrument == Instrument.GUITAR) "" else "${instrument.name}_") + level.name + if (isEdited) "_EDITED" else ""
+        val name: String = (if (instrument == Instrument.GUITAR) "" else "${instrument.name}_") + frets.keyOf(instrument, level) + style.suffix + if (isEdited) "_EDITED" else ""
     }
 
     private val parts: Map<String, Part> = Instrument.entries
-        .flatMap { instrument -> GameLevel.entries.flatMap { level -> listOf(Part(instrument, level, false), Part(instrument, level, true)) } }
+        .flatMap { instrument ->
+            GameLevel.entries.flatMap { level ->
+                Frets.entries.map { it.on(instrument, level) }.distinct().flatMap { frets ->
+                    PlayStyle.entries.map { it.on(instrument) }.distinct().flatMap { style -> listOf(false, true).map { Part(instrument, level, frets, style, it) } }
+                }
+            }
+        }
         .associateBy { it.name }
 
     /** Of the songs that are still here, the last one that was played first. */
     val songs: Flow<List<SongRecord>> = combine(dao.observe(), library.tracks.filterNotNull()) { rows, tracks ->
         val byId = tracks.associateBy { it.id }
-        rows.mapNotNull { row -> byId[row.trackId]?.let { track -> parts[row.level]?.let { SongRecord(track, it.instrument, it.level, it.isEdited, row) } } }
+        rows.mapNotNull { row -> byId[row.trackId]?.let { track -> parts[row.level]?.let { SongRecord(track, it.instrument, it.level, it.isEdited, row, it.frets, it.style) } } }
     }.flowOn(Dispatchers.Default)
 
     /** @param edited the levels whose notes were changed by hand */
-    fun ofSong(trackId: Long, instrument: Instrument, edited: Set<GameLevel>): Flow<Map<GameLevel, GameRecordEntity>> = dao.observe().map { rows ->
+    fun ofSong(trackId: Long, instrument: Instrument, frets: Frets, style: PlayStyle, edited: Set<GameLevel>): Flow<Map<GameLevel, GameRecordEntity>> = dao.observe().map { rows ->
         rows.filter { it.trackId == trackId }
-            .mapNotNull { row -> parts[row.level]?.takeIf { it.instrument == instrument && it.isEdited == it.level in edited }?.let { it.level to row } }.toMap()
+            .mapNotNull { row -> parts[row.level]?.takeIf { it.instrument == instrument && it.frets == frets.on(instrument, it.level) && it.style == style.on(instrument) && it.isEdited == it.level in edited }?.let { it.level to row } }.toMap()
     }.distinctUntilChanged()
 
     /** Returns whether it is the highest score of the song in this level. */
-    suspend fun save(track: Track, instrument: Instrument, level: GameLevel, isEdited: Boolean, result: GameResult): Boolean {
+    suspend fun save(track: Track, instrument: Instrument, level: GameLevel, frets: Frets, style: PlayStyle, isEdited: Boolean, result: GameResult): Boolean {
         // Nothing was touched
         if (result.score == 0L) return false
-        val part = Part(instrument, level, isEdited)
+        val part = Part(instrument, level, frets.on(instrument, level), style.on(instrument), isEdited)
         val before = dao.save(GameRecordEntity(track.id, part.name, result.score, result.accuracy, result.bestCombo, System.currentTimeMillis()))
         return before == null || result.score > before.score
     }

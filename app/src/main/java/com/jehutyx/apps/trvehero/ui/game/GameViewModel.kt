@@ -2,6 +2,7 @@ package com.jehutyx.apps.trvehero.ui.game
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -11,6 +12,7 @@ import androidx.lifecycle.viewModelScope
 import com.jehutyx.apps.trvehero.core.career.Gig
 import com.jehutyx.apps.trvehero.core.career.GigRun
 import com.jehutyx.apps.trvehero.core.career.StageLook
+import com.jehutyx.apps.trvehero.core.game.Frets
 import com.jehutyx.apps.trvehero.core.game.GameClock
 import com.jehutyx.apps.trvehero.core.game.GameLevel
 import com.jehutyx.apps.trvehero.core.game.GameOptions
@@ -19,12 +21,15 @@ import com.jehutyx.apps.trvehero.core.game.GameSession
 import com.jehutyx.apps.trvehero.core.game.GameSound
 import com.jehutyx.apps.trvehero.core.game.Instrument
 import com.jehutyx.apps.trvehero.core.game.NoteChart
+import com.jehutyx.apps.trvehero.core.game.PlayStyle
+import com.jehutyx.apps.trvehero.core.game.SlideChart
 import com.jehutyx.apps.trvehero.core.game.SongHits
 import com.jehutyx.apps.trvehero.core.game.StageShow
 import com.jehutyx.apps.trvehero.core.game.Touch
 import com.jehutyx.apps.trvehero.core.model.Track
 import com.jehutyx.apps.trvehero.data.career.CareerRepository
 import com.jehutyx.apps.trvehero.data.career.GigEnd
+import com.jehutyx.apps.trvehero.data.career.GigSongs
 import com.jehutyx.apps.trvehero.data.career.SongPreparer
 import com.jehutyx.apps.trvehero.data.db.GameRecordEntity
 import com.jehutyx.apps.trvehero.data.game.ChartRepository
@@ -85,7 +90,13 @@ sealed interface GamePhase {
     data object EmptyPart : GamePhase
 
     /** @property gigEnd only after the last song of a concert, once it is paid */
-    data class Finished(val result: GameResult, val isRecord: Boolean = false, val isPart: Boolean = false, val gigEnd: GigEnd? = null) : GamePhase
+    data class Finished(
+        val result: GameResult, val isRecord: Boolean = false, val isPart: Boolean = false, val gigEnd: GigEnd? = null,
+        /** The crowd had enough before the end of a song alone. */
+        val isFailed: Boolean = false,
+        /** The crowd had enough in a concert, but it went on. */
+        val wasFedUp: Boolean = false
+    ) : GamePhase
 }
 
 /** @property record of the last time that it was played. Null if it was never finished */
@@ -160,9 +171,21 @@ class GameViewModel @Inject constructor(
     /** Of the song that is played, whatever is chosen for the next one. */
     var instrument by mutableStateOf(Instrument.GUITAR)
         private set
-    val lanes: Int get() = instrument.lanes(level)
+    private var chosenFrets by mutableStateOf(Frets.AUTO)
+    val frets: Frets get() = chosenFrets.on(instrument, level)
+    val lanes: Int get() = instrument.lanes(level, frets)
+    var style by mutableStateOf(PlayStyle.TAPS)
+        private set
 
-    /** What is counted before it begins. 0 while the first notes come, already without numbers. */
+    /** What the finger follows. Null if all the notes are touched. */
+    var slides: SlideChart? = null
+        private set
+
+    /** It changes each time that the finger goes through a note, for the phone to be felt. */
+    var slidNotes by mutableIntStateOf(0)
+        private set
+
+    /** What is counted before it begins. 0 once it is over. */
     var countdown by mutableStateOf(0)
         private set
 
@@ -173,6 +196,13 @@ class GameViewModel @Inject constructor(
         private set
     /** The concert that is played. Null for a song alone. */
     var gig by mutableStateOf<GigRun?>(null)
+        private set
+
+    /** How hard the songs that were listened to are, from 1 to 5. */
+    val ratings: StateFlow<Map<Long, Int>> = career.ratings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** All the songs of the concert that is played. */
+    var gigSongs by mutableStateOf<GigSongs?>(null)
         private set
 
     /** Whether it was opened for a concert, although its songs may not be there yet. */
@@ -188,7 +218,7 @@ class GameViewModel @Inject constructor(
     private var isEdited = false
 
     /** The band of the player plays always, also out of its concerts. */
-    val look: StateFlow<StageLook> = career.band.map { StageLook(it, savedState.get<String>(GIG)?.let(Gig::of)?.venue) }
+    val look: StateFlow<StageLook> = career.band.map { StageLook(it, savedState.get<String>(GIG)?.let(Gig::of)) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, StageLook())
 
     /** What the stage does with this song. */
@@ -207,19 +237,20 @@ class GameViewModel @Inject constructor(
     private val delayMs: StateFlow<Int> = isBluetooth.flatMapLatest(settings::delayMs)
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
+    /** What is chosen now. [edited] are the levels whose notes were changed by hand. */
+    private data class Chosen(val song: Track?, val instrument: Instrument, val frets: Frets, val style: PlayStyle, val edited: Set<GameLevel> = emptySet())
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val chosen: Flow<Triple<Track?, Instrument, Set<GameLevel>>> = combine(snapshotFlow { track }, options) { song, chosen -> song to chosen.instrument }
+    private val chosen: Flow<Chosen> = combine(snapshotFlow { track }, options) { song, chosen -> Chosen(song, chosen.instrument, chosen.frets, chosen.style) }
         .distinctUntilChanged()
-        .flatMapLatest { (song, instrument) ->
-            if (song == null) flowOf(Triple(null, instrument, emptySet())) else charts.editedLevels(song, instrument).map { Triple(song, instrument, it) }
-        }
+        .flatMapLatest { now -> if (now.song == null) flowOf(now) else charts.editedLevels(now.song, now.instrument, now.frets).map { now.copy(edited = it) } }
 
     /** The levels whose notes were changed by hand. */
-    val editedLevels: StateFlow<Set<GameLevel>> = chosen.map { it.third }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+    val editedLevels: StateFlow<Set<GameLevel>> = chosen.map { it.edited }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val best: StateFlow<Map<GameLevel, GameRecordEntity>> = chosen
-        .flatMapLatest { (song, instrument, edited) -> if (song == null) flowOf(emptyMap()) else records.ofSong(song.id, instrument, edited) }
+        .flatMapLatest { now -> if (now.song == null) flowOf(emptyMap()) else records.ofSong(now.song.id, now.instrument, now.frets, now.style, now.edited) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     val songs: StateFlow<List<Track>> = library.tracks.filterNotNull()
@@ -258,9 +289,8 @@ class GameViewModel @Inject constructor(
     /** Whether the notes of the song are still being found. */
     private var isFinding by mutableStateOf(false)
     private var startJob: Job? = null
-    /** When the song begins, [readyNs] after the last number. */
+    /** When the song begins, which is as soon as the last number is over. */
     private var songBeginsNs = 0L
-    private var readyNs = 0L
 
     /** The first countdown brings the notes; after a pause they wait. */
     private var isResuming = false
@@ -276,7 +306,17 @@ class GameViewModel @Inject constructor(
     private var isLeadKnown = false
 
     /** The song that the game was opened with, if any. */
-    private var openedWith: Long? = null
+    private var openedWith by mutableStateOf<Long?>(null)
+
+    /** Whether another app brought this song: leaving it goes back to that app. */
+    val isFromApp: Boolean get() = !isTest && !isGig && openedWith != null && track?.id == openedWith
+
+    /** Whether the crowd of this game can have enough, and is shown. */
+    var hasCrowd by mutableStateOf(false)
+        private set
+
+    /** Whether the crowd already had enough of this song, in a concert that goes on. */
+    private var wasFedUp = false
     private var booJob: Job? = null
     private var afterBoo: (() -> Unit)? = null
 
@@ -299,7 +339,9 @@ class GameViewModel @Inject constructor(
         val concert = savedState.get<String>(GIG)?.let(Gig::of)
         if (concert != null) viewModelScope.launch {
             val chosen = GameLevel.entries.find { it.name == savedState.get<String>(LEVEL) } ?: GameLevel.NORMAL
-            gig = GigRun(concert, career.setlist(concert).tracks.map { it.id }, chosen)
+            val setlist = career.setlist(concert)
+            gigSongs = setlist
+            gig = GigRun(concert, setlist.tracks.map { it.id }, chosen)
             playNext()
         }
     }
@@ -333,7 +375,9 @@ class GameViewModel @Inject constructor(
         // While the level is chosen
         isFinding = true
         findJob = viewModelScope.launch {
-            found.complete(songHits.hitsOf(song) { if (found === hits) progress = it })
+            val heard = songHits.hitsOf(song) { if (found === hits) progress = it }
+            found.complete(heard)
+            if (heard != null) career.keepDifficulty(song, heard)
             if (found === hits) isFinding = false
         }
     }
@@ -416,12 +460,15 @@ class GameViewModel @Inject constructor(
             // A concert begins before the options are here
             val chosenOptions = settings.options.first()
             instrument = testedInstrument ?: chosenOptions.instrument
+            chosenFrets = chosenOptions.frets
+            // What was changed by hand is tried as it was made
+            style = if (isTest) PlayStyle.TAPS else chosenOptions.style.on(instrument)
             val chosenPart = part
             val found = hits.await()
             // All of them may have been taken out, to begin again some day
-            val edited = charts.notesOf(song, instrument, chosen)?.takeIf { it.isNotEmpty() }
+            val edited = charts.notesOf(song, instrument, chosen, frets)?.takeIf { it.isNotEmpty() }
             isEdited = edited != null
-            val all = edited ?: withContext(Dispatchers.Default) { found?.notes(instrument, chosen).orEmpty() }
+            val all = edited ?: withContext(Dispatchers.Default) { found?.notes(instrument, chosen, frets).orEmpty() }
             if (all.isEmpty()) {
                 phase = GamePhase.Unreadable
                 return@launch
@@ -438,16 +485,32 @@ class GameViewModel @Inject constructor(
             bursts.clear()
             furyAtNs = 0L
             isBluetooth.value = gamePlayer.isBluetooth()
-            session = GameSession(notes, lanes, gig?.gig?.venue?.demand ?: 0f, chosenOptions.furyStart)
+            val demand = gig?.gig?.venue?.demand ?: if (chosenOptions.endsSong && !isTest) 1f else 0f
+            hasCrowd = demand > 0f
+            wasFedUp = false
+            slides = SlideChart.of(notes, style, chosen)
+            session = GameSession(slides?.notes ?: notes, lanes, demand, chosenOptions.furyStart, slides)
             flashes = arrayOfNulls(lanes)
             numbers = GameNumbers()
-            gamePlayer.begin(song.contentUri, fromMs.toLong())
+            gamePlayer.begin(song.contentUri, fromMs.toLong(), chosenOptions.vibratesSong)
             isResuming = false
             beginCountdown()
         }
     }
 
     fun restart() = start(level)
+
+    fun choose(level: GameLevel) {
+        this.level = level
+    }
+
+    private fun hear(sound: GameSound) {
+        if (options.value.hears(sound)) sounds.play(sound)
+    }
+
+    private fun dip() {
+        if (options.value.dipsSong) gamePlayer.dip()
+    }
 
     fun change(options: GameOptions) {
         viewModelScope.launch { settings.setOptions(options) }
@@ -461,14 +524,12 @@ class GameViewModel @Inject constructor(
     }
 
     private fun beginCountdown() {
-        // After a pause the notes are already there
-        readyNs = if (isResuming) 0L else READY_NS
-        songBeginsNs = System.nanoTime() + COUNTDOWN_NS + readyNs
+        songBeginsNs = System.nanoTime() + COUNTDOWN_NS
         countdown = COUNTDOWN_SECONDS
         toldNs = 0L
-        if (!isResuming) timeMs = fromMs - (COUNTDOWN_NS + readyNs) / 1e6f - delayMs.value
+        if (!isResuming) timeMs = fromMs - COUNTDOWN_NS / 1e6f - delayMs.value
         phase = GamePhase.Countdown
-        sounds.play(GameSound.COUNT)
+        hear(GameSound.COUNT)
     }
 
     fun pause() {
@@ -476,7 +537,11 @@ class GameViewModel @Inject constructor(
         // Stopped before the song began: it begins again
         isResuming = isResuming || phase == GamePhase.Playing
         gamePlayer.pause()
-        session?.let { game -> repeat(lanes) { game.release(it, timeMs) } }
+        session?.let { game ->
+            // A finger that slides goes on with the same note when it comes back
+            game.follow(null, timeMs)
+            repeat(lanes) { game.release(it, timeMs) }
+        }
         phase = GamePhase.Paused
     }
 
@@ -493,7 +558,7 @@ class GameViewModel @Inject constructor(
         if (phase != GamePhase.Paused || !isResuming || isTest) return action()
         afterBoo = action
         phase = GamePhase.Booed
-        sounds.play(GameSound.BOO)
+        hear(GameSound.BOO)
         booJob = viewModelScope.launch {
             delay(BOO_MS)
             endBoo()
@@ -526,8 +591,8 @@ class GameViewModel @Inject constructor(
             gamePlayer.play()
         }
         learnLead(now)
-        val left = ceil((leftNs - readyNs) / 1e9).toInt().coerceAtLeast(0)
-        if (left != countdown) sounds.play(if (left > 0) GameSound.COUNT else GameSound.GO)
+        val left = ceil(leftNs / 1e9).toInt().coerceAtLeast(0)
+        if (left != countdown) hear(if (left > 0) GameSound.COUNT else GameSound.GO)
         countdown = left
         if (leftNs > 0L) {
             if (!isResuming) timeMs = fromMs - leftNs / 1e6f - delayMs.value
@@ -565,12 +630,34 @@ class GameViewModel @Inject constructor(
         // A call, or somebody paused it from the headphones
         if (!gamePlayer.isWanted) return pause()
         timeMs = clock.update(gamePlayer.positionMs.toFloat(), now) - delayMs.value
-        val held = (0 until lanes).filter(game::isHeld)
-        if (game.advance(timeMs) > 0) gamePlayer.dip()
-        // Held until its end
-        held.filterNot(game::isHeld).forEach { breakNote(it, isPerfect = true) }
+        if (game.advance(timeMs) > 0) dip()
+        for (note in game.takeSlid()) {
+            breakNote(note.lane, isPerfect = note.touch == Touch.PERFECT)
+            if (note.isEnd) continue
+            flashes[note.lane] = LaneFlash(note.touch, now)
+            slidNotes++
+        }
+        gamePlayer.vibrate(game.bend)
         showNumbers(game)
-        if (game.isOut) throwOut()
+        if (game.isOut) onFedUp(game)
+    }
+
+    private fun onFedUp(game: GameSession) {
+        if (gig == null) return fail(game)
+        if (options.value.endsGig) return throwOut()
+        // It is paid as if they had been thrown out, but only once for each song
+        if (wasFedUp) return
+        wasFedUp = true
+        gig?.throwOut()
+        hear(GameSound.BOO)
+    }
+
+    /** A song alone ends there, and what was played is not a record. */
+    private fun fail(game: GameSession) {
+        gamePlayer.pause()
+        finishedAtNs = System.nanoTime()
+        phase = GamePhase.Finished(game.result(), isPart = toMs != WHOLE, isFailed = true)
+        hear(GameSound.BOO)
     }
 
     private fun throwOut() {
@@ -578,14 +665,14 @@ class GameViewModel @Inject constructor(
         gamePlayer.pause()
         finishedAtNs = System.nanoTime()
         phase = GamePhase.ThrownOut
-        sounds.play(GameSound.BOO)
+        hear(GameSound.BOO)
     }
 
     private fun finish(result: GameResult) {
-        val finished = GamePhase.Finished(result, isPart = toMs != WHOLE)
+        val finished = GamePhase.Finished(result, isPart = toMs != WHOLE, wasFedUp = wasFedUp)
         finishedAtNs = System.nanoTime()
         phase = finished
-        sounds.play(GameSound.CHEER)
+        hear(GameSound.CHEER)
         val song = track ?: return
         // A part of a song can't be compared with the whole of it
         if (finished.isPart) return
@@ -594,7 +681,7 @@ class GameViewModel @Inject constructor(
         viewModelScope.launch {
             // Also if the player leaves at once
             val (isRecord, end) = withContext(NonCancellable) {
-                records.save(song, instrument, level, isEdited, result) to run?.takeIf { it.isOver }?.let { career.finish(it) }
+                records.save(song, instrument, level, frets, style, isEdited, result) to run?.takeIf { it.isOver }?.let { career.finish(it) }
             }
             if (phase == finished) phase = finished.copy(isRecord = isRecord, gigEnd = end)
         }
@@ -604,9 +691,9 @@ class GameViewModel @Inject constructor(
     fun press(lane: Int, atNs: Long): Touch? {
         val game = session ?: return null
         if (phase != GamePhase.Playing) return null
-        val touch = game.press(lane, clock.timeAt(atNs) - delayMs.value)
+        val touch = game.press(lane, clock.timeAt(atNs) - delayMs.value) ?: return null
         flashes[lane] = LaneFlash(touch, System.nanoTime())
-        if (touch == Touch.MISS) gamePlayer.dip() else breakNote(lane, isPerfect = touch == Touch.PERFECT)
+        if (touch == Touch.MISS) dip() else breakNote(lane, isPerfect = touch == Touch.PERFECT)
         showNumbers(game)
         return touch
     }
@@ -623,6 +710,24 @@ class GameViewModel @Inject constructor(
         if (phase == GamePhase.Playing) session?.release(lane, clock.timeAt(atNs) - delayMs.value)
     }
 
+    /** The finger of a lane has moved, which bends the note that it holds. */
+    fun bend(lane: Int, byDp: Float) {
+        if (phase == GamePhase.Playing) session?.bend(lane, byDp)
+    }
+
+    /**
+     * The finger that slides is there. It can be in its place before the song begins.
+     *
+     * @param at in lanes from the left, or null if it was lifted
+     * @param byDp how far it has moved, which bends the note that it holds
+     */
+    fun slide(at: Float?, byDp: Float, atNs: Long) {
+        val game = session ?: return
+        if (phase != GamePhase.Playing && phase != GamePhase.Countdown) return
+        game.follow(at, if (phase == GamePhase.Playing) clock.timeAt(atNs) - delayMs.value else timeMs)
+        if (phase == GamePhase.Playing) repeat(lanes) { game.bend(it, byDp) }
+    }
+
     fun startFury(): Boolean {
         val game = session ?: return false
         if (phase != GamePhase.Playing || !beginFury(game)) return false
@@ -633,7 +738,7 @@ class GameViewModel @Inject constructor(
     private fun beginFury(game: GameSession): Boolean {
         if (!game.startFury()) return false
         furyAtNs = System.nanoTime()
-        if (options.value.hasRooster) sounds.play(GameSound.CROW)
+        hear(GameSound.CROW)
         return true
     }
 
@@ -667,8 +772,5 @@ class GameViewModel @Inject constructor(
 
         private const val COUNTDOWN_SECONDS = 3
         private const val COUNTDOWN_NS = COUNTDOWN_SECONDS * 1_000_000_000L
-
-        /** From the last number to the song, to have the fingers ready. */
-        private const val READY_NS = 2_000_000_000L
     }
 }

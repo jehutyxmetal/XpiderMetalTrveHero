@@ -10,13 +10,13 @@ import org.junit.Test
 
 class BackdropTest {
     private val pictures = mapOf(
-        Backdrop.GARAGE to Size(2000f, 1125f), Backdrop.CLUB to Size(2000f, 1125f), Backdrop.THEATER to Size(2000f, 1500f), Backdrop.ARENA to Size(1600f, 2000f),
+        Backdrop.GARAGE to Size(2000f, 1125f), Backdrop.BAR to Size(2000f, 1125f), Backdrop.CLUB to Size(2000f, 1125f), Backdrop.THEATER to Size(2000f, 1500f), Backdrop.ARENA to Size(1600f, 2000f),
         Backdrop.FESTIVAL to Size(2000f, 1125f)
     )
 
     @Test
     fun eachPlaceHasItsPicture() {
-        assertEquals(listOf(Backdrop.GARAGE, null, Backdrop.CLUB, Backdrop.THEATER, Backdrop.ARENA, Backdrop.FESTIVAL), Venue.entries.map { Backdrop.of(it) })
+        assertEquals(listOf(Backdrop.GARAGE, Backdrop.BAR, Backdrop.CLUB, Backdrop.THEATER, Backdrop.ARENA, Backdrop.FESTIVAL), Venue.entries.map { Backdrop.of(it) })
         assertNull(Backdrop.of(null))
     }
 

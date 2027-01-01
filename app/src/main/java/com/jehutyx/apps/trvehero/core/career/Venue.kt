@@ -9,14 +9,15 @@ import com.jehutyx.apps.trvehero.core.game.GameLevel
  * @property demand how hard the crowd is to please: 1 is usual
  * @property pay for three stars, and [fans] for each star
  * @property crowd the rows of people that fit
+ * @property songs how many are played in each concert, unless the player wants others
  */
-enum class Venue(val stars: Int, val demand: Float, val pay: Int, val fans: Int, val crowd: Int) {
-    GARAGE(stars = 0, demand = 0.7f, pay = 60, fans = 5, crowd = 1),
-    BAR(stars = 5, demand = 0.85f, pay = 120, fans = 20, crowd = 1),
-    CLUB(stars = 13, demand = 1f, pay = 220, fans = 80, crowd = 2),
-    THEATER(stars = 22, demand = 1.1f, pay = 380, fans = 300, crowd = 2),
-    ARENA(stars = 32, demand = 1.2f, pay = 650, fans = 1_500, crowd = 3),
-    FESTIVAL(stars = 43, demand = 1.35f, pay = 1_000, fans = 8_000, crowd = 3)
+enum class Venue(val stars: Int, val demand: Float, val pay: Int, val fans: Int, val crowd: Int, val songs: Int) {
+    GARAGE(stars = 0, demand = 0.7f, pay = 60, fans = 5, crowd = 1, songs = 3),
+    BAR(stars = 5, demand = 0.85f, pay = 120, fans = 20, crowd = 1, songs = 3),
+    CLUB(stars = 13, demand = 1f, pay = 220, fans = 80, crowd = 2, songs = 4),
+    THEATER(stars = 22, demand = 1.1f, pay = 380, fans = 300, crowd = 2, songs = 4),
+    ARENA(stars = 32, demand = 1.2f, pay = 650, fans = 1_500, crowd = 3, songs = 5),
+    FESTIVAL(stars = 43, demand = 1.35f, pay = 1_000, fans = 8_000, crowd = 3, songs = 6)
 }
 
 /** One of the concerts of a place. */
@@ -27,12 +28,14 @@ data class Gig(val venue: Venue, val number: Int) {
     /** From 0 for the first concert to 1 for the last one. */
     val place: Float get() = (venue.ordinal * IN_EACH + number) / (Venue.entries.size * IN_EACH - 1f)
 
+    val songs: Int get() = venue.songs
+
     fun isOpen(stars: Int): Boolean = stars >= venue.stars
 
     companion object {
         const val IN_EACH = 3
 
-        /** The songs of each one, unless the player wants others. */
+        /** The songs of the shortest ones, which is what [Venue.pay] is for. */
         const val SONGS = 3
         val all: List<Gig> = Venue.entries.flatMap { venue -> List(IN_EACH) { Gig(venue, it) } }
 

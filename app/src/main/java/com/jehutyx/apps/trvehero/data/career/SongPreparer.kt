@@ -58,12 +58,14 @@ class SongPreparer @Inject constructor(private val career: CareerRepository, lib
     val isWaiting: Flow<Boolean> = busy.map { it.isNotEmpty() }.distinctUntilChanged()
 
     init {
-        val hasBand = career.band.map { it != null }.distinctUntilChanged()
+        val bandId = career.band.map { it?.id }.distinctUntilChanged()
+        val hasBand = bandId.map { it != null }.distinctUntilChanged()
         // Again if there are other songs in the phone
         val songs = library.tracks.filterNotNull().map { tracks -> tracks.map { it.id } }.distinctUntilChanged()
         val canWork = combine(hasBand, isAsked, isWaiting) { has, asked, waits -> (has || asked) && !waits }.distinctUntilChanged()
         scope.launch {
-            combine(canWork, songs) { can, ids -> can to ids }.collectLatest { (can, _) ->
+            // Each career has its own concerts, which are the ones to prepare
+            combine(canWork, songs, bandId, ::Triple).collectLatest { (can, _, _) ->
                 songProgress.value = 0f
                 if (can) career.measureSongs { songProgress.value = it }
             }

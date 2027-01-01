@@ -2,6 +2,7 @@ package com.jehutyx.apps.trvehero
 
 import com.jehutyx.apps.trvehero.core.career.Band
 import com.jehutyx.apps.trvehero.core.career.BandColor
+import com.jehutyx.apps.trvehero.core.career.Difficulty
 import com.jehutyx.apps.trvehero.core.career.Gear
 import com.jehutyx.apps.trvehero.core.career.GearKind
 import com.jehutyx.apps.trvehero.core.career.Genres
@@ -12,6 +13,7 @@ import com.jehutyx.apps.trvehero.core.career.MeasuredSong
 import com.jehutyx.apps.trvehero.core.career.Rewards
 import com.jehutyx.apps.trvehero.core.career.Setlist
 import com.jehutyx.apps.trvehero.core.career.Venue
+import com.jehutyx.apps.trvehero.core.game.Drum
 import com.jehutyx.apps.trvehero.core.game.GameLevel
 import com.jehutyx.apps.trvehero.core.game.GameNote
 import com.jehutyx.apps.trvehero.core.game.GameResult
@@ -111,55 +113,90 @@ class CareerTest {
         assertTrue(Logo("").toggle(5, 0).isOn(5, 0))
     }
 
-    private val songs = List(40) { MeasuredSong(it.toLong(), it.toFloat()) }
+    private val bar = Gig(Venue.BAR, 0)
+
+    /** As many songs of each genre as said, of all the difficulties. */
+    private fun library(vararg genres: Pair<String, Int>): List<MeasuredSong> {
+        var id = 0L
+        return genres.flatMap { (genre, count) -> List(count) { MeasuredSong(id++, (it + 0.5f) / count, setOf(genre)) } }
+    }
+
+    /** All the concerts of a career, one after another. */
+    private fun career(all: List<MeasuredSong>, seed: Int): Pair<Map<Gig, String>, Map<Gig, List<Long>>> {
+        val chance = Random(seed)
+        val themes = Setlist.themes(all.map { it.genres }, Gig.all, emptyMap(), chance)
+        val played = LinkedHashMap<Gig, List<Long>>()
+        for (gig in Gig.all) {
+            val reserved = Gig.all.filter { it != gig && it !in played }.mapTo(HashSet()) { themes.getValue(it) } - ""
+            played[gig] = Setlist.choose(all, gig, themes.getValue(gig), played, chance, reserved = reserved)
+        }
+        return themes to played
+    }
 
     @Test
-    fun theConcertsGetHarder() {
-        val used = HashSet<Long>()
-        val means = Gig.all.map { gig ->
-            val chosen = Setlist.choose(songs, gig, used, Random(1))
-            assertEquals(Gig.SONGS, chosen.distinct().size)
-            assertEquals(chosen.sorted(), chosen)
-            // There are for thirteen concerts, and the others repeat some
-            if (gig.venue < Venue.THEATER) assertTrue("$gig $chosen", chosen.none { it in used })
-            used += chosen
-            chosen.average()
+    fun noSongIsRepeatedWhileThereAreOthers() {
+        assertEquals(75, Gig.all.sumOf { it.songs })
+        val all = library("power metal" to 30, "thrash metal" to 25, "death metal" to 30, "doom metal" to 15)
+        for (seed in 1..20) {
+            val (_, played) = career(all, seed)
+            assertTrue(played.all { (gig, songs) -> songs.size == gig.songs })
+            assertEquals(75, played.values.flatten().distinct().size)
         }
-        assertTrue("$means", means.take(3).average() < 12 && means.takeLast(3).average() > 24)
+    }
+
+    @Test
+    fun withFewSongsTheFarOnesAreRepeated() {
+        val all = library("rock" to 12)
+        for (seed in 1..20) {
+            val played = career(all, seed).second.values.toList()
+            // Four concerts of three have all of them
+            assertEquals(12, played.take(4).flatten().distinct().size)
+            assertTrue(played.all { it.distinct().size == it.size })
+        }
+        // Also in the festival, which has less to choose from
+        val some = library("melodic death metal" to 7, "post-black metal" to 5, "power metal" to 12)
+        for (seed in 1..20) {
+            val festival = career(some, seed).second.filterKeys { it.venue == Venue.FESTIVAL }.values.toList()
+            assertTrue("$festival", festival.zipWithNext().all { (one, next) -> one.intersect(next.toSet()).size <= 3 })
+        }
+        // The one of the concert beside this is the last choice
+        val far = mapOf(Gig(Venue.GARAGE, 0) to listOf(1L, 2L, 3L), Gig(Venue.BAR, 1) to listOf(4L, 5L, 6L))
+        assertEquals(listOf(1L, 2L, 3L), Setlist.choose(List(6) { MeasuredSong(it + 1L, 0.4f) }, Gig(Venue.BAR, 2), "", far, Random(1)))
     }
 
     @Test
     fun aFewSongsAreEnough() {
-        assertEquals(emptyList<Long>(), Setlist.choose(emptyList(), Gig(Venue.GARAGE, 0), emptySet(), Random(1)))
-        for (gig in Gig.all) {
-            assertEquals(listOf(7L), Setlist.choose(listOf(MeasuredSong(7, 1f)), gig, setOf(7L), Random(1)))
-            assertEquals(Gig.SONGS, Setlist.choose(songs.take(3), gig, setOf(0L, 1L, 2L), Random(1)).size)
+        assertEquals(emptyList<Long>(), Setlist.choose(emptyList(), bar, "", emptyMap(), Random(1)))
+        for (gig in Gig.all) assertEquals(listOf(7L), Setlist.choose(listOf(MeasuredSong(7, 0.5f)), gig, "", mapOf(bar to listOf(7L)), Random(1)))
+    }
+
+    @Test
+    fun theConcertsGetHarder() {
+        val all = library("rock" to 120)
+        for (seed in 1..10) {
+            val difficulty = all.associate { it.id to it.difficulty }
+            val means = career(all, seed).second.values.map { songs -> songs.map(difficulty::getValue).also { assertEquals(it.sorted(), it) }.average() }
+            assertTrue("$means", means.take(3).average() < 0.4 && means.takeLast(3).average() > 0.65)
         }
     }
 
     @Test
-    fun theFestivalIsHardAlsoWithFewSongs() {
+    fun eachConcertIsAboutAGenreOfThePhone() {
+        val all = library("power metal" to 40, "thrash metal" to 40, "death metal" to 40, "ska" to 2)
+        val byId = all.associateBy { it.id }
         for (seed in 1..20) {
-            val chosen = Setlist.choose(songs.take(14), Gig(Venue.FESTIVAL, 0), emptySet(), Random(seed))
-            assertTrue("$chosen", chosen.all { it >= 8 })
-            // Also the last concert, when all the songs were already played
-            val used = HashSet<Long>()
-            val last = Gig.all.map { gig -> Setlist.choose(songs.take(14), gig, used, Random(seed)).also { used += it } }.takeLast(3)
-            assertTrue("$last", last.all { it.average() > 7 })
+            val (themes, played) = career(all, seed)
+            assertTrue("$themes", themes.values.none { it.isEmpty() || it == "ska" })
+            for ((gig, songs) in played) assertTrue("$gig", songs.all { themes[gig] in byId.getValue(it).genres })
+            assertTrue(themes.filterKeys { it.venue == Venue.FESTIVAL }.values.all(Genres::isExtreme))
         }
-    }
-
-    @Test
-    fun aConcertIsOfOneGenre() {
-        val names = listOf("power metal", "thrash metal", "doom metal")
-        val some = List(30) { MeasuredSong(it.toLong(), it.toFloat(), setOf(names[it % 3])) } + MeasuredSong(99, 1f, setOf("ska"))
-        val genres = (1..30).map { seed ->
-            val chosen = Setlist.choose(some, Gig(Venue.CLUB, 0), emptySet(), Random(seed))
-            chosen.map { id -> some.first { it.id == id }.genres.single() }.distinct().single()
-        }
-        assertEquals(names.toSet(), genres.toSet())
-        // A genre with a single song is not enough for a concert
-        assertEquals(Gig.SONGS, Setlist.choose(some.takeLast(3), Gig(Venue.CLUB, 0), emptySet(), Random(1)).size)
+        // Without genres there are concerts anyway
+        assertTrue(career(List(30) { MeasuredSong(it.toLong(), 0.5f) }, 1).first.values.all { it.isEmpty() })
+        // What the others already are stays free of it
+        val near = Setlist.themes(all.map { it.genres }, listOf(Gig(Venue.CLUB, 1)), mapOf(Gig(Venue.CLUB, 0) to "power metal"), Random(1))
+        assertTrue(near.keys == setOf(Gig(Venue.CLUB, 1)) && near.values.single() != "power metal")
+        assertEquals("doom", Setlist.themeOf(listOf(setOf("doom"), setOf("doom", "sludge"), setOf("pop"))))
+        assertEquals("", Setlist.themeOf(listOf(setOf("doom"), setOf("pop"))))
     }
 
     @Test
@@ -168,16 +205,23 @@ class CareerTest {
         assertTrue(extreme.all { Genres.of(it).any(Genres::isExtreme) })
         assertTrue(listOf("Power Metal", "Black Gospel", "Rock", "Doom Metal").none { Genres.of(it).any(Genres::isExtreme) })
         assertEquals(setOf("black metal", "doom"), Genres.of(" Black Metal; Doom /"))
-        val some = List(20) { MeasuredSong(it.toLong(), it.toFloat(), setOf(if (it % 4 == 0) "death metal" else "power metal")) }
-        for (number in 0 until Gig.IN_EACH) for (seed in 1..10) {
-            assertTrue(Setlist.choose(some, Gig(Venue.FESTIVAL, number), emptySet(), Random(seed)).all { it % 4 == 0L })
-        }
-        // All of them take part
-        assertEquals(5, (1..40).flatMap { Setlist.choose(some, Gig(Venue.FESTIVAL, 0), emptySet(), Random(it)) }.distinct().size)
+        assertEquals(emptySet<String>(), Genres.of("genre"))
         // With too few of them, the others are metal too if they can
-        val few = List(12) { MeasuredSong(it.toLong(), it.toFloat(), setOf(if (it == 0) "black metal" else if (it < 5) "power metal" else "pop")) }
-        val chosen = Setlist.choose(few, Gig(Venue.FESTIVAL, 0), emptySet(), Random(1))
-        assertTrue("$chosen", chosen.size == Gig.SONGS && 0L in chosen && chosen.all { it < 5 })
+        val few = library("black metal" to 1, "power metal" to 6, "pop" to 9)
+        val chosen = Setlist.choose(few, Gig(Venue.FESTIVAL, 0), "", emptyMap(), Random(1))
+        assertTrue("$chosen", chosen.size == Venue.FESTIVAL.songs && 0L in chosen && chosen.all { it < 7 })
+    }
+
+    @Test
+    fun theFirstConcertsAreListenedToFirst() {
+        val left = library("doom" to 20, "thrash metal" to 20).associate { it.id to it.genres }
+        val concerts = listOf(Gig(Venue.GARAGE, 0) to "thrash metal", Gig(Venue.GARAGE, 1) to "doom")
+        val order = Setlist.listeningOrder(left, emptyList(), concerts, most = 12, Random(1))
+        assertEquals(12, order.distinct().size)
+        assertTrue("$order", order.take(3).all { "thrash metal" in left.getValue(it) } && order.drop(3).take(3).all { "doom" in left.getValue(it) })
+        // What is ready isn't asked for again
+        val ready = List(5) { setOf("thrash metal") }
+        assertTrue(Setlist.listeningOrder(left, ready, concerts, most = 0, Random(1)).all { "doom" in left.getValue(it) })
     }
 
     @Test
@@ -189,13 +233,34 @@ class CareerTest {
 
     @Test
     fun aBusySongIsHarder() {
-        fun song(every: Int) = SongHits(60_000L, (0..60_000 step every).map { SoundHit(it, 0.5f, 0.5f, 0) }, emptyMap(), emptyList())
-        val slow = Setlist.difficultyOf(song(800))!!
-        val fast = Setlist.difficultyOf(song(150))!!
-        assertTrue("$slow $fast", fast > slow * 4)
-        assertNull(Setlist.difficultyOf(song(20_000)))
-        val all = listOf(MeasuredSong(1, slow), MeasuredSong(2, 3f), MeasuredSong(3, fast))
-        assertEquals(listOf(1, 3, 5), all.map { Setlist.rating(it, all) })
+        fun hits(every: Int) = (0..60_000 step every).map { SoundHit(it, 0.5f, 0.5f, 0) }
+        fun song(every: Int, drums: Map<Drum, List<SoundHit>> = emptyMap()) = SongHits(60_000L, hits(every), drums, emptyList())
+        val slow = Difficulty.heard(song(800))!!
+        val fast = Difficulty.heard(song(150))!!
+        assertTrue("$slow $fast", fast > slow * 4 && fast <= 1f)
+        assertTrue(Difficulty.heard(song(300, mapOf(Drum.KICK to hits(120))))!! > Difficulty.heard(song(300))!! + 0.2f)
+        assertNull(Difficulty.heard(song(20_000)))
+    }
+
+    @Test
+    fun theGenreOnlyCorrectsWhatIsHeard() {
+        assertEquals(0.5f, Difficulty.of(0.5f, emptySet()))
+        assertEquals(0.5f, Difficulty.of(0.5f, setOf("something else")))
+        val levels = listOf("Ballad", "Funeral Doom", "Heavy Metal", "Thrash Metal", "Technical Death Metal").map { Difficulty.of(0.5f, Genres.of(it)) }
+        assertEquals(levels, levels.sorted())
+        assertTrue(levels.all { it in 0.35f..0.65f })
+        // Whole words: neither is trap rap, nor poppunk pop
+        assertNull(Genres.levelOf("trap"))
+        assertEquals(Genres.levelOf("post-black metal"), Genres.levelOf("post black  metal"))
+        assertEquals(listOf(1, 1, 2, 3, 4, 5, 5), listOf(0f, 0.29f, 0.3f, 0.5f, 0.6f, 0.71f, 1f).map(Difficulty::stars))
+    }
+
+    @Test
+    fun aSkippedSongHasNoStars() {
+        val run = GigRun(bar, listOf(1, 2, 3), GameLevel.EASY)
+        run.skipSong()
+        run.finishSong(result(90, 0, 10))
+        assertEquals(listOf(null, 5, null), List(3, run::starsOf))
     }
 
     private fun play(demand: Float, hits: (Int) -> Boolean): GameSession {

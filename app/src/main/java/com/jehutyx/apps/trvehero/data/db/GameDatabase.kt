@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.Flow
 @Entity(tableName = "game_records", primaryKeys = ["trackId", "level"])
 data class GameRecordEntity(
     val trackId: Long,
-    /** The name of its GameLevel, after the one of its Instrument if it is not the guitar, and with more if the notes were changed by hand. */
+    /** The name of its GameLevel, after the one of its Instrument if it is not the guitar, and with more if it has other frets, if a finger slides or if the notes were changed by hand. */
     val level: String,
     val score: Long,
     /** From 0 to 1. */
@@ -52,7 +52,7 @@ interface GameRecordDao {
 
 @Database(
     entities = [GameRecordEntity::class, BandEntity::class, GigEntity::class, SongDifficultyEntity::class, ChartEntity::class],
-    version = 5, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)]
+    version = 7, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7)]
 )
 abstract class GameDatabase : RoomDatabase() {
     abstract fun records(): GameRecordDao

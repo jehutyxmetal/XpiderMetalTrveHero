@@ -25,6 +25,10 @@ data class BandEntity(
     @ColumnInfo(defaultValue = "") val imageCredit: String = "",
     @ColumnInfo(defaultValue = "0") val picksSongs: Boolean = false,
     @ColumnInfo(defaultValue = "1") val hasStarted: Boolean = true,
+    /** Who is in it and what they play, as Lineup writes it. */
+    @ColumnInfo(defaultValue = "") val members: String = "",
+    @ColumnInfo(defaultValue = "") val won: String = "",
+    @ColumnInfo(defaultValue = "1") val isClassic: Boolean = true,
     /** The one that was opened last is the one that is played. */
     @ColumnInfo(defaultValue = "0") val openedAtMs: Long = 0L
 )
@@ -44,7 +48,9 @@ data class GigEntity(
     val stars: Int = 0,
     val score: Long = 0L,
     /** Whether its songs were chosen by the player: nothing changes them by itself. */
-    @ColumnInfo(defaultValue = "0") val isChosen: Boolean = false
+    @ColumnInfo(defaultValue = "0") val isChosen: Boolean = false,
+    /** The genre that it is about. Empty if it has none. */
+    @ColumnInfo(defaultValue = "") val theme: String = ""
 )
 
 @Entity(tableName = "song_difficulties")
@@ -53,7 +59,9 @@ data class SongDifficultyEntity(
     /** The id can be of another song later. */
     val durationMs: Long,
     /** Null for a song that can't be played. */
-    val difficulty: Float?
+    val difficulty: Float?,
+    /** The one of Difficulty when it was measured. */
+    @ColumnInfo(defaultValue = "0") val version: Int = 0
 )
 
 @Dao

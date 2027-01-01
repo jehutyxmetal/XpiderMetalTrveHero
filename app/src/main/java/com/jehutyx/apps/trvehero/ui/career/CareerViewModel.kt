@@ -10,8 +10,9 @@ import androidx.lifecycle.viewModelScope
 import com.jehutyx.apps.trvehero.core.career.Band
 import com.jehutyx.apps.trvehero.core.career.Gear
 import com.jehutyx.apps.trvehero.core.career.Gig
-import com.jehutyx.apps.trvehero.core.career.Setlist
+import com.jehutyx.apps.trvehero.core.game.Frets
 import com.jehutyx.apps.trvehero.core.game.Instrument
+import com.jehutyx.apps.trvehero.core.game.PlayStyle
 import com.jehutyx.apps.trvehero.core.model.Track
 import com.jehutyx.apps.trvehero.data.career.BandImages
 import com.jehutyx.apps.trvehero.data.career.Career
@@ -49,6 +50,15 @@ class CareerViewModel @Inject constructor(private val career: CareerRepository, 
 
     /** The songs that the player chose for each concert. */
     val chosen: StateFlow<Map<Gig, List<Track>>> = career.chosen.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** The concerts that can be played before all the songs are ready. */
+    val prepared: StateFlow<Set<Gig>> = career.prepared.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    /** The genre of each concert that is about one. */
+    val themes: StateFlow<Map<Gig, String>> = career.themes.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** How hard the songs that were listened to are, from 1 to 5. */
+    val ratings: StateFlow<Map<Long, Int>> = career.ratings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** All of the phone, for the player to choose. */
     val tracks: StateFlow<List<Track>> = library.tracks.filterNotNull().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -126,19 +136,27 @@ class CareerViewModel @Inject constructor(private val career: CareerRepository, 
     }
 }
 
-/** @property rating from 1 to 5, how hard it is next to the others of the phone. Null if nobody has listened to it yet */
-data class GigSong(val track: Track, val rating: Int?)
-
 @HiltViewModel
 class GigViewModel @Inject constructor(private val career: CareerRepository, private val settings: GameSettingsRepository, savedState: SavedStateHandle) : ViewModel() {
     val gig: Gig = Gig.of(savedState.get<String>(GIG).orEmpty()) ?: Gig.all.first()
 
     /** Null until they are chosen. */
-    var songs by mutableStateOf<List<GigSong>?>(null)
+    var songs by mutableStateOf<List<PosterSong>?>(null)
         private set
     val stars: StateFlow<Int> = career.stars.map { it[gig] ?: 0 }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
+    /** Who will play there. */
+    val band: StateFlow<Band?> = career.band.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     val instrument: StateFlow<Instrument> = settings.options.map { it.instrument }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Instrument.GUITAR)
+
+    val frets: StateFlow<Frets> = settings.options.map { it.frets }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Frets.AUTO)
+
+    val style: StateFlow<PlayStyle> = settings.options.map { it.style }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlayStyle.TAPS)
+
+    /** The genre that it is about. Empty if there is none. */
+    var theme by mutableStateOf("")
+        private set
 
     /** Whether the songs are the ones that the player chose. */
     var isChosen by mutableStateOf(false)
@@ -147,15 +165,23 @@ class GigViewModel @Inject constructor(private val career: CareerRepository, pri
     fun load() {
         viewModelScope.launch {
             val chosen = career.setlist(gig)
-            val pool = career.pool.first().songs
-            val byId = pool.associateBy { it.id }
+            val ratings = career.ratings.first()
             isChosen = chosen.isChosen
-            songs = chosen.tracks.map { track -> GigSong(track, byId[track.id]?.let { Setlist.rating(it, pool) }) }
+            theme = chosen.theme
+            songs = chosen.tracks.map { PosterSong(it, ratings[it.id]) }
         }
     }
 
     fun choose(instrument: Instrument) {
         viewModelScope.launch { settings.setOptions(settings.options.first().copy(instrument = instrument)) }
+    }
+
+    fun choose(style: PlayStyle) {
+        viewModelScope.launch { settings.setOptions(settings.options.first().copy(style = style)) }
+    }
+
+    fun choose(frets: Frets) {
+        viewModelScope.launch { settings.setOptions(settings.options.first().copy(frets = frets)) }
     }
 
     companion object {

@@ -6,15 +6,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,7 +55,7 @@ fun PreparationBar(state: Preparation, progress: StateFlow<Float>, onPlay: () ->
             Hint(stringResource(R.string.songs_preparing_desc))
         } else Row(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Text(stringResource(R.string.songs_ready), Modifier.weight(1f))
-            SmallButton(stringResource(R.string.songs_ready_play).uppercase(), color = Neon.Green, onClick = onPlay)
+            SmallButton(stringResource(R.string.songs_ready_play).uppercase(), color = Neon.Green, icon = Icons.Outlined.PlayArrow, onClick = onPlay)
             RoundButton(Icons.Outlined.Close, stringResource(R.string.close), onClick = onClose)
         }
     }

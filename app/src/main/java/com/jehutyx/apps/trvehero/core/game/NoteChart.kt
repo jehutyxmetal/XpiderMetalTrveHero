@@ -10,14 +10,16 @@ enum class GameLevel(
     internal val minGapMs: Int,
     internal val maxNotesPerSecond: Float,
     /** How many of the notes are chords, at most. */
-    internal val chords: Float
+    internal val chords: Float,
+    /** The notes that are this close are a quick passage, for its level. */
+    internal val quickMs: Int
 ) {
-    EASY(lanes = 3, minGapMs = 420, maxNotesPerSecond = 1.5f, chords = 0.05f),
-    NORMAL(lanes = 4, minGapMs = 240, maxNotesPerSecond = 2.75f, chords = 0.1f),
-    HARD(lanes = 5, minGapMs = 140, maxNotesPerSecond = 4.5f, chords = 0.15f),
+    EASY(lanes = 3, minGapMs = 420, maxNotesPerSecond = 1.5f, chords = 0.05f, quickMs = 600),
+    NORMAL(lanes = 4, minGapMs = 240, maxNotesPerSecond = 2.75f, chords = 0.1f, quickMs = 420),
+    HARD(lanes = 5, minGapMs = 140, maxNotesPerSecond = 4.5f, chords = 0.15f, quickMs = 250),
 
     /** Everything that is heard in the song, as it is: nothing is left out for being too fast. */
-    EXPERT(lanes = 5, minGapMs = 1, maxNotesPerSecond = Float.POSITIVE_INFINITY, chords = 0.15f)
+    EXPERT(lanes = 5, minGapMs = 1, maxNotesPerSecond = Float.POSITIVE_INFINITY, chords = 0.15f, quickMs = 200)
 }
 
 /** @property lengthMs 0 if it is only tapped, or for how long it is held. Both notes of a chord have the same time. */
@@ -42,15 +44,16 @@ object NoteChart {
     /** Two fingers need more time to get to their place. */
     private const val CHORD_GAP_MS = 300
 
-    fun of(hits: List<SoundHit>, level: GameLevel): List<GameNote> {
+    /** @param count how many lanes there are */
+    fun of(hits: List<SoundHit>, level: GameLevel, count: Int = level.lanes): List<GameNote> {
         val chosen = choose(hits, level)
-        val lanes = lanes(chosen, level)
+        val lanes = lanes(chosen, count)
         val chords = chords(chosen, level)
         return chosen.flatMapIndexed { index, hit ->
             val room = chosen.getOrNull(index + 1)?.let { it.timeMs - hit.timeMs - REST_MS } ?: Int.MAX_VALUE
             val length = minOf(hit.sustainMs, room).takeIf { it >= MIN_LONG_MS } ?: 0
             val lane = lanes[index]
-            val both = if (index in chords) listOf(lane, (lane + level.lanes / 2) % level.lanes).sorted() else listOf(lane)
+            val both = if (index in chords) listOf(lane, (lane + count / 2) % count).sorted() else listOf(lane)
             both.map { GameNote(hit.timeMs, it, length) }
         }
     }
@@ -83,7 +86,7 @@ object NoteChart {
     }
 
     /** From the lowest sounds, on the left, to the highest ones, compared with those that are near. */
-    private fun lanes(hits: List<SoundHit>, level: GameLevel): IntArray {
+    private fun lanes(hits: List<SoundHit>, count: Int): IntArray {
         val lanes = IntArray(hits.size)
         var repeats = 0
         for (index in hits.indices) {
@@ -91,10 +94,10 @@ object NoteChart {
             val height = hits[index].height
             // In the middle of those that sound the same
             val place = (near.count { it.height < height } + near.count { it.height == height } / 2f) / near.size
-            var lane = (place * level.lanes).toInt().coerceIn(0, level.lanes - 1)
+            var lane = (place * count).toInt().coerceIn(0, count - 1)
             if (index > 0 && lane == lanes[index - 1]) {
                 if (++repeats >= MAX_REPEATS) {
-                    lane = if (lane + 1 < level.lanes) lane + 1 else lane - 1
+                    lane = if (lane + 1 < count) lane + 1 else lane - 1
                     repeats = 0
                 }
             } else {

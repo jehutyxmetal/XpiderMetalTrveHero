@@ -18,8 +18,10 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.jehutyx.apps.trvehero.core.game.GameNote
+import com.jehutyx.apps.trvehero.core.game.GameSession
 import com.jehutyx.apps.trvehero.core.game.NoteState
 import com.jehutyx.apps.trvehero.core.game.NoteStyle
+import com.jehutyx.apps.trvehero.core.game.SlidePath
 import com.jehutyx.apps.trvehero.core.game.TapShape
 import com.jehutyx.apps.trvehero.core.game.Touch
 import com.jehutyx.apps.trvehero.ui.components.Beads
@@ -186,7 +188,8 @@ internal class NeonNeck(
         val sprite = Sprite.of(density, area.size) {
             translate(-area.left, -area.top) {
                 path.trapezoid(view, 0f, lanes, far, near)
-                drawPath(path, Neon.Obsidian.copy(alpha = 0.9f))
+                // The place is seen through it where the notes are still far. Not the crowd, which moves too much
+                drawPath(path, Brush.verticalGradient(0f to Neon.Obsidian.copy(alpha = FAR_NECK), 0.3f to Neon.Obsidian.copy(alpha = NEAR_NECK), startY = view.y(far), endY = view.touchY))
                 // Barely seen: the notes are read over it
                 for (lane in 0 until view.lanes) for (line in 1 until THREADS) {
                     val at = lane + line / THREADS.toFloat()
@@ -300,30 +303,36 @@ internal class NeonNeck(
         }
     }
 
-    fun DrawScope.drawNote(note: GameNote, state: NoteState, timeMs: Float, approachMs: Float, isFurious: Boolean, isCalm: Boolean) {
+    fun DrawScope.drawNote(note: GameNote, state: NoteState, timeMs: Float, approachMs: Float, isFurious: Boolean, isCalm: Boolean, bend: Float = 0f, movedDp: Float = 0f, hasBar: Boolean = true, isSlid: Boolean = false) {
         val isLost = state == NoteState.MISSED || state == NoteState.LET_GO
-        if (note.isLong && state != NoteState.HIT) {
+        // In a slide the ribbon is its bar
+        if (note.isLong && state != NoteState.HIT && hasBar) {
             val start = if (state == NoteState.HELD) 0f else (note.timeMs - timeMs) / approachMs
             val end = ((note.endMs - timeMs) / approachMs).coerceAtMost(1f)
-            if (end > start) drawSnake(note, isLost, start.coerceAtLeast(NeckView.NEAREST), end, timeMs, approachMs, state == NoteState.HELD, isCalm)
+            if (end > start) drawSnake(note, isLost, start.coerceAtLeast(NeckView.NEAREST), end, timeMs, approachMs, state == NoteState.HELD, isCalm, bend, movedDp)
         }
         val ahead = (note.timeMs - timeMs) / approachMs
         if (state == NoteState.HIT || state == NoteState.HELD || ahead > 1f || ahead < NeckView.NEAREST) return
         val scale = view.scale(ahead)
         val faces = notes[note.lane]
         with(if (isLost) faces.lost else if (isFurious) faces.furious else faces.usual) {
-            draw(Offset(view.x(view.middle(note.lane), scale), view.y(scale)), scale, alpha = (1f - ahead) * 5f)
+            draw(Offset(view.x(view.middle(note.lane), scale), view.y(scale)), scale * if (isSlid) IN_SLIDE else 1f, alpha = (1f - ahead) * 5f)
         }
     }
 
-    /** The bar of a long note: a snake of beads, whose waves come with it. While it is held it crawls, and light runs down to the finger. */
-    private fun DrawScope.drawSnake(note: GameNote, isLost: Boolean, start: Float, end: Float, timeMs: Float, approachMs: Float, isHeld: Boolean, isCalm: Boolean) {
+    /**
+     * The bar of a long note: a snake of beads, whose waves come with it. While it is held it crawls, and light runs down to the
+     * finger. If the finger moves, the snake twists with it and turns to gold.
+     */
+    private fun DrawScope.drawSnake(note: GameNote, isLost: Boolean, start: Float, end: Float, timeMs: Float, approachMs: Float, isHeld: Boolean, isCalm: Boolean, bend: Float, movedDp: Float) {
         val glass = if (isLost) NeonLost else glasses[note.lane]
         val seconds = (System.nanoTime() % 1_000_000_000L) / 1e9f
-        val crawl = if (isHeld && !isCalm) seconds * 2f * TURN else 0f
+        val twist = if (isHeld) bend else 0f
+        val crawl = (if (isHeld && !isCalm) seconds * 2f * TURN else 0f) + if (isHeld) movedDp / TWIST_DP * TURN else 0f
+        val wave = WAVE + (WIDEST_WAVE - WAVE) * twist
         fun middle(ahead: Float): Float {
             val sinceMs = ahead * approachMs + timeMs - note.timeMs
-            return note.lane + 0.5f + WAVE * sin(sinceMs / WAVE_MS * TURN + crawl)
+            return note.lane + 0.5f + wave * sin(sinceMs / WAVE_MS * TURN + crawl)
         }
         // More steps where it is long
         val steps = (((end - start) * approachMs / WAVE_MS) * 10).toInt().coerceIn(6, 90)
@@ -347,11 +356,11 @@ internal class NeonNeck(
         }
         if (isHeld) {
             path.trapezoid(view, note.lane + 0.06f, note.lane + 0.94f, view.scale(end), view.scale(start))
-            drawPath(path, glass.base, alpha = 0.28f)
+            drawPath(path, lerp(glass.base, Neon.Solar, twist * 0.6f), alpha = 0.28f + 0.2f * twist)
         }
         val light = if (isHeld) 1f else 0.75f
         body(0.17f)
-        drawPath(path, if (isHeld) Color.White else glass.base, alpha = light)
+        drawPath(path, if (isHeld) lerp(Color.White, Neon.Solar, twist) else glass.base, alpha = light)
         body(0.14f)
         drawPath(path, Neon.Obsidian)
         body(0.06f)
@@ -377,14 +386,82 @@ internal class NeonNeck(
         }
     }
 
+    /** The ribbon that goes through its notes, with a white ring where it ends: thin on its way from one to the next, and thick on the long ones. Each part has the color of where it goes. */
+    fun DrawScope.drawSlide(slide: SlidePath, game: GameSession, timeMs: Float, approachMs: Float, isCalm: Boolean, hasEnd: Boolean) {
+        val from = maxOf(timeMs + NeckView.NEAREST * approachMs, slide.startMs.toFloat())
+        val to = minOf(timeMs + approachMs, slide.endMs.toFloat())
+        if (to <= from) return
+        val current = slide.notes[slide.indexAt(timeMs)]
+        // Before it, another note can be held in the same lane
+        val isHeld = timeMs >= current.timeMs && game.isHeld(current.lane)
+        val bend = if (isHeld) game.bendOf(current.lane) else 0f
+        val turned = game.movedOf(current.lane) / TWIST_DP * TURN + if (isCalm) 0f else (System.nanoTime() % 1_000_000_000L) / 1e9f * 2f * TURN
+        fun isLong(at: Float) = slide.notes[slide.indexAt(at)].let { it.isLong && at >= it.timeMs }
+        fun middle(at: Float): Float {
+            val straight = slide.at(at)
+            if (bend == 0f || at < current.timeMs || at > current.endMs) return straight
+            // It trembles under the finger, and not where it goes on
+            return straight + WIDEST_WAVE * bend * ((current.endMs - at) / WAVE_MS).coerceAtMost(1f) * sin((at - current.timeMs) / WAVE_MS * TURN + turned)
+        }
+        fun body(thin: Float, thick: Float) {
+            path.reset()
+            for (step in 0..SLIDE_STEPS) {
+                val at = from + (to - from) * step / SLIDE_STEPS
+                val scale = view.scale((at - timeMs) / approachMs)
+                val x = view.x(middle(at) - if (isLong(at)) thick else thin, scale)
+                if (step == 0) path.moveTo(x, view.y(scale)) else path.lineTo(x, view.y(scale))
+            }
+            for (step in SLIDE_STEPS downTo 0) {
+                val at = from + (to - from) * step / SLIDE_STEPS
+                val scale = view.scale((at - timeMs) / approachMs)
+                path.lineTo(view.x(middle(at) + if (isLong(at)) thick else thin, scale), view.y(scale))
+            }
+            path.close()
+        }
+        val edge = if (isHeld) lerp(Color.White, Neon.Solar, bend) else Neon.Turquoise
+        body(0.24f, 0.34f)
+        drawPath(path, edge, alpha = 0.16f)
+        body(0.13f, 0.22f)
+        drawPath(path, edge, alpha = 0.9f)
+        body(0.10f, 0.19f)
+        drawPath(path, Neon.Obsidian)
+        // Always in the same places of the ribbon, so that they come with it
+        for (bead in (to / SLIDE_BEAD_MS).toInt() downTo ceil(from / SLIDE_BEAD_MS).toInt()) {
+            val at = bead * SLIDE_BEAD_MS
+            val index = slide.indexAt(at)
+            val note = slide.notes[index]
+            val isLost = at >= note.timeMs && game.stateOf(slide.first + index) == NoteState.MISSED
+            val scale = view.scale((at - timeMs) / approachMs)
+            val size = view.laneWidth(1f) * (if (isLong(at)) 0.135f else 0.07f) / LOOSE.toPx()
+            // What is behind the finger is over
+            with(if (isLost) lostBead else beads[note.lane]) { draw(Offset(view.x(middle(at), scale), view.y(scale)), scale * size, if (at < timeMs) 0.35f else 1f) }
+        }
+        // There the finger goes up
+        if (hasEnd && slide.endMs.toFloat() in timeMs..timeMs + approachMs) {
+            val scale = view.scale((slide.endMs - timeMs) / approachMs)
+            drawBeadRing(Offset(view.x(slide.at(slide.endMs.toFloat()), scale), view.y(scale)), Size(view.laneWidth(scale), look.button.height * scale) * 0.95f, turn = 0f, radius = 3.5.dp.toPx() * scale, Color.White, 1f)
+        }
+    }
+
+    /** Where the finger is, which may be hiding it. Of gold while it is on the ribbon. */
+    fun DrawScope.drawFinger(at: Float, isOnPath: Boolean) {
+        val center = Offset(view.x(at, 1f), view.touchY)
+        val side = minOf(view.laneWidth(1f), look.button.height * 1.3f)
+        val color = if (isOnPath) Neon.Solar else Color.White
+        drawCircle(Brush.radialGradient(0f to color.copy(alpha = 0.7f), 1f to color.copy(alpha = 0f), center = center, radius = side), side, center)
+        drawBeadRing(center, Size(side, side) * 0.9f, turn = 0f, radius = 4.dp.toPx(), color, 1f)
+        drawCircle(Color.White, side * 0.12f, center)
+    }
+
     /** What is drawn for the first time in the middle of a song takes long. So it is drawn before, where nobody sees it. */
     fun DrawScope.warmUp() {
         val sprites = notes.flatMap { listOf(it.usual, it.furious, it.lost) } + targets.map { it.lit } + medals.values.map { it.lit } + listOfNotNull(acrossLight) + beads + lostBead + whiteBead
         for (sprite in sprites) with(sprite) { draw(Offset.Zero, scale = 0.6f) }
         val held = GameNote(0, 0, 1_000)
         translate(-view.x(0.5f, 1f), -view.touchY) {
-            drawNote(held, NoteState.HELD, 0f, 1_000f, isFurious = true, isCalm = false)
+            drawNote(held, NoteState.HELD, 0f, 1_000f, isFurious = true, isCalm = false, bend = 1f)
             drawBloom(glasses[0], Offset(view.x(0.5f, 1f), view.touchY), System.nanoTime())
+            drawFinger(0.5f, isOnPath = true)
         }
     }
 
@@ -398,6 +475,15 @@ internal class NeonNeck(
         const val FRETS = 6
         const val WAVE = 0.12f
         const val WAVE_MS = 260f
+
+        /** In how many pieces the ribbon of a slide is drawn, how far from each other its beads are, and how big the notes are in it. */
+        const val SLIDE_STEPS = 72
+        const val SLIDE_BEAD_MS = 26f
+        const val IN_SLIDE = 0.8f
+
+        /** As wide as it gets with a finger that moves, and how far it goes for each turn. */
+        const val WIDEST_WAVE = 0.34f
+        const val TWIST_DP = 70f
         const val PULSES = 3
         const val BLOOMS = 3
         const val BLOOM_NS = 900_000_000L
@@ -421,5 +507,9 @@ internal fun DrawScope.drawBeadRing(center: Offset, size: Size, turn: Float, rad
         drawBead(center + Offset(x * size.width / 2, y * size.height / 2), radius, color, alpha)
     }
 }
+
+/** How dark the neck is at each end. The notes are still read over the brightest place: NeckContrastTest has the numbers. */
+internal const val FAR_NECK = 0.66f
+internal const val NEAR_NECK = 0.9f
 
 private const val RING = 18

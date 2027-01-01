@@ -15,8 +15,8 @@ class SongHits(
     val durationMs: Long, val hits: List<SoundHit>, val drums: Map<Drum, List<SoundHit>>, val beats: List<Int>, val wave: ByteArray = ByteArray(0)
 ) {
 
-    fun notes(instrument: Instrument, level: GameLevel): List<GameNote> = when (instrument) {
-        Instrument.GUITAR -> NoteChart.of(hits, level)
+    fun notes(instrument: Instrument, level: GameLevel, frets: Frets = Frets.AUTO): List<GameNote> = when (instrument) {
+        Instrument.GUITAR -> NoteChart.of(hits, level, instrument.lanes(level, frets))
         Instrument.DRUMS -> DrumChart.of(drums, level)
     }
 

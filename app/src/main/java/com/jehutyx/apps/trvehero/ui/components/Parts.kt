@@ -2,12 +2,15 @@ package com.jehutyx.apps.trvehero.ui.components
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -103,15 +106,23 @@ fun PageTop(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, ic
     end()
 }
 
-/** A page with its top. It is not wider than what is read well. */
+/** A page with its top. It is not wider than what is read well. The [footer] stays at the bottom, always in sight. */
 @Composable
-fun Page(title: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) = Box(Modifier.fillMaxSize()) {
+fun Page(title: String, onBack: () -> Unit, end: @Composable () -> Unit = {}, footer: (@Composable ColumnScope.() -> Unit)? = null, content: LazyListScope.() -> Unit) = Box(Modifier.fillMaxSize()) {
     SacredBackground(power = 0.6f)
     Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        PageTop(title, onBack)
+        PageTop(title, onBack, end = end)
         BeadLine(Modifier.widthIn(max = 640.dp).padding(horizontal = 24.dp, vertical = 4.dp))
         LazyColumn(Modifier.widthIn(max = 640.dp).weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp), content = content)
+        if (footer != null) Footer(Modifier.widthIn(max = 640.dp).padding(horizontal = 24.dp), footer)
     }
+}
+
+/** What is always in sight under what is scrolled, parted from it with beads. */
+@Composable
+fun Footer(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Column(modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(10.dp)) {
+    BeadLine()
+    content()
 }
 
 /** The one thing that is seen first in a screen. As big as it fits. */
@@ -141,8 +152,28 @@ fun Hint(text: String, modifier: Modifier = Modifier) = Text(text, modifier, Mat
 
 /** A button as wide as the screen. [detail] is at its other end, and [color] says what it is for: green to play or accept, unless it says otherwise. */
 @Composable
-fun Choice(text: String, modifier: Modifier = Modifier, isMain: Boolean = false, detail: String? = null, color: Color = if (isMain) Neon.Green else Neon.Turquoise, onClick: () -> Unit) {
-    NeonButton(text, color, isMain, detail, modifier, onClick)
+fun Choice(
+    text: String, modifier: Modifier = Modifier, isMain: Boolean = false, detail: String? = null, color: Color = if (isMain) Neon.Green else Neon.Turquoise,
+    icon: ImageVector? = null, onClick: () -> Unit
+) = NeonButton(text, color, isMain, detail, icon, modifier, onClick)
+
+/** One of the things of an [ActionRow]. */
+class Action(val icon: ImageVector, val name: String, val color: Color = Neon.Turquoise, val onClick: () -> Unit)
+
+/** What can be done besides the main thing: an icon for each one, side by side, with its name under it. */
+@Composable
+fun ActionRow(actions: List<Action>, modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+    for (action in actions) Column(
+        Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = action.onClick).padding(vertical = 6.dp),
+        Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally
+    ) {
+        val back = action.color.copy(alpha = 0.2f).compositeOver(Neon.Obsidian)
+        Box(Modifier.size(52.dp).background(back, CircleShape).border(2.dp, action.color, CircleShape), Alignment.Center) {
+            Icon(action.icon, contentDescription = null, tint = Neon.Text, modifier = Modifier.size(26.dp))
+        }
+        // Four of them have to fit
+        SmallerText(1.3f) { Text(action.name, color = Neon.Text, style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp), textAlign = TextAlign.Center) }
+    }
 }
 
 /** Goes somewhere else. Less than a [Choice]. */

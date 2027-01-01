@@ -1,0 +1,140 @@
+package com.jehutyx.apps.trvehero.core.career
+
+/** What surrounds somebody of the band while the fury lasts. */
+enum class Element { FIRE, WATER, EARTH, AIR, SACRED }
+
+/**
+ * The five of a band: four that play, each one with its own kind of instruments and its element of nature, and the one that sings,
+ * whose element is the sacred one.
+ */
+enum class Post(val element: Element) {
+    GUITARIST(Element.FIRE), BASSIST(Element.WATER), SINGER(Element.SACRED), DRUMMER(Element.EARTH), WINDS(Element.AIR)
+}
+
+/**
+ * What an instrument becomes the more it is played.
+ *
+ * @property stars the ones that the band needs to win with that instrument
+ * @property bonus how many more fans come when it is on the stage, in hundredths
+ */
+enum class Evolution(val stars: Int, val bonus: Int) {
+    COMMON(0, 0), HUICHOL(6, 3), NORDIC(16, 6), BONE(30, 10), CELESTIAL(50, 15);
+
+    val next: Evolution? get() = entries.getOrNull(ordinal + 1)
+
+    companion object {
+        fun of(stars: Int): Evolution = entries.last { stars >= it.stars }
+    }
+}
+
+/**
+ * What the band plays on the stage, in the order of its drawing.
+ *
+ * @property from the place whose stars open it
+ */
+enum class Tool(val post: Post, val from: Venue) {
+    GUITAR(Post.GUITARIST, Venue.GARAGE),
+    BASS(Post.BASSIST, Venue.GARAGE),
+    VIOLIN(Post.GUITARIST, Venue.BAR),
+    HARP(Post.GUITARIST, Venue.THEATER),
+    FLUTE(Post.WINDS, Venue.GARAGE),
+    TRUMPET(Post.WINDS, Venue.BAR),
+    CANS(Post.DRUMMER, Venue.BAR),
+    XYLOPHONE(Post.DRUMMER, Venue.THEATER),
+    DRUMS(Post.DRUMMER, Venue.GARAGE),
+    ACCORDION(Post.BASSIST, Venue.CLUB),
+    ORGAN(Post.BASSIST, Venue.ARENA),
+    MICROPHONE(Post.SINGER, Venue.GARAGE);
+
+    fun isOpen(stars: Int): Boolean = stars >= from.stars
+
+    companion object {
+        /** From the one that is open first. */
+        fun of(post: Post): List<Tool> = entries.filter { it.post == post }.sortedBy { it.from }
+    }
+}
+
+/** Everybody that can be in a band, in the order of their drawing. */
+object Cast {
+    const val PEOPLE = 30
+    const val ANIMALS = 16
+    private const val OWN = PEOPLE + ANIMALS
+
+    /** The ones of the game: the hero, the rooster, the axolotl, and the band of the beginning. */
+    const val HERO = OWN
+    const val AXOLOTL = OWN + 2
+    const val GUITARIST = OWN + 3
+    const val SIZE = OWN + 7
+
+    /** The ones of the game first, for they are the best known. */
+    val order: List<Int> = (OWN until SIZE) + (0 until OWN)
+}
+
+/** @property who one of [Cast] */
+data class Member(val who: Int, val tool: Tool, val evolution: Evolution = Evolution.COMMON)
+
+/**
+ * Who is in the band and what each one plays.
+ *
+ * @property won the stars that the band won with each instrument, which make it evolve
+ * @property leader the one that the people come to see: what they play brings twice as many fans
+ */
+data class Lineup(val members: Map<Post, Member> = Usual, val won: Map<Tool, Int> = emptyMap(), val leader: Post = Post.SINGER) {
+    /** One for each post, whatever was kept. */
+    fun of(post: Post): Member = members[post] ?: Usual.getValue(post)
+
+    fun best(tool: Tool): Evolution = Evolution.of(won[tool] ?: 0)
+
+    val bonus: Int get() = Post.entries.sumOf { of(it).evolution.bonus } + of(leader).evolution.bonus
+
+    /** Nobody is in the band twice: who was there takes the other place. */
+    fun cast(post: Post, who: Int): Lineup {
+        val before = of(post).who
+        val other = Post.entries.find { it != post && of(it).who == who }
+        return put(post, of(post).copy(who = who)).let { if (other == null) it else it.put(other, it.of(other).copy(who = before)) }
+    }
+
+    /** The same one if it is not for that post, or is not open yet. */
+    fun play(post: Post, tool: Tool, evolution: Evolution, stars: Int): Lineup =
+        if (tool.post != post || !tool.isOpen(stars) || evolution > best(tool)) this else put(post, of(post).copy(tool = tool, evolution = evolution))
+
+    private fun put(post: Post, member: Member) = copy(members = members + (post to member))
+
+    /** After a concert. Who was playing the best one that there was, gets the new one. */
+    fun after(stars: Int): Lineup {
+        val played = Post.entries.map(::of)
+        val later = copy(won = won + played.associate { it.tool to (won[it.tool] ?: 0) + stars })
+        return later.copy(members = Post.entries.associateWith { post -> of(post).let { if (it.evolution == best(it.tool)) it.copy(evolution = later.best(it.tool)) else it } })
+    }
+
+    /** To keep them in one line, with the leader at the end. */
+    val membersText: String get() = Post.entries.joinToString(",") { of(it).run { "$who:$tool:$evolution" } } + ",$LEADER:$leader"
+    val wonText: String get() = won.entries.filter { it.value > 0 }.joinToString(",") { "${it.key}:${it.value}" }
+
+    companion object {
+        private const val LEADER = "LEADER"
+
+        val Usual: Map<Post, Member> = mapOf(
+            Post.GUITARIST to Member(Cast.GUITARIST, Tool.GUITAR), Post.BASSIST to Member(Cast.GUITARIST + 1, Tool.BASS), Post.SINGER to Member(Cast.GUITARIST + 2, Tool.MICROPHONE),
+            Post.DRUMMER to Member(Cast.GUITARIST + 3, Tool.DRUMS), Post.WINDS to Member(Cast.AXOLOTL, Tool.FLUTE)
+        )
+
+        /** What can't be read is as in the beginning. */
+        fun of(members: String, won: String): Lineup {
+            val stars = won.split(',').mapNotNull { text ->
+                val parts = text.split(':')
+                val tool = Tool.entries.find { it.name == parts[0] } ?: return@mapNotNull null
+                parts.getOrNull(1)?.toIntOrNull()?.let { tool to it }
+            }.toMap()
+            val kept = members.split(',').mapIndexedNotNull { index, text ->
+                val (who, tool, evolution) = text.split(':').takeIf { it.size == 3 } ?: return@mapIndexedNotNull null
+                val post = Post.entries.getOrNull(index) ?: return@mapIndexedNotNull null
+                val played = Tool.entries.find { it.name == tool && it.post == post } ?: return@mapIndexedNotNull null
+                val number = who.toIntOrNull()?.takeIf { it in 0 until Cast.SIZE } ?: return@mapIndexedNotNull null
+                post to Member(number, played, Evolution.entries.find { it.name == evolution } ?: Evolution.COMMON)
+            }.toMap()
+            val leader = members.split(',').firstNotNullOfOrNull { text -> text.split(':').takeIf { it.size == 2 && it[0] == LEADER }?.let { parts -> Post.entries.find { it.name == parts[1] } } }
+            return Lineup(Usual + kept, stars, leader ?: Post.SINGER)
+        }
+    }
+}
