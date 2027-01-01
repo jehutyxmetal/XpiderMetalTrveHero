@@ -15,6 +15,7 @@ import com.jehutyx.apps.trvehero.core.career.MeasuredSong
 import com.jehutyx.apps.trvehero.core.career.Reward
 import com.jehutyx.apps.trvehero.core.career.Rewards
 import com.jehutyx.apps.trvehero.core.career.Setlist
+import com.jehutyx.apps.trvehero.core.career.SongLength
 import com.jehutyx.apps.trvehero.core.career.Tool
 import com.jehutyx.apps.trvehero.core.game.SongHits
 import com.jehutyx.apps.trvehero.core.model.Track
@@ -79,25 +80,26 @@ class CareerRepository @Inject constructor(
     }.distinctUntilChanged()
 
     /** The songs that the player chose for each concert. */
-    val chosen: Flow<Map<Gig, List<Track>>> = combine(dao.observeGigs(), library.tracks.filterNotNull()) { gigs, tracks ->
+    val chosen: Flow<Map<Gig, List<Track>>> = combine(dao.observeGigs(), library.all.filterNotNull()) { gigs, tracks ->
         val byId = tracks.associateBy { it.id }
         gigs.filter { it.isChosen }.mapNotNull { row -> Gig.of(row.gig)?.let { it to row.songs.ids().mapNotNull(byId::get) } }.filter { it.second.isNotEmpty() }.toMap()
     }.distinctUntilChanged()
 
     /** The concerts that already have their songs, which can be played although the others are not ready. */
-    val prepared: Flow<Set<Gig>> = combine(dao.observeGigs(), library.tracks.filterNotNull()) { gigs, tracks ->
+    val prepared: Flow<Set<Gig>> = combine(dao.observeGigs(), library.tracks.filterNotNull(), library.all.filterNotNull()) { gigs, tracks, all ->
         val here = tracks.mapTo(HashSet()) { it.id }
-        gigs.filter { row -> row.songs.ids().any(here::contains) }.mapNotNullTo(HashSet()) { Gig.of(it.gig) }
+        val anywhere = all.mapTo(HashSet()) { it.id }
+        gigs.filter { row -> row.songs.ids().any((if (row.isChosen) anywhere else here)::contains) }.mapNotNullTo(HashSet()) { Gig.of(it.gig) }
     }.flowOn(Dispatchers.Default).distinctUntilChanged()
 
     /** The best stars of each concert that was finished. */
     val stars: Flow<Map<Gig, Int>> = dao.observeGigs().map { gigs -> gigs.mapNotNull { row -> Gig.of(row.gig)?.let { it to row.stars } }.filter { it.second > 0 }.toMap() }
         .distinctUntilChanged()
 
-    val pool: Flow<SongPool> = combine(dao.observeDifficulties(), library.tracks.filterNotNull(), ::poolOf).flowOn(Dispatchers.Default).distinctUntilChanged()
+    val pool: Flow<SongPool> = combine(dao.observeDifficulties(), library.tracks.filterNotNull(), band.map { it.length }.distinctUntilChanged(), ::poolOf).flowOn(Dispatchers.Default).distinctUntilChanged()
 
     /** How hard each song is, from 1 to 5. Only those that were listened to. */
-    val ratings: Flow<Map<Long, Int>> = combine(dao.observeDifficulties(), library.tracks.filterNotNull()) { rows, tracks ->
+    val ratings: Flow<Map<Long, Int>> = combine(dao.observeDifficulties(), library.all.filterNotNull()) { rows, tracks ->
         val byId = rows.associateBy { it.trackId }
         tracks.mapNotNull { track ->
             byId[track.id]?.takeIf { it.isKnown(track) }?.difficulty?.let { track.id to Difficulty.stars(Difficulty.of(it, Genres.of(track.genre))) }
@@ -105,21 +107,23 @@ class CareerRepository @Inject constructor(
     }.flowOn(Dispatchers.Default).distinctUntilChanged()
 
     /** What each concert is about. Those that are about nothing are not here. */
-    val themes: Flow<Map<Gig, String>> = combine(dao.observeGigs(), library.tracks.filterNotNull()) { gigs, tracks ->
+    val themes: Flow<Map<Gig, String>> = combine(dao.observeGigs(), library.all.filterNotNull()) { gigs, tracks ->
         val byId = tracks.associateBy { it.id }
         gigs.mapNotNull { row -> Gig.of(row.gig)?.let { it to row.shownTheme(byId) } }.filter { it.second.isNotEmpty() }.toMap()
     }.flowOn(Dispatchers.Default).distinctUntilChanged()
 
-    /** Only the songs that are still in the phone. */
-    private fun poolOf(rows: List<SongDifficultyEntity>, tracks: List<Track>): SongPool {
+    private val Band?.length: SongLength get() = this?.songLength ?: SongLength.ANY
+
+    /** Only the songs that are still in the phone, and can be as long as the band wants. */
+    private fun poolOf(rows: List<SongDifficultyEntity>, tracks: List<Track>, length: SongLength): SongPool {
         val byId = rows.associateBy { it.trackId }
-        val playable = candidates(tracks)
+        val playable = Setlist.candidates(tracks, length)
         val known = playable.mapNotNull { track -> byId[track.id]?.takeIf { it.isKnown(track) }?.let { track to it.difficulty } }
         val unreadable = known.count { (_, difficulty) -> difficulty == null }
         val songs = known.mapNotNull { (track, heard) -> heard?.let { Genres.of(track.genre).let { genres -> MeasuredSong(track.id, Difficulty.of(it, genres), genres) } } }
         // After an update all of them are measured again, which is fast: with only some, the concerts would choose badly
         val old = playable.count { track -> byId[track.id]?.let { it.isOf(track) && it.version != Difficulty.VERSION } == true }
-        return SongPool(songs, wanted = if (old > 0) songs.size + old else (playable.size - unreadable).coerceIn(0, FEWEST))
+        return SongPool(songs, wanted = if (old > 0) songs.size + old else (playable.size - unreadable).coerceIn(0, Setlist.FEWEST))
     }
 
     private fun SongDifficultyEntity.isOf(track: Track) = abs(durationMs - track.durationMs) < 1_000L
@@ -132,9 +136,6 @@ class CareerRepository @Inject constructor(
         return if (theme.isNotEmpty() && genres.count { theme in it } * 2 >= genres.size) theme else Setlist.themeOf(genres)
     }
 
-    /** Ringtones and hours of talking are not for a concert, unless there is little else. */
-    private fun candidates(tracks: List<Track>): List<Track> = tracks.filter { it.durationMs in USUAL_MS }.takeIf { it.size >= FEWEST } ?: tracks.filter { it.durationMs <= USUAL_MS.last }
-
     /**
      * Listens to some of the songs, until there are enough for all the concerts of the career. The first concerts are ready first.
      * It takes long: cancel it when something else needs the phone.
@@ -146,9 +147,10 @@ class CareerRepository @Inject constructor(
         val byId = tracks.associateBy { it.id }
         val known = dao.difficulties().associateBy { it.trackId }
         // The concerts have their names from the beginning
-        val rows = database.withTransaction { dao.band()?.let { rowsWithThemes(it.id, tracks) } }.orEmpty().associateBy { it.gig }
+        val length = dao.band()?.toBand().length
+        val rows = database.withTransaction { dao.band()?.let { rowsWithThemes(it, tracks) } }.orEmpty().associateBy { it.gig }
         // Their hits are kept, so it takes a moment
-        val all = candidates(tracks)
+        val all = Setlist.candidates(tracks, length)
         val old = (all + tracks).distinct().filter { track -> known[track.id]?.let { it.isOf(track) && it.version != Difficulty.VERSION } == true }
         for (track in old) measure(track, onProgress)
         val left = all.filter { track -> known[track.id]?.isOf(track) != true }
@@ -156,7 +158,7 @@ class CareerRepository @Inject constructor(
         val concerts = if (rows.isEmpty()) emptyList() else Gig.all.filter { rows[it.key]?.songs.isNullOrEmpty() }.map { it to rows[it.key]?.theme.orEmpty() }
         val order = Setlist.listeningOrder(
             left = left.associate { it.id to Genres.of(it.genre) },
-            ready = poolOf(dao.difficulties(), tracks).songs.filter { it.id !in inConcerts }.map { it.genres },
+            ready = poolOf(dao.difficulties(), tracks, length).songs.filter { it.id !in inConcerts }.map { it.genres },
             concerts, most = MOST - (all.size - left.size), Random.Default
         )
         for (id in order) measure(byId.getValue(id), onProgress)
@@ -219,20 +221,22 @@ class CareerRepository @Inject constructor(
     suspend fun setlist(gig: Gig): GigSongs {
         val tracks = library.tracks.filterNotNull().first()
         val byId = tracks.associateBy { it.id }
+        // What the player chose is played although its folder is not in the game any more
+        val anywhere = library.all.filterNotNull().first().associateBy { it.id }
         return database.withTransaction {
             val band = dao.band() ?: return@withTransaction GigSongs(emptyList(), isChosen = false)
             val difficulties = dao.difficulties()
-            val rows = rowsWithThemes(band.id, tracks)
+            val rows = rowsWithThemes(band, tracks)
             val row = rows.find { it.gig == gig.key } ?: GigEntity(band.id, gig.key, "")
             val before = row.songs.ids()
-            val here = before.mapNotNull(byId::get)
-            if (row.isChosen && here.isNotEmpty()) return@withTransaction GigSongs(here, isChosen = true, row.shownTheme(byId))
+            val chosen = if (row.isChosen) before.mapNotNull(anywhere::get) else emptyList()
+            if (chosen.isNotEmpty()) return@withTransaction GigSongs(chosen, isChosen = true, row.shownTheme(anywhere))
             // One that nobody has listened to with the last rules is still good
             val unreadable = difficulties.filter { it.difficulty == null }.mapTo(HashSet()) { it.trackId }
-            val kept = here.map { it.id }.filter { it !in unreadable }
+            val kept = before.filter { it in byId && it !in unreadable }
             // A concert that already had its songs stays as long as it was
             val wanted = if (before.isEmpty() || row.isChosen) gig.songs else before.size
-            val songs = poolOf(difficulties, tracks).songs
+            val songs = poolOf(difficulties, tracks, band.toBand().length).songs
             val new = if (kept.size >= wanted) emptyList() else songs.filter { it.id !in kept }.choose(gig, row.theme, rows, wanted - kept.size)
             val difficulty = songs.associate { it.id to it.difficulty }
             val all = if (new.isEmpty()) kept else (kept + new).sortedBy { difficulty[it] ?: 0f }
@@ -250,14 +254,15 @@ class CareerRepository @Inject constructor(
     }
 
     /** The concerts of a band. Those that have no songs yet get what they are about, all at once, for them to be different. */
-    private suspend fun rowsWithThemes(bandId: Int, tracks: List<Track>): List<GigEntity> {
+    private suspend fun rowsWithThemes(band: BandEntity, tracks: List<Track>): List<GigEntity> {
+        val bandId = band.id
         val rows = dao.gigs(bandId)
         val byKey = rows.associateBy { it.gig }
         val free = Gig.all.filter { gig -> byKey[gig.key].let { it == null || (it.songs.isEmpty() && it.theme.isEmpty()) } }
         if (free.isEmpty()) return rows
         val byId = tracks.associateBy { it.id }
         val taken = rows.mapNotNull { row -> Gig.of(row.gig)?.takeIf { it !in free }?.let { it to row.shownTheme(byId) } }.toMap()
-        val themes = Setlist.themes(candidates(tracks).map { Genres.of(it.genre) }, free, taken, Random.Default)
+        val themes = Setlist.themes(Setlist.candidates(tracks, band.toBand().length).map { Genres.of(it.genre) }, free, taken, Random.Default)
         for ((gig, theme) in themes) if (theme.isNotEmpty()) dao.putGig((byKey[gig.key] ?: GigEntity(bandId, gig.key, "")).copy(theme = theme))
         return dao.gigs(bandId)
     }
@@ -267,8 +272,8 @@ class CareerRepository @Inject constructor(
         val tracks = library.tracks.filterNotNull().first()
         return database.withTransaction {
             val band = dao.band() ?: return@withTransaction emptyList()
-            val rows = rowsWithThemes(band.id, tracks)
-            poolOf(dao.difficulties(), tracks).songs.choose(gig, rows.find { it.gig == gig.key }?.theme.orEmpty(), rows, gig.songs)
+            val rows = rowsWithThemes(band, tracks)
+            poolOf(dao.difficulties(), tracks, band.toBand().length).songs.choose(gig, rows.find { it.gig == gig.key }?.theme.orEmpty(), rows, gig.songs)
         }
     }
 
@@ -304,7 +309,9 @@ class CareerRepository @Inject constructor(
         fun gears(names: String) = names.split(',').mapNotNull { name -> Gear.entries.find { it.name == name } }
         return Band(
             name, Logo(logo), BandColor.entries.find { it.name == color } ?: BandColor.RED, money, fans,
-            Gear.first + gears(owned), (Gear.first + gears(used)).associateBy { it.kind }, image, imageCredit, picksSongs, hasStarted, Lineup.of(members, won), isClassic, id
+            Gear.first + gears(owned), (Gear.first + gears(used)).associateBy { it.kind }, image, imageCredit, picksSongs, hasStarted, 
+            // The bands of before had no names: always the same ones, until they are kept
+            Lineup.of(members, won).named(Random(id)), isClassic, SongLength.of(maxMinutes), id
         )
     }
 
@@ -312,16 +319,10 @@ class CareerRepository @Inject constructor(
         id = id, name = name, logo = logo.text, color = color.name, money = money, fans = fans,
         owned = owned.joinToString(",") { it.name }, used = used.values.joinToString(",") { it.name },
         image = image, imageCredit = imageCredit, picksSongs = picksSongs, hasStarted = hasStarted,
-        members = lineup.membersText, won = lineup.wonText, isClassic = isClassic, openedAtMs = openedAtMs
+        members = lineup.membersText, won = lineup.wonText, isClassic = isClassic, maxMinutes = songLength.minutes, openedAtMs = openedAtMs
     )
 
     private companion object {
-        /** From a minute to twelve. */
-        val USUAL_MS = 60_000L..720_000L
-
-        /** To tell the easy ones from the hard ones. */
-        const val FEWEST = 6
-
         /** Enough for all the concerts to be different. */
         const val MOST = 90
     }

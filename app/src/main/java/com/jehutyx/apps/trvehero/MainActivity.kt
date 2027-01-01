@@ -79,6 +79,7 @@ import com.jehutyx.apps.trvehero.ui.components.SacredBackground
 import com.jehutyx.apps.trvehero.ui.editor.EditorScreen
 import com.jehutyx.apps.trvehero.ui.editor.EditorViewModel
 import com.jehutyx.apps.trvehero.ui.game.BackupScreen
+import com.jehutyx.apps.trvehero.ui.game.FoldersScreen
 import com.jehutyx.apps.trvehero.ui.game.GameRecordsScreen
 import com.jehutyx.apps.trvehero.ui.game.GameScreen
 import com.jehutyx.apps.trvehero.ui.game.GameViewModel
@@ -194,8 +195,9 @@ private fun Destinations(navigation: NavHostController, open: (String) -> Unit, 
         composable("$STAGE/{${GameViewModel.GIG}}/{${GameViewModel.LEVEL}}") {
             GameScreen(hiltViewModel(), onExit = { navigation.popBackStack(CAREER, inclusive = false) }, onOpenOptions = {}, onOpenRecords = {}, onOpenCareer = {}, onEdit = { _, _, _ -> })
         }
-        composable(OPTIONS) { OptionsScreen(hiltViewModel(), onOpenBackup = { open(BACKUP) }, onBack = { navigation.popBackStack(OPTIONS, inclusive = true) }) }
+        composable(OPTIONS) { OptionsScreen(hiltViewModel(), onOpenFolders = { open(FOLDERS) }, onOpenBackup = { open(BACKUP) }, onBack = { navigation.popBackStack(OPTIONS, inclusive = true) }) }
         composable(RECORDS) { GameRecordsScreen(hiltViewModel(), onBack = { navigation.popBackStack(RECORDS, inclusive = true) }) }
+        composable(FOLDERS) { FoldersScreen(hiltViewModel(), onBack = { navigation.popBackStack(FOLDERS, inclusive = true) }) }
         composable(BACKUP) { BackupScreen(hiltViewModel(), onBack = { navigation.popBackStack(BACKUP, inclusive = true) }) }
     }
 }
@@ -236,6 +238,7 @@ private fun Context.openAppSettings() =
 private const val GAME = "game"
 private const val OPTIONS = "options"
 private const val RECORDS = "records"
+private const val FOLDERS = "folders"
 private const val BACKUP = "backup"
 private const val CAREER = "career"
 private const val SHOP = "shop"

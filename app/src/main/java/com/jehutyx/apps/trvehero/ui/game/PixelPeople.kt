@@ -60,10 +60,10 @@ internal class PixelCrowd(val people: PixelSheet, private val animals: PixelShee
     fun DrawScope.drawPasserby(one: Passerby, from: Float, to: Float, floor: Float, pixel: Int, filter: ColorFilter? = null) {
         val part = if (one.goesRight) one.part else 1f - one.part
         val x = from + (to - from) * part
-        val step = ((to - from) / pixel * one.part / if (one.isFast) 9f else 6f).toInt() % 2
+        val step = ((to - from) / pixel * one.part / if (one.isFast) 18f else 12f).toInt() % 2
         // All the people look to the left when they walk, and so do the animals
         val sheet = if (one.isAnimal) animals else people
-        with(sheet) { draw(one.who, step, x, floor - if (step == 1) pixel else 0, pixel, isMirrored = one.goesRight, filter = filter) }
+        with(sheet) { draw(one.who, step, x, floor - if (step == 1) pixel * 2 else 0, pixel, isMirrored = one.goesRight, filter = filter) }
     }
 }
 
@@ -71,7 +71,7 @@ internal class PixelCrowd(val people: PixelSheet, private val animals: PixelShee
 internal fun pixelCrowd(): PixelCrowd {
     val people = picture(R.drawable.pixel_people)
     val animals = picture(R.drawable.pixel_animals)
-    return remember(people, animals) { PixelCrowd(PixelSheet(people, IntSize(30, 24)), PixelSheet(animals, IntSize(30, 24))) }
+    return remember(people, animals) { PixelCrowd(PixelSheet(people, IntSize(60, 48)), PixelSheet(animals, IntSize(60, 48))) }
 }
 
 /**
@@ -97,8 +97,8 @@ private const val ACT = 3
 private const val GESTURE_MS = 1_600L
 
 /** How many of its dots the whole group is tall, and how many it needs at least from side to side. */
-private const val PARTY_DOTS_TALL = 46
-private const val PARTY_DOTS_WIDE = 112
+private const val PARTY_DOTS_TALL = 92
+private const val PARTY_DOTS_WIDE = 224
 
 /**
  * The hero, the rooster, the axolotl and the band, with the people of the street that pass between them. When one is touched it
@@ -106,7 +106,7 @@ private const val PARTY_DOTS_WIDE = 112
  */
 @Composable
 internal fun PixelParty(isCalm: Boolean, modifier: Modifier = Modifier) = BoxWithConstraints(modifier) {
-    val heroes = PixelSheet(picture(R.drawable.pixel_heroes), IntSize(40, 28))
+    val heroes = PixelSheet(picture(R.drawable.pixel_heroes), IntSize(80, 56))
     val street = pixelCrowd()
     var now by remember { mutableLongStateOf(0L) }
     val touched = remember { mutableStateListOf(*Array(PixelHero.entries.size) { -GESTURE_MS }) }
@@ -122,15 +122,15 @@ internal fun PixelParty(isCalm: Boolean, modifier: Modifier = Modifier) = BoxWit
     val tall = constraints.maxHeight.toFloat()
     val pixel = minOf(wide / PARTY_DOTS_WIDE, tall / PARTY_DOTS_TALL).toInt().coerceAtLeast(1)
     // Together in the middle of a wide screen
-    val group = minOf(wide, pixel * 150f)
+    val group = minOf(wide, pixel * 300f)
     fun x(who: PixelHero) = (wide - group) / 2 + group * who.x
-    fun floor(who: PixelHero) = tall - if (who.isBehind) pixel * 15 else 0
+    fun floor(who: PixelHero) = tall - if (who.isBehind) pixel * 30 else 0
 
     Canvas(Modifier.fillMaxSize()) {
         // They pass between the band and the ones in front
         fun drawStreet() {
             if (!isCalm) for (lane in 0..1) Passerby.at(now, lane)?.let { one ->
-                with(street) { drawPasserby(one, -pixel * 16f, size.width + pixel * 16f, tall - pixel * (9 - 3 * lane), pixel, Dusk) }
+                with(street) { drawPasserby(one, -pixel * 32f, size.width + pixel * 32f, tall - pixel * (18 - 6 * lane), pixel, Dusk) }
             }
         }
         for (who in PixelHero.entries.sortedByDescending { it.isBehind }) {
@@ -143,7 +143,7 @@ internal fun PixelParty(isCalm: Boolean, modifier: Modifier = Modifier) = BoxWit
                 // Each one breathes at its own time
                 else -> if ((now + who.ordinal * 230L) / 480 % 2 == 0L) STAND else BREATHE
             }
-            val jump = if (isActing && !isCalm) (abs(sin(since / 400f * Math.PI.toFloat())) * 5).roundToInt() * pixel else 0
+            val jump = if (isActing && !isCalm) (abs(sin(since / 400f * Math.PI.toFloat())) * 10).roundToInt() * pixel else 0
             with(heroes) { draw(who.ordinal, column, x(who), floor(who) - jump, pixel) }
         }
     }
@@ -151,8 +151,8 @@ internal fun PixelParty(isCalm: Boolean, modifier: Modifier = Modifier) = BoxWit
     // The ones in front are touched first
     for (who in PixelHero.entries.sortedByDescending { it.isBehind }) {
         val said = stringResource(who.label)
-        val side = maxOf(with(density) { (pixel * 20).toDp() }, 40.dp)
-        val height = with(density) { (pixel * 26).toDp() }
+        val side = maxOf(with(density) { (pixel * 40).toDp() }, 40.dp)
+        val height = with(density) { (pixel * 52).toDp() }
         val corner = with(density) { IntOffset((x(who) - side.toPx() / 2).roundToInt(), (floor(who) - height.toPx()).roundToInt()) }
         Box(
             Modifier.offset { corner }.size(side, height).semantics { contentDescription = said }

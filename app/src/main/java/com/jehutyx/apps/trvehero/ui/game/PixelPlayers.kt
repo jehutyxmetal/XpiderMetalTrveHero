@@ -27,17 +27,17 @@ import kotlin.math.sin
 private const val PLAY = 1
 private const val ARMS_UP = 2
 private const val HAND = 3
-private val WHO = IntSize(40, 28)
+private val WHO = IntSize(80, 56)
 private val TOOL = IntSize(68, 46)
 
 /** Taller than the others, for its feathers. */
-private val WARRIOR = IntSize(40, 42)
+private val WARRIOR = IntSize(80, 84)
 
 /** What a hand does on each side of the beat. In half dots: from the middle of who plays, and from the floor. */
 private class Hand(val x: Int, val y: Int, val thenX: Int, val thenY: Int)
 
 /**
- * How an instrument is held. All is in half dots: its drawings have twice as many as those of who plays it.
+ * How an instrument is held. All is in half dots, which are the ones of the drawings of who plays it.
  *
  * @property x of its middle, and [floor] of its lowest part
  * @property size how big each of its dots is, for it to fit whoever plays it: a body is 36 wide and 44 tall
@@ -113,7 +113,7 @@ internal class PixelPlayers(private val cast: ImageBitmap, private val tools: Im
             if (hold.isBehind) drawTool(member, hold, half, 0, 1f, filter)
             val column = if (isSinging && energy > 0.5f && (beat / 2).toInt() % 2 != 0) ARMS_UP else PLAY
             // The nod is of the body: the feet go a little under the floor
-            drawCell(who, cell, column, row, hold.shift * half, nod + half * 2 - jump, half * 2f, if (isSinging && timeMs > 0f && fury in 0.3f..0.7f) Change else filter)
+            drawCell(who, cell, column, row, hold.shift * half, nod + half * 2 - jump, half.toFloat(), if (isSinging && timeMs > 0f && fury in 0.3f..0.7f) Change else filter)
             if (!hold.isBehind) drawTool(member, hold, half, nod / 2 - if (member.tool.hasSticks) 0 else jump, if (member.tool == Tool.ACCORDION && isSecond) 0.84f else 1f, filter)
             // The feathers are already a crown
             if (isLeader && !isWarrior) drawCrown(hold.shift * half, nod + half * 2 - jump - (Tall[member.who] + 1) * half, half)
@@ -124,7 +124,7 @@ internal class PixelPlayers(private val cast: ImageBitmap, private val tools: Im
                 if (member.tool.hasSticks) drawStick(at, half, if (index == 0) 1 else -1, isUp, filter)
                 if (member.tool == Tool.VIOLIN && index == 1) drawBow(at, half, lift, filter)
                 // The hand is at the floor of its cell
-                drawCell(who, cell, HAND, row, at.x * half, at.y * half + half * 6 + lift, half * 2f, filter)
+                drawCell(who, cell, HAND, row, at.x * half, at.y * half + half * 6 + lift, half.toFloat(), filter)
             }
             with(Auras) { drawAura(element, half, timeMs, fury, isFront = true) }
         }
@@ -147,7 +147,8 @@ internal class PixelPlayers(private val cast: ImageBitmap, private val tools: Im
     private fun DrawScope.drawTool(member: Member, hold: Hold, half: Int, lift: Int, wide: Float, filter: ColorFilter?) {
         // The ones with a bell already go down
         val isUpsideDown = member.tool == Tool.FLUTE && member.evolution != Evolution.NORDIC
-        val dot = half * hold.size
+        // Whole, for all of its dots to be the same
+        val dot = (half * hold.size).roundToInt().coerceAtLeast(1).toFloat()
         // Its last rows are the lowest part, also when it is turned around
         val floor = hold.floor * half + lift - if (isUpsideDown) (FLUTE_TALL * dot).roundToInt() else 0
         withTransform({ scale(wide, if (isUpsideDown) -1f else 1f, Offset(hold.x * half.toFloat(), floor.toFloat())) }) {
@@ -202,8 +203,8 @@ internal fun pixelPlayers(): PixelPlayers {
 
 /** How tall each one of the cast is, in half dots: a hat is higher than the ears of a cat. */
 private val Tall = intArrayOf(
-    42, 40, 42, 44, 44, 40, 40, 42, 44, 42, 42, 44, 46, 42, 42, 42, 40, 40, 40, 44, 40, 40, 38, 38, 40, 40, 42,
-    44, 42, 46, 40, 40, 38, 38, 38, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 34, 48, 38, 32, 48, 48, 48, 50
+    45, 46, 47, 46, 45, 46, 45, 45, 48, 47, 48, 47, 48, 45, 46, 46, 46, 46, 46, 47, 45, 44, 44, 44, 44, 44, 43,
+    46, 44, 47, 40, 40, 38, 38, 38, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 34, 48, 38, 32, 48, 48, 48, 50
 )
 
 /** What can't be played yet: only its shape. */

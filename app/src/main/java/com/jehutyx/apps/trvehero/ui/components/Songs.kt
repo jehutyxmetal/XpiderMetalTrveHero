@@ -51,6 +51,7 @@ import coil.compose.SubcomposeAsyncImage
 import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.core.career.Genres
 import com.jehutyx.apps.trvehero.core.model.Track
+import com.jehutyx.apps.trvehero.core.util.DurationFormatter
 import com.jehutyx.apps.trvehero.core.util.withThousands
 import com.jehutyx.apps.trvehero.ui.game.RecentGame
 import com.jehutyx.apps.trvehero.ui.game.part
@@ -117,8 +118,8 @@ internal fun SongsSheet(tracks: List<Track>, chosen: List<Long>, ratings: Map<Lo
     }
 }
 
-/** With its genre, which is what the concerts look at. */
-internal val Track.detail: String get() = if (Genres.of(genre).isEmpty()) artist else "$artist · $genre"
+/** With how long it is and its genre, which is what the concerts look at. */
+internal val Track.detail: String get() = listOfNotNull(DurationFormatter.formatMs(durationMs), artist, genre.takeIf { Genres.of(it).isNotEmpty() }).joinToString(" · ")
 
 @Composable
 private fun Modifier.songRow(onClick: () -> Unit): Modifier =

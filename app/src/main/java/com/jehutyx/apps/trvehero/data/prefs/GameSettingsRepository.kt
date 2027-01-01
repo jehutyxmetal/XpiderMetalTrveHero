@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.jehutyx.apps.trvehero.core.game.Frets
 import com.jehutyx.apps.trvehero.core.game.FuryStart
@@ -19,6 +20,7 @@ import com.jehutyx.apps.trvehero.core.game.StageQuality
 import com.jehutyx.apps.trvehero.core.game.TapArea
 import com.jehutyx.apps.trvehero.core.game.TapShape
 import com.jehutyx.apps.trvehero.core.game.TapSize
+import com.jehutyx.apps.trvehero.core.library.FolderRules
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -96,6 +98,13 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
         }
     }
 
+    /** The folders that the songs of the game come from. */
+    val folders: Flow<FolderRules> = context.settings.data.map { FolderRules.of(it[FOLDERS].orEmpty()) }.distinctUntilChanged()
+
+    suspend fun changeFolders(how: (FolderRules) -> FolderRules) {
+        context.settings.edit { it[FOLDERS] = how(FolderRules.of(it[FOLDERS].orEmpty())).texts }
+    }
+
     /** The ids of the songs that were played, the last one first. */
     val recent: Flow<List<Long>> = context.settings.data.map { it.recent() }.distinctUntilChanged()
 
@@ -131,6 +140,7 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
         val STYLE = stringPreferencesKey("play_style")
         val VIBRATES = booleanPreferencesKey("sound_vibrato")
         val RECENT = stringPreferencesKey("recent_songs")
+        val FOLDERS = stringSetPreferencesKey("music_folders")
         const val MAX_RECENT = 60
     }
 }

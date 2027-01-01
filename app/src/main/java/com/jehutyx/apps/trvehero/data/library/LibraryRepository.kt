@@ -8,6 +8,7 @@ import android.os.Build
 import android.provider.MediaStore
 import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.core.model.Track
+import com.jehutyx.apps.trvehero.data.prefs.GameSettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,17 +33,23 @@ import javax.inject.Singleton
 
 /** The songs that Android knows of. */
 @Singleton
-class LibraryRepository @Inject constructor(@ApplicationContext private val context: Context) {
+class LibraryRepository @Inject constructor(@ApplicationContext private val context: Context, settings: GameSettingsRepository) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val asked = MutableStateFlow(0)
 
-    /** By title. Null until they are read. */
+    /** In any folder, by title: to find one that is already known, such as the one of a record. Null until they are read. */
     @OptIn(FlowPreview::class)
-    val tracks: StateFlow<List<Track>?> = combine(asked, changes().debounce(SETTLE_MS).onStart { emit(Unit) }) { _, _ -> }
+    val all: StateFlow<List<Track>?> = combine(asked, changes().debounce(SETTLE_MS).onStart { emit(Unit) }) { _, _ -> }
         .conflate()
         .map { read() }
         .flowOn(Dispatchers.IO)
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The ones of the folders that the player wants, by title: to choose among them. Null until they are read. */
+    val tracks: StateFlow<List<Track>?> = combine(all, settings.folders) { tracks, rules ->
+        val isOn = HashMap<String, Boolean>()
+        tracks?.filter { track -> isOn.getOrPut(track.folder) { rules.isOn(track.folder) } }
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** After the user lets the app read them, which Android doesn't count as a change. */
     fun refresh() = asked.update { it + 1 }
@@ -61,7 +68,8 @@ class LibraryRepository @Inject constructor(@ApplicationContext private val cont
     private fun read(): List<Track> = try {
         val columns = arrayOf(
             MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST,
-            MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.ALBUM_ID, MediaStore.Audio.Media.DURATION
+            MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.ALBUM_ID, MediaStore.Audio.Media.DURATION,
+            MediaStore.Audio.Media.VOLUME_NAME, MediaStore.Audio.Media.RELATIVE_PATH
         ) + if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) arrayOf(MediaStore.Audio.Media.GENRE) else emptyArray()
         val genres = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) emptyMap() else oldGenres()
         val chosen = "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} >= $SHORTEST_MS"
@@ -77,7 +85,8 @@ class LibraryRepository @Inject constructor(@ApplicationContext private val cont
                         durationMs = cursor.getLong(5),
                         contentUri = ContentUris.withAppendedId(SONGS, id).toString(),
                         albumArtUri = ContentUris.withAppendedId(COVERS, cursor.getLong(4)).toString(),
-                        genre = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) cursor.getString(6) else genres[id]).orEmpty().trim()
+                        genre = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) cursor.getString(8) else genres[id]).orEmpty().trim(),
+                        folder = "${cursor.getString(6).orEmpty()}/${cursor.getString(7).orEmpty().trim('/')}".trim('/')
                     )
                 }
             }.sortedBy { it.title.lowercase() }

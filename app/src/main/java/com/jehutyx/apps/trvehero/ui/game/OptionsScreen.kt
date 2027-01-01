@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Replay
@@ -51,6 +52,8 @@ import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.core.game.FuryStart
 import com.jehutyx.apps.trvehero.core.game.GameOptions
 import com.jehutyx.apps.trvehero.core.game.TapCalibration
+import com.jehutyx.apps.trvehero.ui.components.Action
+import com.jehutyx.apps.trvehero.ui.components.ActionRow
 import com.jehutyx.apps.trvehero.ui.components.Choice
 import com.jehutyx.apps.trvehero.ui.components.Divider
 import com.jehutyx.apps.trvehero.ui.components.Hero
@@ -72,7 +75,7 @@ private val FuryStart.label: Int
 
 /** How the game is, when it sounds, and a copy of what was made in it. */
 @Composable
-fun OptionsScreen(viewModel: OptionsViewModel, onOpenBackup: () -> Unit, onBack: () -> Unit) {
+fun OptionsScreen(viewModel: OptionsViewModel, onOpenFolders: () -> Unit, onOpenBackup: () -> Unit, onBack: () -> Unit) {
     var isChangingButtons by rememberSaveable { mutableStateOf(false) }
     val current by viewModel.options.collectAsStateWithLifecycle()
     val options = current ?: return
@@ -82,7 +85,13 @@ fun OptionsScreen(viewModel: OptionsViewModel, onOpenBackup: () -> Unit, onBack:
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { viewModel.closeCalibration() }
     if (calibration != null) return Calibrator(viewModel, calibration)
     Page(stringResource(R.string.options_title), onBack) {
-        item { Choice(stringResource(R.string.game_buttons), Modifier.padding(top = 8.dp, bottom = 24.dp), icon = Icons.Outlined.TouchApp) { isChangingButtons = true } }
+        item {
+            ActionRow(listOf(
+                Action(Icons.Outlined.Folder, stringResource(R.string.folders_short), Neon.Solar, onClick = onOpenFolders),
+                Action(Icons.Outlined.TouchApp, stringResource(R.string.game_buttons_short)) { isChangingButtons = true },
+                Action(Icons.Outlined.Save, stringResource(R.string.backup_short), Neon.Marigold, onClick = onOpenBackup)
+            ), Modifier.padding(top = 8.dp, bottom = 24.dp))
+        }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 Toggle(stringResource(R.string.game_auto_fury), stringResource(R.string.game_auto_fury_desc), options.startsFury) { viewModel.change(options.copy(startsFury = it)) }
@@ -95,7 +104,6 @@ fun OptionsScreen(viewModel: OptionsViewModel, onOpenBackup: () -> Unit, onBack:
         item { FailingCard(options, viewModel::change) }
         item { SoundsCard(options, viewModel::change) }
         item { DelayCard(viewModel) }
-        item { Choice(stringResource(R.string.backup_title), Modifier.padding(bottom = 16.dp), color = Neon.Marigold, icon = Icons.Outlined.Save, onClick = onOpenBackup) }
     }
     if (isChangingButtons) GameOptionsSheet(options, viewModel::change) { isChangingButtons = false }
 }
@@ -173,7 +181,6 @@ private fun Measure(viewModel: OptionsViewModel, calibration: Calibration) {
             Choice(stringResource(R.string.game_calibrate_use), isMain = true, icon = Icons.Outlined.Check, onClick = viewModel::saveCalibration)
         }
         Choice(stringResource(R.string.game_calibrate_again), isMain = calibration.delayMs == null, icon = Icons.Outlined.Replay, onClick = viewModel::calibrate)
-        Choice(stringResource(R.string.cancel), icon = Icons.Outlined.Close, onClick = viewModel::closeCalibration)
         return
     }
     Box(

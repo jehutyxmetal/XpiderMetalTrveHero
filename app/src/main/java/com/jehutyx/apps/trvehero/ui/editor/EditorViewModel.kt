@@ -117,7 +117,7 @@ class EditorViewModel @Inject constructor(
         viewModelScope.launch { sounds.prepare() }
         viewModelScope.launch {
             val id = savedState.get<String>(TRACK)?.toLongOrNull()
-            val song = library.tracks.filterNotNull().first().find { it.id == id }
+            val song = library.all.filterNotNull().first().find { it.id == id }
             chosenFrets = settings.options.first().frets
             track = song
             hits = song?.let { found -> songHits.hitsOf(found) { progress = it } }

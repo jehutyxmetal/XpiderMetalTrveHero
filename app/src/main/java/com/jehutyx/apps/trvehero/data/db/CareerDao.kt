@@ -29,6 +29,8 @@ data class BandEntity(
     @ColumnInfo(defaultValue = "") val members: String = "",
     @ColumnInfo(defaultValue = "") val won: String = "",
     @ColumnInfo(defaultValue = "1") val isClassic: Boolean = true,
+    /** The longest song that the chance can choose. 0 if there is no limit. */
+    @ColumnInfo(defaultValue = "0") val maxMinutes: Int = 0,
     /** The one that was opened last is the one that is played. */
     @ColumnInfo(defaultValue = "0") val openedAtMs: Long = 0L
 )

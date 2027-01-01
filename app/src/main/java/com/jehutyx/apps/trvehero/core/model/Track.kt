@@ -11,5 +11,7 @@ data class Track(
     val contentUri: String,
     val albumArtUri: String,
     /** As it is written in the file. Empty if it is not. */
-    val genre: String = ""
+    val genre: String = "",
+    /** Where its file is: the storage, and then each folder. */
+    val folder: String = ""
 )

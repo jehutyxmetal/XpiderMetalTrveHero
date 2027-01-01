@@ -7,8 +7,10 @@ import com.jehutyx.apps.trvehero.core.career.Gig
 import com.jehutyx.apps.trvehero.core.career.Lineup
 import com.jehutyx.apps.trvehero.core.career.Member
 import com.jehutyx.apps.trvehero.core.career.Post
+import com.jehutyx.apps.trvehero.core.career.StageNames
 import com.jehutyx.apps.trvehero.core.career.Tool
 import com.jehutyx.apps.trvehero.core.career.Venue
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -83,6 +85,39 @@ class LineupTest {
         assertEquals(Member(2, Tool.GUITAR), half.of(Post.GUITARIST))
         assertEquals(usual.of(Post.DRUMMER), half.of(Post.DRUMMER))
         assertEquals(mapOf(Tool.GUITAR to 7), half.won)
+    }
+
+    @Test
+    fun aNameIsKeptWhateverIsInIt() {
+        val lineup = usual.call(Post.SINGER, "Ñ:a,b %+ 🤘").call(Post.DRUMMER, "x".repeat(60))
+        assertEquals(StageNames.LONGEST, lineup.of(Post.DRUMMER).name.length)
+        assertEquals(lineup, Lineup.of(lineup.membersText, lineup.wonText))
+        // One kept before there were names
+        assertEquals("", Lineup.of("2:GUITAR:COMMON", "").of(Post.GUITARIST).name)
+    }
+
+    @Test
+    fun whoHasNoNameGetsOneOfTheirOwn() {
+        repeat(200) { seed ->
+            val lineup = usual.call(Post.SINGER, "  Lupe ").named(Random(seed))
+            assertEquals("Lupe", lineup.of(Post.SINGER).name)
+            val names = Post.entries.map { lineup.of(it).name }
+            assertEquals(5, names.toSet().size)
+            assertTrue(names.all { it.isNotBlank() && it.length <= StageNames.LONGEST })
+            assertEquals(lineup, usual.call(Post.SINGER, "Lupe").named(Random(seed)))
+        }
+    }
+
+    @Test
+    fun theNameGoesWithWhoChangesPlaces() {
+        val lineup = usual.call(Post.SINGER, "A").call(Post.DRUMMER, "B")
+        val changed = lineup.cast(Post.SINGER, lineup.of(Post.DRUMMER).who)
+        assertEquals("B" to "A", changed.of(Post.SINGER).name to changed.of(Post.DRUMMER).name)
+        // But another drawing is not another person
+        assertEquals("A", lineup.cast(Post.SINGER, 20).of(Post.SINGER).name)
+        val shuffled = lineup.shuffled(Random(1))
+        assertEquals("A" to "B", shuffled.of(Post.SINGER).name to shuffled.of(Post.DRUMMER).name)
+        assertEquals(5, Post.entries.map { shuffled.of(it).who }.toSet().size)
     }
 
     @Test

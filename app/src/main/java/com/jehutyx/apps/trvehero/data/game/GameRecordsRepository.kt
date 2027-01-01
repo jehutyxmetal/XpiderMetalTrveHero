@@ -44,7 +44,7 @@ class GameRecordsRepository @Inject constructor(private val dao: GameRecordDao, 
         .associateBy { it.name }
 
     /** Of the songs that are still here, the last one that was played first. */
-    val songs: Flow<List<SongRecord>> = combine(dao.observe(), library.tracks.filterNotNull()) { rows, tracks ->
+    val songs: Flow<List<SongRecord>> = combine(dao.observe(), library.all.filterNotNull()) { rows, tracks ->
         val byId = tracks.associateBy { it.id }
         rows.mapNotNull { row -> byId[row.trackId]?.let { track -> parts[row.level]?.let { SongRecord(track, it.instrument, it.level, it.isEdited, row, it.frets, it.style) } } }
     }.flowOn(Dispatchers.Default)

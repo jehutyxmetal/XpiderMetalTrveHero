@@ -412,6 +412,26 @@ Rama `slider_setlists_y_dificultad`, desde la 0.3.0. Van en este orden, una por 
 - **Medido en el emulador:** 60 fps en calidad Media, con 0,2 a 0,3 % de cuadros lentos.
 - **Lista cuando:** el lugar se reconoce mientras tocas, las notas se leen y mantiene los 60 fps en el teléfono.
 
+### 20. Carpetas, duración, nombres e iconos (hecha; falta que la pruebes en el teléfono)
+
+- **Carpetas de música:** en Opciones > Carpetas se marca de cuáles salen las canciones, también por subcarpeta. Las nuevas se agregan solas.
+  Una canción de una carpeta quitada conserva su récord, y se abre si la pide XpiderMetal. En los conciertos al azar otra toma su lugar;
+  las que eligió el jugador se quedan.
+- **Duración máxima:** al crear una carrera hay que elegir 3, 4, 5 o 7 minutos, o sin límite. Nada viene marcado. Se dice cuántas canciones
+  caben, y si se repetirán. Como el resto de las canciones, no se cambia después; las carreras que ya existían siguen sin límite.
+- **Nombres:** cada integrante tiene el suyo, al azar hasta que el jugador lo cambia. También en la banda Clásica. Si dos cambian de
+  lugar, el nombre va con el personaje.
+- **Iconos:** lo principal de cada pantalla sigue siendo un botón con texto, y también lo que no se puede deshacer. Lo demás son iconos, con su
+  nombre debajo o al dejar el dedo encima.
+
+### 21. Figuras nítidas y peleas en el Garaje (hecha; falta que la pruebes en el teléfono)
+
+- **Nitidez:** la gente y los animales se volvieron a sacar de las plantillas del autor con todos sus puntos: el doble que antes, en el mismo
+  tamaño. Los personajes dibujados a mano tienen también el doble, sin escalones, y los instrumentos un contorno completo y menos colores.
+- **Puntos iguales:** lo que es de 8 bits se mueve por píxeles enteros y ya no se acerca con el ritmo, porque eso deformaba sus puntos.
+- **Peleas:** en los conciertos del Garaje suben dos personas a pelear a un lado del mástil, o cuatro, a los dos lados. Quiénes, cuándo y quién
+  gana es al azar. Se detienen con la pausa y no salen si el escenario no se mueve.
+
 ## Riesgos
 
 | Riesgo | Cómo se controla |

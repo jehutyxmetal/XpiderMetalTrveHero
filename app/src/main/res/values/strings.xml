@@ -4,7 +4,7 @@
     <string name="unknown_artist">Unknown artist</string>
     <string name="unknown_album">Unknown album</string>
     <string name="search_hint">Song, artist or album</string>
-    <string name="no_songs">No songs found on this phone.</string>
+    <string name="no_songs">No songs were found. The music folders are chosen in Options.</string>
     <string name="permission_why">You play with the songs on your phone. Android asks for your permission to read them. They never leave the phone: the game has no internet access.</string>
     <string name="permission_denied">Without access to your music there is nothing to play. You can allow it in the settings of Android, under Permissions.</string>
     <string name="permission_allow">Allow</string>
@@ -129,7 +129,7 @@
     <string name="songs_preparing_desc">You can go on using the game: it will tell you when the concerts can be played. It stops while you play a song.</string>
     <string name="songs_ready">Your songs are ready! You can play the concerts now.</string>
     <string name="songs_ready_play">Play</string>
-    <string name="career_no_songs">There are no songs in the phone that can be played.</string>
+    <string name="career_no_songs">There are no songs that can be played. Check the music folders in Options.</string>
     <string name="venue_garage">Garage</string>
     <string name="venue_bar">Bar</string>
     <string name="venue_club">Club</string>
@@ -246,7 +246,7 @@
     <string name="career_songs_chance_desc">From three to six in each concert, by the place, its genre and how hard they are. Once the career begins they can\'t be changed.</string>
     <string name="career_songs_mine_desc">Now you choose the ones of each concert, as many as you want. Once the career begins they can\'t be changed.</string>
     <string name="band_image">Picture of the band</string>
-    <string name="image_from_phone">From the phone</string>
+    <string name="image_from_phone">Phone</string>
     <string name="image_remove">Use the dots</string>
     <string name="image_search">Search the internet</string>
     <string name="image_search_hint">A skull, a wolf, a forest…</string>
@@ -323,9 +323,9 @@
     <string name="lineup">Members</string>
     <string name="lineup_classic">Classic</string>
     <string name="lineup_pixel">8-bit</string>
-    <string name="lineup_how">Touch a member to change who they are and what they play.</string>
+    <string name="lineup_how">Touch a member to change their name, who they are and what they play.</string>
     <string name="lineup_classic_desc">The band of the beginning in full color, with the guitars and drums of the shop.</string>
-    <string name="lineup_said">%1$s: %2$s, %3$s</string>
+    <string name="lineup_said">%1$s: %2$s, %3$s, %4$s</string>
     <string name="lineup_who">Character</string>
     <string name="lineup_plays">Instrument</string>
     <string name="lineup_locked">Opens with %1$d stars</string>
@@ -341,6 +341,33 @@
     <string name="lineup_leads">The leader: their instrument brings twice the fans</string>
     <string name="lineup_make_leader">Make leader</string>
     <string name="lineup_random">Random</string>
+    <string name="folders_title">Music folders</string>
+    <string name="folders_short">Folders</string>
+    <string name="folders_used">%1$d of %2$d songs in the game</string>
+    <string name="folders_all">Use all</string>
+    <string name="folders_nothing">Take all out</string>
+    <string name="folders_why">The game and the concerts by chance only use the songs of the marked folders. All the ones of the phone with music are here, and new ones are added by themselves. No file is deleted.</string>
+    <string name="folders_none">There is no music on this phone.</string>
+    <string name="folders_songs">Songs: %1$d</string>
+    <string name="folders_part">Songs: %1$d of %2$d</string>
+    <string name="folders_open">Show the folders in %1$s</string>
+    <string name="folders_close">Hide the folders in %1$s</string>
+    <string name="folders_phone">Phone</string>
+    <string name="folders_card">Memory card</string>
+    <string name="backup_short">Backup</string>
+    <string name="image_search_short">Internet</string>
+    <string name="length">Longest song</string>
+    <string name="length_minutes">%1$d min</string>
+    <string name="length_any">No limit</string>
+    <string name="length_tag">Up to %1$d min</string>
+    <string name="length_fitting">Songs that can be used: %1$d.</string>
+    <string name="length_few">The concerts need %1$d, so some will be repeated.</string>
+    <string name="length_mine">It is for the ones by chance. The ones that you choose can be of any length.</string>
+    <string name="length_missing">Choose how long the songs can be.</string>
+    <string name="length_none">None of your songs is that short. Choose more minutes.</string>
+    <string name="setup_length">The ones by chance will be of up to %1$d minutes.</string>
+    <string name="lineup_name">Name · %1$s</string>
+    <string name="lineup_other_name">Another name by chance</string>
     <string-array name="post_names">
         <item>Guitarist</item>
         <item>Bassist</item>

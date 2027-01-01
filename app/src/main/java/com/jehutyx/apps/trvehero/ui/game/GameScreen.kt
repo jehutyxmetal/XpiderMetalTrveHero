@@ -554,13 +554,13 @@ private fun Ways(ways: PanelWays) {
 private fun waysOf(
     viewModel: GameViewModel, phase: GamePhase, onPickSong: () -> Unit, onLeave: () -> Unit, onExit: () -> Unit, onChangeButtons: () -> Unit, onEdit: () -> Unit
 ): PanelWays {
-    val pick = Action(Icons.Outlined.LibraryMusic, stringResource(R.string.game_other_song_short), Neon.Green, onPickSong)
-    val toEditor = Action(Icons.Outlined.Edit, stringResource(R.string.editor_back), Neon.Marigold, onExit)
+    val pick = Action(Icons.Outlined.LibraryMusic, stringResource(R.string.game_other_song_short), Neon.Green, onClick = onPickSong)
+    val toEditor = Action(Icons.Outlined.Edit, stringResource(R.string.editor_back), Neon.Marigold, onClick = onExit)
     val leave = Action(Icons.AutoMirrored.Outlined.Logout, stringResource(R.string.game_exit), Neon.Crimson) { viewModel.quit(onLeave) }
     return when (phase) {
         GamePhase.Choosing -> PanelWays(
             Action(Icons.Outlined.PlayArrow, stringResource(R.string.game_play)) { viewModel.start(viewModel.level) },
-            listOf(Action(Icons.Outlined.Edit, stringResource(R.string.editor_open_short), Neon.Marigold, onEdit), pick, Action(Icons.Outlined.TouchApp, stringResource(R.string.game_buttons_short), onClick = onChangeButtons))
+            listOf(Action(Icons.Outlined.Edit, stringResource(R.string.editor_open_short), Neon.Marigold, onClick = onEdit), pick, Action(Icons.Outlined.TouchApp, stringResource(R.string.game_buttons_short), onClick = onChangeButtons))
         )
         GamePhase.Unreadable -> PanelWays(
             if (viewModel.isGig) Action(Icons.Outlined.SkipNext, stringResource(R.string.gig_skip), onClick = viewModel::skipSong) else if (viewModel.isTest) toEditor
@@ -568,7 +568,7 @@ private fun waysOf(
         )
         GamePhase.EmptyPart -> if (viewModel.isTest) PanelWays(toEditor) else PanelWays(Action(Icons.Outlined.ContentCut, stringResource(R.string.game_other_part), onClick = viewModel::chooseAgain), listOf(pick))
         GamePhase.Paused -> {
-            val restart = Action(Icons.Outlined.Replay, stringResource(R.string.game_restart_short), Neon.Solar, viewModel::restart)
+            val restart = Action(Icons.Outlined.Replay, stringResource(R.string.game_restart_short), Neon.Solar, onClick = viewModel::restart)
             val buttons = Action(Icons.Outlined.TouchApp, stringResource(R.string.game_buttons_short), onClick = onChangeButtons)
             PanelWays(
                 Action(Icons.Outlined.PlayArrow, stringResource(R.string.game_resume), onClick = viewModel::resume),
@@ -578,7 +578,7 @@ private fun waysOf(
         }
         GamePhase.ThrownOut -> PanelWays(
             Action(Icons.Outlined.Replay, stringResource(R.string.gig_try_again), onClick = viewModel::restart),
-            listOf(Action(leave.icon, stringResource(R.string.gig_leave), leave.color, onExit))
+            listOf(Action(leave.icon, stringResource(R.string.gig_leave), leave.color, onClick = onExit))
         )
         is GamePhase.Finished -> {
             val gig = viewModel.gig
@@ -588,7 +588,7 @@ private fun waysOf(
                 // Once the last one is paid, all of it is shown instead
                 gig != null -> PanelWays(if (gig.isOver) null else Action(Icons.Outlined.SkipNext, stringResource(R.string.gig_next, gig.index + 1, gig.songs.size), onClick = viewModel::playNext))
                 viewModel.isTest -> PanelWays(again, listOf(toEditor))
-                else -> PanelWays(again, listOf(pick, Action(Icons.Outlined.LocalFireDepartment, stringResource(R.string.game_other_level_short), Neon.Solar, viewModel::chooseAgain), leave))
+                else -> PanelWays(again, listOf(pick, Action(Icons.Outlined.LocalFireDepartment, stringResource(R.string.game_other_level_short), Neon.Solar, onClick = viewModel::chooseAgain), leave))
             }
         }
         GamePhase.Loading, GamePhase.Countdown, GamePhase.Playing, GamePhase.Booed -> PanelWays(null)

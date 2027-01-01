@@ -36,6 +36,9 @@ import com.jehutyx.apps.trvehero.core.career.GearKind
 import com.jehutyx.apps.trvehero.core.career.Logo
 import com.jehutyx.apps.trvehero.core.career.Post
 import com.jehutyx.apps.trvehero.core.career.StageLook
+import com.jehutyx.apps.trvehero.core.career.Venue
+import com.jehutyx.apps.trvehero.core.game.CrowdPose
+import com.jehutyx.apps.trvehero.core.game.Fight
 import com.jehutyx.apps.trvehero.core.game.GameOptions
 import com.jehutyx.apps.trvehero.core.game.GameSession
 import com.jehutyx.apps.trvehero.core.game.Passerby
@@ -92,10 +95,12 @@ internal fun Scenery(viewModel: GameViewModel, options: GameOptions, look: Stage
                 drawWall(place, tools, now)
             }
             layer(place, now, depth = 0.4f) { drawBeams(place, tools, now) }
-            layer(place, now, depth = 0.6f) { drawBand(place, tools, now, pieces, players) }
+            layer(place, now, depth = 0.6f, isPixel = look.lineup != null) { drawBand(place, tools, now, pieces, players) }
             // Before the band, and not before the crowd: it is far from who looks
             if (place.air != null) layer(place, now, depth = 0.7f) { with(place.air) { drawWeather(place.sky, now.timeMs, now.energy, now.isCalm) } }
-            for (row in 0 until place.crowdRows) layer(place, now, depth = 0.8f + 0.3f * row) { drawCrowd(place, tools, now, row, people) }
+            // In the lot anybody gets on the stage
+            if (look.venue == Venue.GARAGE && !now.isCalm) layer(place, now, depth = 0.6f, isPixel = true) { drawFights(place, now, people) }
+            for (row in 0 until place.crowdRows) layer(place, now, depth = 0.8f + 0.3f * row, isPixel = true) { drawCrowd(place, tools, now, row, people) }
         }
     })
 }
@@ -256,8 +261,8 @@ private class StageTools(place: StagePlace) {
 /** A row of people. Each has a place, who it is, when it jumps, how high, and how soon it lifts its arms. */
 private class Crowd(place: StagePlace, row: Int, margin: Float) {
     /** The dots of the drawings are whole, so that all of them are the same. */
-    val pixel = (place.headSize(row) * 0.17f).roundToInt().coerceAtLeast(1)
-    private val gap = pixel * 14f
+    val pixel = (place.headSize(row) * 0.085f).roundToInt().coerceAtLeast(1)
+    private val gap = pixel * 28f
     val count = ((place.size.width + 2 * margin) / gap).toInt() + 2
     private val chance = Random(11 + row)
     val x = FloatArray(count) { -margin + (it + 0.5f * (chance.nextFloat() - 0.5f)) * gap }
@@ -279,14 +284,21 @@ private val Night = Color(0xFF0A0616)
 
 private const val TURN = 2f * PI.toFloat()
 
-/** The camera goes from side to side, nearer on each beat, and shakes with the fury. */
-private inline fun DrawScope.layer(place: StagePlace, now: StageMoment, depth: Float, draw: DrawScope.() -> Unit) {
+/**
+ * The camera goes from side to side, nearer on each beat, and shakes with the fury.
+ *
+ * @param isPixel for the drawings in 8 bits: it moves whole pixels and gets no nearer, or their dots would not be all the same
+ */
+private inline fun DrawScope.layer(place: StagePlace, now: StageMoment, depth: Float, isPixel: Boolean = false, draw: DrawScope.() -> Unit) {
     if (now.isCalm) return draw()
     val sway = sin(now.timeMs / 5_200f * TURN) * place.size.width * 0.022f
     val shake = now.fury * now.pulse * 5f * place.unit
     val zoom = 1f + (0.018f * now.pulse * (0.4f + 0.6f * now.energy) + 0.05f * now.fury) * depth
     withTransform({
-        translate((sway + shake * sin(now.timeMs * 0.09f)) * depth, shake * cos(now.timeMs * 0.11f) * depth)
+        val x = (sway + shake * sin(now.timeMs * 0.09f)) * depth
+        val y = shake * cos(now.timeMs * 0.11f) * depth
+        if (isPixel) return@withTransform translate(x.roundToInt().toFloat(), y.roundToInt().toFloat())
+        translate(x, y)
         scale(zoom, zoom, Offset(place.size.width / 2, place.floor))
     }) { draw() }
 }
@@ -639,17 +651,51 @@ private fun DrawScope.drawCrowd(place: StagePlace, tools: StageTools, now: Stage
     val margin = size.width * StageTools.MARGIN
     for (one in 0 until crowd.count) {
         val late = crowd.late[one]
-        val jump = abs(sin((now.beat - 0.18f * late) * PI.toFloat())) * (0.8f + 7f * wild) * (0.6f + 0.4f * crowd.tall[one])
+        val jump = abs(sin((now.beat - 0.18f * late) * PI.toFloat())) * (1.6f + 14f * wild) * (0.6f + 0.4f * crowd.tall[one])
         val pose = crowdPose(now.beat, now.joy, now.fury > 0.5f, now.isAngry, crowd.shy[one], late)
         with(people.people) {
-            draw(crowd.who[one], pose.column, crowd.x[one], floor - (3f * crowd.tall[one]).roundToInt() * pixel - jump.roundToInt() * pixel, pixel, late < 0.5f, filter)
+            draw(crowd.who[one], pose.column, crowd.x[one], floor - (6f * crowd.tall[one]).roundToInt() * pixel - jump.roundToInt() * pixel, pixel, late < 0.5f, filter)
         }
     }
     // Somebody always has to get to the other side
     if (!now.isCalm && (row < place.crowdRows - 1 || place.crowdRows == 1)) Passerby.at(now.timeMs.toLong().coerceAtLeast(0), lane = row)?.let {
-        with(people) { drawPasserby(it, -margin, size.width + margin, floor + 5f * pixel, pixel, filter) }
+        with(people) { drawPasserby(it, -margin, size.width + margin, floor + 10f * pixel, pixel, filter) }
     }
 }
 
 /** How tall the people are, in dots. */
-private const val PERSON_DOTS = 22
+private const val PERSON_DOTS = 44
+
+/** The ones that fight on the stage, at the sides of the neck. */
+private fun DrawScope.drawFights(place: StagePlace, now: StageMoment, people: PixelCrowd) {
+    val pixel = (size.height * (if (place.isWide) 0.19f else 0.085f) / PERSON_DOTS).roundToInt().coerceAtLeast(1)
+    val floor = size.height * if (place.isWide) 0.55f else 0.485f
+    for (side in 0..1) {
+        val fight = Fight.at(now.timeMs.toLong().coerceAtLeast(0), side) ?: continue
+        // To the middle of the screen
+        val inward = if (side == 0) 1 else -1
+        val middle = if (side == 0) FIGHT_DOTS * pixel else size.width - FIGHT_DOTS * pixel
+        for (one in fight.fighters) {
+            // These two are drawn to the right, and the others to the left
+            val isToRight = one.pose == CrowdPose.PUNCH || one.pose == CrowdPose.STICK
+            with(people.people) {
+                draw(one.who, one.pose.column, middle + one.x.roundToInt() * pixel * inward, floor - one.lift * pixel, pixel, isMirrored = (one.looksInward == (side == 0)) != isToRight)
+            }
+        }
+        fight.hitX?.let { drawHit(middle + it * pixel * inward, floor - 26f * pixel, pixel.toFloat()) }
+    }
+}
+
+/** A star where the blow lands. */
+private fun DrawScope.drawHit(x: Float, y: Float, pixel: Float) {
+    for (isInk in listOf(true, false)) for (at in -4..4) {
+        val edge = if (isInk) pixel else 0f
+        val isShort = abs(at) > 2
+        for ((dotX, dotY) in listOf(at to 0, 0 to at, at to at, at to -at)) if (!isShort || dotX == 0 || dotY == 0) {
+            drawRect(if (isInk) Color(0xFF0D0A12) else Neon.Solar, Offset(x + dotX * pixel - edge, y + dotY * pixel - edge), Size(pixel + 2 * edge, pixel + 2 * edge))
+        }
+    }
+}
+
+/** How far from the border of the screen they fight, in dots. */
+private const val FIGHT_DOTS = 32f

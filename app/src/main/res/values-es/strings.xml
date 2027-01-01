@@ -4,7 +4,7 @@
     <string name="unknown_artist">Artista desconocido</string>
     <string name="unknown_album">Álbum desconocido</string>
     <string name="search_hint">Canción, artista o álbum</string>
-    <string name="no_songs">No hay canciones en este teléfono.</string>
+    <string name="no_songs">No se encontraron canciones. Las carpetas de música se eligen en Opciones.</string>
     <string name="permission_why">Se juega con las canciones de tu teléfono, y Android te pide permiso para leerlas. No salen de él: el juego no tiene acceso a internet.</string>
     <string name="permission_denied">Sin acceso a tu música no hay nada que tocar. Puedes permitirlo en los ajustes de Android, en Permisos.</string>
     <string name="permission_allow">Permitir</string>
@@ -129,7 +129,7 @@
     <string name="songs_preparing_desc">Puedes seguir usando el juego: te avisará cuando los conciertos estén listos. Se detiene mientras tocas una canción.</string>
     <string name="songs_ready">¡Tus canciones están listas! Ya puedes tocar en los conciertos.</string>
     <string name="songs_ready_play">Jugar</string>
-    <string name="career_no_songs">No hay canciones en el teléfono que se puedan tocar.</string>
+    <string name="career_no_songs">No hay canciones que se puedan tocar. Revisa las carpetas de música en Opciones.</string>
     <string name="venue_garage">Garaje</string>
     <string name="venue_bar">Bar</string>
     <string name="venue_club">Club</string>
@@ -246,7 +246,7 @@
     <string name="career_songs_chance_desc">De tres a seis en cada concierto, según el lugar, su género y su dificultad. Cuando empiece la carrera ya no se podrán cambiar.</string>
     <string name="career_songs_mine_desc">Ahora eliges las de cada concierto, tantas como quieras. Cuando empiece la carrera ya no se podrán cambiar.</string>
     <string name="band_image">Imagen de la banda</string>
-    <string name="image_from_phone">Del teléfono</string>
+    <string name="image_from_phone">Teléfono</string>
     <string name="image_remove">Usar los puntos</string>
     <string name="image_search">Buscar en internet</string>
     <string name="image_search_hint">Una calavera, un lobo, un bosque…</string>
@@ -323,9 +323,9 @@
     <string name="lineup">Integrantes</string>
     <string name="lineup_classic">Clásica</string>
     <string name="lineup_pixel">8 bits</string>
-    <string name="lineup_how">Toca a un integrante para cambiar quién es y qué toca.</string>
+    <string name="lineup_how">Toca a un integrante para cambiar su nombre, quién es y qué toca.</string>
     <string name="lineup_classic_desc">La banda del principio a todo color, con las guitarras y baterías de la tienda.</string>
-    <string name="lineup_said">%1$s: %2$s, %3$s</string>
+    <string name="lineup_said">%1$s: %2$s, %3$s, %4$s</string>
     <string name="lineup_who">Personaje</string>
     <string name="lineup_plays">Instrumento</string>
     <string name="lineup_locked">Se abre con %1$d estrellas</string>
@@ -341,6 +341,33 @@
     <string name="lineup_leads">Es el líder: su instrumento atrae el doble de fans</string>
     <string name="lineup_make_leader">Hacer líder</string>
     <string name="lineup_random">Al azar</string>
+    <string name="folders_title">Carpetas de música</string>
+    <string name="folders_short">Carpetas</string>
+    <string name="folders_used">%1$d de %2$d canciones en el juego</string>
+    <string name="folders_all">Usar todas</string>
+    <string name="folders_nothing">Quitar todas</string>
+    <string name="folders_why">El juego y los conciertos al azar usan solo las canciones de las carpetas marcadas. Aquí salen todas las del teléfono que tienen música, y las nuevas se agregan solas. Ningún archivo se borra.</string>
+    <string name="folders_none">No hay música en este teléfono.</string>
+    <string name="folders_songs">Canciones: %1$d</string>
+    <string name="folders_part">Canciones: %1$d de %2$d</string>
+    <string name="folders_open">Ver las carpetas de %1$s</string>
+    <string name="folders_close">Ocultar las carpetas de %1$s</string>
+    <string name="folders_phone">Teléfono</string>
+    <string name="folders_card">Tarjeta de memoria</string>
+    <string name="backup_short">Respaldo</string>
+    <string name="image_search_short">Internet</string>
+    <string name="length">Duración máxima de cada canción</string>
+    <string name="length_minutes">%1$d min</string>
+    <string name="length_any">Sin límite</string>
+    <string name="length_tag">Hasta %1$d min</string>
+    <string name="length_fitting">Canciones que puedes usar: %1$d.</string>
+    <string name="length_few">Los conciertos piden %1$d, así que algunas se repetirán.</string>
+    <string name="length_mine">Se aplica a las que salen al azar. Las que tú eliges pueden durar lo que quieras.</string>
+    <string name="length_missing">Elige cuánto pueden durar las canciones.</string>
+    <string name="length_none">Ninguna de tus canciones es tan corta. Elige más minutos.</string>
+    <string name="setup_length">Las que salgan al azar durarán hasta %1$d minutos.</string>
+    <string name="lineup_name">Nombre · %1$s</string>
+    <string name="lineup_other_name">Otro nombre al azar</string>
     <string-array name="post_names">
         <item>Guitarrista</item>
         <item>Bajista</item>

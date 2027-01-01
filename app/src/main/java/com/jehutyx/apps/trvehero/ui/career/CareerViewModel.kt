@@ -10,6 +10,8 @@ import androidx.lifecycle.viewModelScope
 import com.jehutyx.apps.trvehero.core.career.Band
 import com.jehutyx.apps.trvehero.core.career.Gear
 import com.jehutyx.apps.trvehero.core.career.Gig
+import com.jehutyx.apps.trvehero.core.career.Setlist
+import com.jehutyx.apps.trvehero.core.career.SongLength
 import com.jehutyx.apps.trvehero.core.game.Frets
 import com.jehutyx.apps.trvehero.core.game.Instrument
 import com.jehutyx.apps.trvehero.core.game.PlayStyle
@@ -25,11 +27,13 @@ import com.jehutyx.apps.trvehero.data.library.LibraryRepository
 import com.jehutyx.apps.trvehero.data.prefs.GameSettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -62,6 +66,10 @@ class CareerViewModel @Inject constructor(private val career: CareerRepository, 
 
     /** All of the phone, for the player to choose. */
     val tracks: StateFlow<List<Track>> = library.tracks.filterNotNull().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** How many songs there are for the concerts by chance, with each limit. */
+    val fitting: StateFlow<Map<SongLength, Int>> = library.tracks.filterNotNull().map { tracks -> SongLength.entries.associateWith { Setlist.candidates(tracks, it).size } }
+        .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     fun add(band: Band) {
         viewModelScope.launch { career.add(band) }

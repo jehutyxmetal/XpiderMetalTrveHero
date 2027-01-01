@@ -90,6 +90,8 @@ data class Band(
     val lineup: Lineup = Lineup(),
     /** Whether the stage has the band of the beginning in full color, with what it bought, and not the [lineup] in 8 bits. */
     val isClassic: Boolean = true,
+    /** Of the songs by chance. */
+    val songLength: SongLength = SongLength.ANY,
     /** Each career has its own band. 0 until it is kept. */
     val id: Int = 0
 ) {
