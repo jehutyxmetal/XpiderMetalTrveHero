@@ -87,10 +87,13 @@ data class Band(
     val picksSongs: Boolean = false,
     /** From then on the songs of the concerts can't be changed. */
     val hasStarted: Boolean = true,
+    val lineup: Lineup = Lineup(),
+    /** Whether the stage has the band of the beginning in full color, with what it bought, and not the [lineup] in 8 bits. */
+    val isClassic: Boolean = true,
     /** Each career has its own band. 0 until it is kept. */
     val id: Int = 0
 ) {
-    val bonus: Int get() = used.values.sumOf { it.bonus }
+    val bonus: Int get() = used.values.sumOf { it.bonus } + if (isClassic) 0 else lineup.bonus
 
     fun canBuy(gear: Gear): Boolean = gear !in owned && money >= gear.price
 
@@ -104,7 +107,12 @@ data class Band(
     }
 }
 
-/** What the stage looks like. Without a [venue] it is a big one. */
-data class StageLook(val band: Band? = null, val venue: Venue? = null) {
+/** What the stage looks like. Without a [gig] it is a big one. */
+data class StageLook(val band: Band? = null, val gig: Gig? = null) {
+    val venue: Venue? get() = gig?.venue
+
+    /** Null when the band is the one in full color. */
+    val lineup: Lineup? get() = band?.takeIf { !it.isClassic }?.lineup
+
     fun gear(kind: GearKind): Gear = band?.used?.get(kind) ?: Gear.first.first { it.kind == kind }
 }

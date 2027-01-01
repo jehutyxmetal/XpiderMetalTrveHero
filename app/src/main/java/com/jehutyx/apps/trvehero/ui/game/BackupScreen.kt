@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -84,8 +87,8 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
         item { Hint(stringResource(R.string.backup_what)) }
         item {
             Column(Modifier.padding(vertical = 32.dp), Arrangement.spacedBy(12.dp)) {
-                Choice(stringResource(R.string.backup_save), isMain = true) { saver.launch("trve-hero-${LocalDate.now()}.zip") }
-                Choice(stringResource(R.string.backup_restore), color = Neon.Marigold) { opener.launch(ZIPS) }
+                Choice(stringResource(R.string.backup_save), isMain = true, icon = Icons.Outlined.Save) { saver.launch("trve-hero-${LocalDate.now()}.zip") }
+                Choice(stringResource(R.string.backup_restore), color = Neon.Marigold, icon = Icons.Outlined.Restore) { opener.launch(ZIPS) }
             }
         }
         item {

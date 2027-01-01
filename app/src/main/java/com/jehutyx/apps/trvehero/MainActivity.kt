@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -220,7 +222,7 @@ private fun MusicPermission(onGranted: () -> Unit, content: @Composable () -> Un
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp).widthIn(max = 480.dp), Arrangement.spacedBy(24.dp)) {
         Wordmark(Modifier.padding(top = 48.dp, bottom = 24.dp), 96)
         Text(stringResource(if (wasDenied) R.string.permission_denied else R.string.permission_why))
-        Choice(stringResource(if (wasDenied) R.string.permission_settings else R.string.permission_allow), isMain = true) { if (wasDenied) context.openAppSettings() else asker.launch(MUSIC) }
+        Choice(stringResource(if (wasDenied) R.string.permission_settings else R.string.permission_allow), isMain = true, icon = Icons.Outlined.LibraryMusic) { if (wasDenied) context.openAppSettings() else asker.launch(MUSIC) }
     }
 }
 

@@ -9,7 +9,11 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.mp3.Mp3Extractor
@@ -30,6 +34,7 @@ class GamePlayer @Inject constructor(@ApplicationContext private val context: Co
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var player: ExoPlayer? = null
     private var dipJob: Job? = null
+    private var vibrato: VibratoProcessor? = null
 
     val positionMs: Long get() = player?.currentPosition ?: 0L
 
@@ -40,14 +45,15 @@ class GamePlayer @Inject constructor(@ApplicationContext private val context: Co
     val isAtEnd: Boolean get() = player?.let { it.playbackState == Player.STATE_ENDED } ?: true
     val hasFailed: Boolean get() = player?.let { it.playerError != null } ?: true
 
-    /** Gets [uri] ready in silence, to play it from [fromMs]. */
+    /** Gets [uri] ready in silence, to play it from [fromMs]. @param canVibrate for [vibrate] to do something */
     @OptIn(UnstableApi::class)
-    fun begin(uri: String, fromMs: Long) {
+    fun begin(uri: String, fromMs: Long, canVibrate: Boolean = false) {
         release()
         // The place of a second in an MP3 is usually only a guess, and the notes would not match
         val extractors = DefaultExtractorsFactory().setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING)
         val attributes = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
-        player = ExoPlayer.Builder(context)
+        vibrato = if (canVibrate) VibratoProcessor() else null
+        player = ExoPlayer.Builder(context, vibrato?.let(::TremblingRenderers) ?: DefaultRenderersFactory(context))
             .setMediaSourceFactory(DefaultMediaSourceFactory(context, extractors))
             .setAudioAttributes(attributes, /* handleAudioFocus = */ true)
             .setHandleAudioBecomingNoisy(true)
@@ -58,12 +64,27 @@ class GamePlayer @Inject constructor(@ApplicationContext private val context: Co
             }
     }
 
+    /** With little sound waiting to be heard: what the finger does would come too late after the usual half a second. */
+    @OptIn(UnstableApi::class)
+    private inner class TremblingRenderers(private val vibrato: VibratoProcessor) : DefaultRenderersFactory(context) {
+        override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink {
+            val waiting = DefaultAudioTrackBufferSizeProvider.Builder().setMinPcmBufferDurationUs(WAITING_US).setMaxPcmBufferDurationUs(WAITING_US).build()
+            return DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(vibrato)).setAudioTrackBufferSizeProvider(waiting).build()
+        }
+    }
+
+    /** The song trembles, from 0 to 1, until it is told something else. */
+    fun vibrate(depth: Float) {
+        vibrato?.depth = depth
+    }
+
     fun play() {
         player?.play()
     }
 
     fun pause() {
         restoreVolume()
+        vibrate(0f)
         player?.pause()
     }
 
@@ -96,6 +117,7 @@ class GamePlayer @Inject constructor(@ApplicationContext private val context: Co
         dipJob = null
         player?.release()
         player = null
+        vibrato = null
     }
 
     /** Whether it sounds through Bluetooth, which takes longer to be heard. */
@@ -106,6 +128,9 @@ class GamePlayer @Inject constructor(@ApplicationContext private val context: Co
         val BLUETOOTH = setOf(
             AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_HEARING_AID, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER
         )
+
+        /** Less would stop the sound in a phone that is busy. */
+        const val WAITING_US = 120_000
         const val LOW = 0.3f
         const val DIP_MS = 140L
         const val STEPS = 6

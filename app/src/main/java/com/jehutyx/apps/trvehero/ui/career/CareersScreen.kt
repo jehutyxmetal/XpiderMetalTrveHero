@@ -2,6 +2,7 @@ package com.jehutyx.apps.trvehero.ui.career
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -9,7 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +37,8 @@ import com.jehutyx.apps.trvehero.core.career.Gig
 import com.jehutyx.apps.trvehero.core.career.Venue
 import com.jehutyx.apps.trvehero.core.util.withThousands
 import com.jehutyx.apps.trvehero.data.career.Career
+import com.jehutyx.apps.trvehero.ui.components.Action
+import com.jehutyx.apps.trvehero.ui.components.ActionRow
 import com.jehutyx.apps.trvehero.ui.components.Badge
 import com.jehutyx.apps.trvehero.ui.components.Choice
 import com.jehutyx.apps.trvehero.ui.components.Hint
@@ -52,19 +60,18 @@ fun CareersScreen(viewModel: CareerViewModel, onOpened: () -> Unit, onNew: () ->
         Sheet(stringResource(R.string.careers_delete), Neon.Crimson, { leaving = null }) {
             Column(Modifier.padding(24.dp), Arrangement.spacedBy(16.dp)) {
                 Text(stringResource(R.string.careers_delete_why, career.band.name, career.stars))
-                Choice(stringResource(R.string.careers_delete), color = Neon.Crimson) {
+                Choice(stringResource(R.string.careers_delete), color = Neon.Crimson, icon = Icons.Outlined.Delete) {
                     viewModel.delete(career.band)
                     leaving = null
                 }
-                Choice(stringResource(R.string.careers_keep)) { leaving = null }
+                Choice(stringResource(R.string.careers_keep), icon = Icons.Outlined.Close) { leaving = null }
             }
         }
     }
-    Page(stringResource(R.string.careers), onBack) {
+    Page(stringResource(R.string.careers), onBack, footer = { Choice(stringResource(R.string.careers_new), isMain = true, icon = Icons.Outlined.Add, onClick = onNew) }) {
         items(careers, key = { it.band.id }) { career ->
             CareerRow(career, isPlayed = career === careers.first(), onOpen = { viewModel.open(career.band, onOpened) }, onDelete = { leaving = career.band.id })
         }
-        item { Choice(stringResource(R.string.careers_new), Modifier.padding(top = 32.dp), isMain = true, onClick = onNew) }
     }
 }
 
@@ -92,10 +99,12 @@ private fun CareerRow(career: Career, isPlayed: Boolean, onOpen: () -> Unit, onD
 internal fun SetupScreen(viewModel: CareerViewModel, band: Band, state: CareerState, onOpenBand: () -> Unit, onOpenCareers: () -> Unit, onBack: () -> Unit) {
     val chosen by viewModel.chosen.collectAsStateWithLifecycle()
     val tracks by viewModel.tracks.collectAsStateWithLifecycle()
+    val themes by viewModel.themes.collectAsStateWithLifecycle()
+    val ratings by viewModel.ratings.collectAsStateWithLifecycle()
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var first by rememberSaveable { mutableStateOf(emptyList<Long>()) }
     val gig = opened?.let(Gig::of)
-    if (gig != null && tracks.isNotEmpty()) SongsSheet(tracks, first, onDone = {
+    if (gig != null && tracks.isNotEmpty()) SongsSheet(tracks, first, ratings, onDone = {
         viewModel.setSongs(gig, it)
         opened = null
     }, onDismiss = { opened = null })
@@ -109,13 +118,22 @@ internal fun SetupScreen(viewModel: CareerViewModel, band: Band, state: CareerSt
             opened = gig.key
         }
     }
-    Page(stringResource(R.string.career_songs), onBack) {
+    val footer: @Composable ColumnScope.() -> Unit = {
+        Hint(stringResource(R.string.setup_last))
+        Choice(stringResource(R.string.career_start), isMain = true, icon = Icons.Outlined.PlayArrow) { viewModel.start() }
+    }
+    Page(stringResource(R.string.career_songs), onBack, footer = footer) {
         item {
             Row(Modifier.padding(vertical = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
                 BandFace(band.image, band.logo, band.color, Modifier.size(72.dp), corner = 10.dp, inside = 10.dp)
                 Text(band.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
+            ActionRow(listOf(
+                Action(Icons.Outlined.Groups, stringResource(R.string.band_edit), onClick = onOpenBand),
+                Action(Icons.Outlined.SwapHoriz, stringResource(R.string.careers), Neon.Marigold, onOpenCareers)
+            ), Modifier.padding(bottom = 12.dp))
             Hint(stringResource(R.string.setup_how))
+            if (state.pool.wanted == 0) Text(stringResource(R.string.career_no_songs), Modifier.padding(top = 12.dp))
         }
         Venue.entries.forEach { venue ->
             item(key = venue.name) {
@@ -128,24 +146,15 @@ internal fun SetupScreen(viewModel: CareerViewModel, band: Band, state: CareerSt
                     val songs = chosen[one]
                     Row(Modifier.padding(vertical = 4.dp).neonRow { open(one) }.padding(horizontal = 14.dp, vertical = 8.dp).heightIn(min = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.gig_number, number + 1))
+                            Text(gigName(one, themes[one].orEmpty()) ?: stringResource(R.string.gig_number, number + 1))
                             Text(
-                                songs?.joinToString(" · ") { it.title } ?: stringResource(if (venue == Venue.FESTIVAL) R.string.setup_chance_festival else R.string.setup_chance),
+                                songs?.joinToString(" · ") { it.title } ?: stringResource(R.string.setup_chance, one.songs),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis
                             )
                         }
                         if (songs != null) Tag("${songs.size}", Neon.Green)
                     }
                 }
-            }
-        }
-        item {
-            Column(Modifier.padding(top = 32.dp), Arrangement.spacedBy(16.dp)) {
-                if (state.pool.wanted == 0) Text(stringResource(R.string.career_no_songs))
-                Hint(stringResource(R.string.setup_last))
-                Choice(stringResource(R.string.career_start), isMain = true) { viewModel.start() }
-                Choice(stringResource(R.string.band_edit), onClick = onOpenBand)
-                Choice(stringResource(R.string.careers), color = Neon.Marigold, onClick = onOpenCareers)
             }
         }
     }

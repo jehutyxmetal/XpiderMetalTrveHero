@@ -22,11 +22,16 @@ Las canciones, bandas y portadas de las capturas son inventadas.
 ## Qué tiene
 
 - **Guitarra y batería**, en cuatro niveles, con notas largas, combos y Furia, que también puede activarse sola, con la barra llena o a la mitad. En vertical y en horizontal.
+- **De tres a cinco trastes** en la guitarra, en cualquier nivel. Mover el dedo en una nota larga la hace vibrar y da más puntos.
+- **Modo Slider:** en lugar de tocar cada nota, sigue el camino con el dedo. Continuo, por tramos con descansos, o mezclado con notas normales.
 - **Experto:** todas las notas que el juego encuentra en la canción, sin quitar ninguna por ser rápida.
 - **Blast beats:** las ráfagas de caja se reparten entre los dos pulgares.
-- **Carrera:** crea tu banda, dibuja su logo o ponle una imagen, y llévala del garaje al festival. Cada concierto tiene tres canciones tuyas al
-  azar, según su género y su dificultad, o las que tú elijas antes de empezar. Puedes tener varias carreras, cada una con su banda.
+- **Carrera:** crea tu banda, dibuja su logo o ponle una imagen, y llévala del garaje al festival. Cada concierto tiene su cartel, con canciones tuyas al
+  azar según su género y su dificultad, o las que tú elijas antes de empezar. Puedes tener varias carreras, cada una con su banda.
   Las canciones se preparan en segundo plano mientras usas el juego, que te avisa cuando ya puedes tocar.
+- **Banda en 8 bits:** elige a sus cinco integrantes entre 53 personajes, sus instrumentos y quién es el líder. Los instrumentos evolucionan
+  con las estrellas que ganas. En la Furia los rodean los elementos, y el vocalista se transforma en guerrero azteca.
+- **Lugares con vida:** cada concierto tiene su luz y su clima, con público en 8 bits que baila con la música.
 - **Editor de notas:** corrige a mano lo que el juego no haya encontrado bien, y pruébalo al momento.
 - **Escenario 2.5D** dibujado por código, en tres calidades y con un interruptor para quitar los movimientos y los destellos.
 - **Personajes:** una banda de esqueletos con capa, un gallo que canta al empezar la Furia (se puede quitar), y un héroe y un ajolote que celebran al

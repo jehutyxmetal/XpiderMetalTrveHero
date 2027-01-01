@@ -1,81 +1,130 @@
 package com.jehutyx.apps.trvehero.core.career
 
-import com.jehutyx.apps.trvehero.core.game.SongHits
 import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.roundToInt
+import kotlin.math.ceil
+import kotlin.math.exp
+import kotlin.math.sqrt
 import kotlin.random.Random
 
-/** A song whose difficulty was measured. It only means something next to the one of other songs. */
+/** A song that was listened to. @property difficulty the one of [Difficulty] */
 data class MeasuredSong(val id: Long, val difficulty: Float, val genres: Set<String> = emptySet()) {
     val isExtreme: Boolean get() = genres.any(Genres::isExtreme)
 }
 
+/** What each concert of a career is about, and its songs. A theme is a genre, or empty if the concert has none. */
 object Setlist {
-    private const val PIECE_MS = 10_000
+    /** Of the songs of the right difficulty, how many more than needed there are for the chance to choose. */
+    private const val CHOICE = 3
 
-    /** How far in difficulty a new song can be, for not repeating one. 1 is from the easiest to the hardest. */
-    private const val REPEATED = 0.35f
-    private const val SHARE = 0.4f
+    /** A song of the concert before is the last choice, as if it were this much harder. */
+    private const val JUST_PLAYED = 1f
 
-    /** Two hits that are nearer are one for a hand. */
-    private const val APART_MS = 90
+    /** How hard the songs of a concert are: easy in the first one of all, and very hard in the last one. */
+    fun wantedOf(gig: Gig): Float = 0.25f + 0.6f * gig.place
 
-    /** How many hits there are in a second, both in all the song and in its busiest parts. Null if it has almost none. */
-    fun difficultyOf(song: SongHits): Float? {
-        var last = -APART_MS
-        val times = song.hits.map { it.timeMs }.filter { time -> (time - last >= APART_MS).also { if (it) last = time } }
-        if (times.size < 10) return null
-        val pieces = IntArray(times.last() / PIECE_MS + 1)
-        for (time in times) pieces[time / PIECE_MS]++
-        val busy = pieces.sorted()[(pieces.size * 0.9f).toInt().coerceAtMost(pieces.lastIndex)] * 1000f / PIECE_MS
-        val mean = times.size * 1000f / max(times.last() - times.first(), 1_000)
-        return (busy + mean) / 2
+    /**
+     * What each of the [free] concerts will be about. The genres with more songs come out more, and the hard ones later. The
+     * festival chooses first, and only among black metal, death metal and what came from them.
+     *
+     * @param songs the genres of each song of the phone
+     * @param taken the themes that other concerts already have
+     */
+    fun themes(songs: Collection<Set<String>>, free: List<Gig>, taken: Map<Gig, String>, chance: Random): Map<Gig, String> {
+        val counts = songs.flatten().groupingBy { it }.eachCount().toSortedMap()
+        val left = HashMap(counts)
+        val themes = HashMap(taken)
+        var songsLeft = songs.size
+        fun take(gig: Gig, theme: String) {
+            left.computeIfPresent(theme) { _, count -> count - gig.songs }
+            songsLeft -= gig.songs
+        }
+        taken.forEach(::take)
+        for (gig in free.sortedWith(compareBy({ it.venue != Venue.FESTIVAL }, { it.place }))) {
+            fun withSongs(of: Map<String, Int>) = counts.keys.filter { (of[it] ?: 0) >= gig.songs && (gig.venue != Venue.FESTIVAL || Genres.isExtreme(it)) }
+            // Once all the songs are in some concert, they have to be repeated anyway
+            val options = withSongs(left).ifEmpty { if (songsLeft < gig.songs) withSongs(counts) else emptyList() }
+            val near = themes.filterKeys { it.venue == gig.venue }.values
+            val theme = draw(options.filter { it !in near }.ifEmpty { options }, chance) { genre ->
+                val off = (Genres.levelOf(genre) ?: 0.5f) - wantedOf(gig)
+                sqrt(counts.getValue(genre).toFloat()) * exp(-off * off / 0.08f)
+            }.orEmpty()
+            themes[gig] = theme
+            take(gig, theme)
+        }
+        return free.associateWith { themes.getValue(it) }
     }
 
-    /** From 1 to 5, next to the other songs of the phone. */
-    fun rating(song: MeasuredSong, all: List<MeasuredSong>): Int {
-        if (all.size < 2) return 3
-        return 1 + (all.count { it.difficulty < song.difficulty } * 4f / (all.size - 1)).roundToInt()
+    private fun draw(options: List<String>, chance: Random, weightOf: (String) -> Float): String? {
+        var place = chance.nextFloat() * options.map(weightOf).sum()
+        return options.firstOrNull { option -> (place - weightOf(option)).also { place = it } <= 0f } ?: options.lastOrNull()
+    }
+
+    /** What some songs are about, if most of them share a genre. */
+    fun themeOf(songs: List<Set<String>>): String {
+        val best = songs.flatten().groupingBy { it }.eachCount().maxByOrNull { it.value } ?: return ""
+        return if (best.value * 2 > songs.size) best.key else ""
     }
 
     /**
-     * The songs for a concert by chance, the easiest one first. All of them are of the same genre if there are enough, and the
-     * festival is only for black metal, death metal and what came from them. The first concerts have the easiest songs, and
-     * the last ones the hardest.
+     * The songs for a concert by chance, the easiest one first: those of its [theme] that are about as hard as its place asks
+     * for. No song is in two concerts while there are others, although they are not of the theme. If they have to be repeated,
+     * better the ones of the concerts that are far.
      *
-     * @param avoid the ones of other concerts, which are chosen only if there are too few
+     * @param played the songs of the other concerts
+     * @param reserved the themes of the concerts that have no songs yet, which are left for them if possible
      */
-    fun choose(all: List<MeasuredSong>, gig: Gig, avoid: Set<Long>, chance: Random, count: Int = Gig.SONGS): List<Long> {
-        val group = group(all, gig, avoid, chance, count)
-        // Any of black or death metal is hard enough for the festival
-        val chosen = pick(group, gig, avoid, chance, count, share = if (gig.venue == Venue.FESTIVAL) 1f else SHARE)
-        val left = all - group.toSet()
-        // The nearest ones that there are
-        val metal = left.filter { song -> song.genres.any(Genres::isMetal) }.takeIf { gig.venue == Venue.FESTIVAL }.orEmpty()
-        val more = pick(metal, gig, avoid, chance, count - chosen.size)
-        val rest = pick(left - metal.toSet(), gig, avoid, chance, count - chosen.size - more.size)
-        return (chosen + more + rest).sortedWith(compareBy({ it.difficulty }, { it.id })).map { it.id }
+    fun choose(
+        all: List<MeasuredSong>, gig: Gig, theme: String, played: Map<Gig, List<Long>>, chance: Random, count: Int = gig.songs, reserved: Set<String> = emptySet()
+    ): List<Long> {
+        val isFestival = gig.venue == Venue.FESTIVAL
+        /** How near the nearest concert with each song is: 1 for the one beside this, and a half for the next one. */
+        val near = HashMap<Long, Float>()
+        for ((other, songs) in played) for (id in songs) near.merge(id, 1f / abs(Gig.all.indexOf(other) - Gig.all.indexOf(gig)).coerceAtLeast(1), ::maxOf)
+        val isNew = { song: MeasuredSong -> song.id !in near }
+        val isThemed = { song: MeasuredSong -> theme in song.genres }
+        val groups = listOf<(MeasuredSong) -> Boolean>(
+            { isNew(it) && isThemed(it) },
+            { isFestival && isNew(it) && it.isExtreme },
+            { isFestival && isNew(it) && it.genres.any(Genres::isMetal) },
+            { isNew(it) && it.genres.none(reserved::contains) },
+            isNew,
+            isThemed,
+            { isFestival && it.isExtreme },
+            { true }
+        )
+        val chosen = LinkedHashSet<MeasuredSong>()
+        for (belongs in groups) {
+            val wanted = count - chosen.size
+            if (wanted <= 0) break
+            val group = all.filter { it !in chosen && belongs(it) }
+                .sortedWith(compareBy({ abs(it.difficulty - wantedOf(gig)) + (near[it.id] ?: 0f) * JUST_PLAYED }, { it.id }))
+            // Of the repeated ones, only the best
+            val choice = if (group.any(isNew)) wanted * CHOICE else wanted
+            chosen += group.take(choice).shuffled(chance).take(wanted)
+        }
+        return chosen.sortedWith(compareBy({ it.difficulty }, { it.id })).map { it.id }
     }
 
-    /** The songs of a genre with enough of them, better if they are not in other concerts. */
-    private fun group(all: List<MeasuredSong>, gig: Gig, avoid: Set<Long>, chance: Random, count: Int): List<MeasuredSong> {
-        if (gig.venue == Venue.FESTIVAL) return all.filter { it.isExtreme }
-        val genres = all.flatMap { song -> song.genres.map { it to song } }.groupBy({ it.first }, { it.second }).filterValues { it.size >= count }
-        val fresh = genres.filterValues { songs -> songs.count { it.id !in avoid } >= count }
-        // In the same order always, for the chance to be the only thing that changes it
-        return fresh.ifEmpty { genres }.toSortedMap().values.randomOrNull(chance) ?: all
-    }
-
-    /** @param share how many of the nearest ones are for the chance to choose */
-    private fun pick(all: List<MeasuredSong>, gig: Gig, avoid: Set<Long>, chance: Random, wanted: Int, share: Float = SHARE): List<MeasuredSong> {
-        val count = minOf(wanted, all.size)
-        if (count <= 0) return emptyList()
-        val sorted = all.sortedWith(compareBy({ it.difficulty }, { it.id }))
-        val middle = gig.place * sorted.lastIndex
-        val near = sorted.indices.sortedBy { abs(it - middle) + if (sorted[it].id in avoid) all.size * REPEATED else 0f }
-        // A few more than needed, for two bands not to play always the same. With few songs they would be too different
-        return near.take(max(count, if (share == 1f) all.size else minOf(count * 3, (all.size * share).toInt()))).filterIndexed { index, it -> index < count || sorted[it].id !in avoid }
-            .shuffled(chance).take(count).map { sorted[it] }
+    /**
+     * Which songs to listen to, and in which order, for the first concerts to have theirs soon.
+     *
+     * @param left the ones that nobody has listened to, with their genres
+     * @param ready the ones that are not in any concert and can already be
+     * @param concerts the ones that have no songs yet, with their themes, from the first one
+     */
+    fun listeningOrder(left: Map<Long, Set<String>>, ready: Collection<Set<String>>, concerts: List<Pair<Gig, String>>, most: Int, chance: Random): List<Long> {
+        val waiting = left.keys.shuffled(chance)
+        val order = LinkedHashSet<Long>()
+        fun isOf(genres: Set<String>, theme: String) = theme.isEmpty() || theme in genres
+        // First what is needed, and then some more, for the difficulty to have something to choose
+        for (more in floatArrayOf(1f, 1.5f)) {
+            val needed = HashMap<String, Int>()
+            for ((gig, theme) in concerts) {
+                val count = needed.merge(theme, gig.songs, Int::plus)!!
+                val missing = ceil(count * more).toInt() - ready.count { isOf(it, theme) } - order.count { isOf(left.getValue(it), theme) }
+                if (missing > 0) order += waiting.filter { it !in order && isOf(left.getValue(it), theme) }.take(missing)
+            }
+        }
+        return order.toList() + waiting.filter { it !in order }.take((most - order.size).coerceAtLeast(0))
     }
 }

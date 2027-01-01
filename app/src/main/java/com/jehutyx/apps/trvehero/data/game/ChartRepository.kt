@@ -2,6 +2,7 @@ package com.jehutyx.apps.trvehero.data.game
 
 import com.jehutyx.apps.trvehero.core.editor.SavedNotes
 import com.jehutyx.apps.trvehero.core.game.EditedLevel
+import com.jehutyx.apps.trvehero.core.game.Frets
 import com.jehutyx.apps.trvehero.core.game.GameLevel
 import com.jehutyx.apps.trvehero.core.game.GameNote
 import com.jehutyx.apps.trvehero.core.game.Instrument
@@ -23,17 +24,17 @@ class ChartRepository @Inject constructor(private val dao: ChartDao) {
     private val mutex = Mutex()
 
     /** Null if they were not changed. */
-    suspend fun notesOf(track: Track, instrument: Instrument, level: GameLevel): List<GameNote>? = mutex.withLock {
-        find(track, instrument, level)?.let { SavedNotes.read(it.notes, instrument.lanes(level)) }
+    suspend fun notesOf(track: Track, instrument: Instrument, level: GameLevel, frets: Frets): List<GameNote>? = mutex.withLock {
+        find(track, instrument, level, frets)?.let { SavedNotes.read(it.notes, instrument.lanes(level, frets)) }
     }
 
     /** @param notes null to go back to the ones that are found by themselves */
-    suspend fun save(track: Track, instrument: Instrument, level: GameLevel, notes: List<GameNote>?) = mutex.withLock {
-        val before = find(track, instrument, level)
+    suspend fun save(track: Track, instrument: Instrument, level: GameLevel, frets: Frets, notes: List<GameNote>?) = mutex.withLock {
+        val before = find(track, instrument, level, frets)
         if (notes == null) {
             before?.let { dao.delete(it.id) }
         } else {
-            dao.put(ChartEntity(before?.id ?: 0, track.id, track.title, track.artist, track.durationMs, instrument.name, level.name, SavedNotes.write(notes)))
+            dao.put(ChartEntity(before?.id ?: 0, track.id, track.title, track.artist, track.durationMs, instrument.name, frets.keyOf(instrument, level), SavedNotes.write(notes)))
         }
     }
 
@@ -49,13 +50,13 @@ class ChartRepository @Inject constructor(private val dao: ChartDao) {
         true
     }
 
-    private suspend fun find(track: Track, instrument: Instrument, level: GameLevel) =
-        dao.find(track.id, track.title, track.artist, track.durationMs, instrument.name, level.name)
+    private suspend fun find(track: Track, instrument: Instrument, level: GameLevel, frets: Frets) =
+        dao.find(track.id, track.title, track.artist, track.durationMs, instrument.name, frets.keyOf(instrument, level))
 
     /** Which levels are played with changed notes. */
-    fun editedLevels(track: Track, instrument: Instrument): Flow<Set<GameLevel>> =
+    fun editedLevels(track: Track, instrument: Instrument, frets: Frets): Flow<Set<GameLevel>> =
         dao.observeLevels(track.id, track.title, track.artist, track.durationMs, instrument.name)
-            .map { names -> GameLevel.entries.filterTo(HashSet()) { it.name in names } }.distinctUntilChanged()
+            .map { names -> GameLevel.entries.filterTo(HashSet()) { frets.keyOf(instrument, it) in names } }.distinctUntilChanged()
 
     private companion object {
         const val NO_ID = -1L

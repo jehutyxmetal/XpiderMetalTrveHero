@@ -7,5 +7,16 @@ enum class Instrument {
     /** Its lanes are always those of [Drum], in their order. */
     DRUMS;
 
-    fun lanes(level: GameLevel): Int = if (this == DRUMS) Drum.entries.size else level.lanes
+    fun lanes(level: GameLevel, frets: Frets = Frets.AUTO): Int = if (this == DRUMS) Drum.entries.size else frets.count ?: level.lanes
+}
+
+/** How many buttons the guitar has. It changes where the notes are, and not how many. @property count null for those of each level */
+enum class Frets(val count: Int?) {
+    AUTO(null), THREE(3), FOUR(4), FIVE(5);
+
+    /** What it means there: [AUTO] if it changes nothing, for the records to be the same ones. */
+    fun on(instrument: Instrument, level: GameLevel): Frets = if (instrument == Instrument.DRUMS || count == level.lanes) AUTO else this
+
+    /** The name to keep something of a level. Without other frets it is only that of the level, as it always was. */
+    fun keyOf(instrument: Instrument, level: GameLevel): String = level.name + on(instrument, level).count?.let { "_$it" }.orEmpty()
 }

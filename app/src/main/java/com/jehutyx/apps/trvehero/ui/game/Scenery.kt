@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
@@ -33,9 +34,13 @@ import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.core.career.Gear
 import com.jehutyx.apps.trvehero.core.career.GearKind
 import com.jehutyx.apps.trvehero.core.career.Logo
+import com.jehutyx.apps.trvehero.core.career.Post
 import com.jehutyx.apps.trvehero.core.career.StageLook
 import com.jehutyx.apps.trvehero.core.game.GameOptions
+import com.jehutyx.apps.trvehero.core.game.GameSession
+import com.jehutyx.apps.trvehero.core.game.Passerby
 import com.jehutyx.apps.trvehero.core.game.StageQuality
+import com.jehutyx.apps.trvehero.core.game.crowdPose
 import com.jehutyx.apps.trvehero.ui.career.bandPicture
 import com.jehutyx.apps.trvehero.ui.components.lit
 import com.jehutyx.apps.trvehero.ui.theme.Neon
@@ -58,6 +63,8 @@ import kotlin.random.Random
 internal fun Scenery(viewModel: GameViewModel, options: GameOptions, look: StageLook, modifier: Modifier = Modifier) {
     val mood = remember { StageMood() }
     val pieces = bandPieces()
+    val people = pixelCrowd()
+    val players = pixelPlayers()
     val backdrop = Backdrop.of(look.venue)
     val picture = backdropPicture(backdrop)
     val face = bandPicture(look.band?.image.orEmpty())
@@ -72,20 +79,23 @@ internal fun Scenery(viewModel: GameViewModel, options: GameOptions, look: Stage
             mood.follow(timeMs, game.combo, game.isFurious)
             val now = StageMoment(
                 timeMs = timeMs,
-                beat = show.beat(timeMs),
+                beat = if (options.movesStage) show.beat(timeMs) else 0f,
                 pulse = if (options.movesStage) show.pulse(timeMs) else 0f,
                 energy = show.energy(timeMs),
                 joy = mood.joy,
                 fury = mood.fury,
-                isCalm = !options.movesStage
+                isCalm = !options.movesStage,
+                isAngry = viewModel.hasCrowd && game.crowd < GameSession.ANGRY_CROWD
             )
             layer(place, now, depth = 0.25f) {
-                if (backdrop != null && picture != null && place.area != null) drawPicture(backdrop, picture, place.area, tools, now)
+                if (backdrop != null && picture != null && place.area != null) drawPicture(backdrop, picture, place.area, place, tools, now)
                 drawWall(place, tools, now)
             }
             layer(place, now, depth = 0.4f) { drawBeams(place, tools, now) }
-            layer(place, now, depth = 0.6f) { drawBand(place, tools, now, pieces) }
-            for (row in 0 until place.crowdRows) layer(place, now, depth = 0.8f + 0.3f * row) { drawCrowd(place, tools, now, row) }
+            layer(place, now, depth = 0.6f) { drawBand(place, tools, now, pieces, players) }
+            // Before the band, and not before the crowd: it is far from who looks
+            if (place.air != null) layer(place, now, depth = 0.7f) { with(place.air) { drawWeather(place.sky, now.timeMs, now.energy, now.isCalm) } }
+            for (row in 0 until place.crowdRows) layer(place, now, depth = 0.8f + 0.3f * row) { drawCrowd(place, tools, now, row, people) }
         }
     })
 }
@@ -94,7 +104,9 @@ internal fun Scenery(viewModel: GameViewModel, options: GameOptions, look: Stage
 private class StageMoment(
     val timeMs: Float, val beat: Float, val pulse: Float, val energy: Float,
     /** How much the crowd likes it. */
-    val joy: Float, val fury: Float, val isCalm: Boolean
+    val joy: Float, val fury: Float, val isCalm: Boolean,
+    /** When it is about to throw the band out. */
+    val isAngry: Boolean
 )
 
 /** It changes little by little, although the notes in a row begin again at once. */
@@ -118,13 +130,21 @@ private class StageMood {
     }
 }
 
-private enum class Musician { DRUMMER, SINGER, GUITARIST, BASSIST }
-
 /** @property x and [floor] are parts of the screen, and [height] too. The far ones are smaller and darker */
-private class Spot(val who: Musician, val x: Float, val floor: Float, val height: Float, val light: Float)
+private class Spot(val who: Post, val x: Float, val floor: Float, val height: Float, val light: Float)
+
+private fun pixelSpots(isWide: Boolean) = if (isWide) listOf(
+    // Between the boxes of the points and of the fury, and the neck
+    Spot(Post.DRUMMER, 0.335f, 0.43f, 0.27f, 0.85f), Spot(Post.SINGER, 0.655f, 0.43f, 0.27f, 0.92f),
+    Spot(Post.GUITARIST, 0.18f, 0.54f, 0.31f, 1f), Spot(Post.BASSIST, 0.79f, 0.57f, 0.25f, 1f), Spot(Post.WINDS, 0.92f, 0.57f, 0.25f, 1f)
+) else listOf(
+    // The neck ends under them
+    Spot(Post.DRUMMER, 0.5f, 0.235f, 0.105f, 0.9f), Spot(Post.WINDS, 0.2f, 0.262f, 0.105f, 0.95f), Spot(Post.SINGER, 0.79f, 0.27f, 0.12f, 1f),
+    Spot(Post.GUITARIST, 0.15f, 0.39f, 0.13f, 1f), Spot(Post.BASSIST, 0.86f, 0.40f, 0.13f, 1f)
+)
 
 /** Where everything is. Upright the band is over the neck, and lying down at both sides of it. */
-private class StagePlace(val size: Size, quality: StageQuality, val unit: Float, val look: StageLook, val backdrop: Backdrop?, picture: ImageBitmap?, val face: ImageBitmap?) {
+private class StagePlace(val size: Size, quality: StageQuality, val unit: Float, val look: StageLook, val backdrop: Backdrop?, picture: PlacePicture?, val face: ImageBitmap?) {
     val accent = look.band?.let { Color(it.color.argb) } ?: Signal
     val isWide = size.width > size.height
 
@@ -134,15 +154,21 @@ private class StagePlace(val size: Size, quality: StageQuality, val unit: Float,
     val logoCenters = (if (isWide) listOf(0.82f) else listOf(0.17f, 0.83f)).map { Offset(size.width * it, size.height * if (isWide) 0.085f else 0.17f) }
 
     /** Where the picture of the place goes. */
-    val area: Rect? = picture?.let { backdrop?.place(Size(it.width.toFloat(), it.height.toFloat()), size, floor) }
+    val area: Rect? = picture?.let { backdrop?.place(Size(it.far.width.toFloat(), it.far.height.toFloat()), size, floor) }
 
-    /** From the farthest to the nearest. */
-    val spots = if (isWide) listOf(
-        Spot(Musician.DRUMMER, 0.39f, 0.40f, 0.30f, 0.72f), Spot(Musician.SINGER, 0.615f, 0.43f, 0.33f, 0.87f),
-        Spot(Musician.GUITARIST, 0.285f, 0.53f, 0.44f, 1f), Spot(Musician.BASSIST, 0.67f, 0.55f, 0.42f, 1f)
+    val atmosphere = look.gig?.let(Atmosphere::of)
+    val air = atmosphere?.let { Air(it, Air.countOf(quality), unit) }
+
+    /** Where the weather is seen. */
+    val sky = Rect(-size.width * 0.05f, 0f, size.width * 1.05f, size.height * if (isWide) 0.62f else 0.5f)
+
+    /** From the farthest to the nearest. The ones in 8 bits have what they play at their side, and need other places. */
+    val spots = if (look.lineup != null) pixelSpots(isWide) else if (isWide) listOf(
+        Spot(Post.DRUMMER, 0.39f, 0.40f, 0.30f, 0.72f), Spot(Post.SINGER, 0.615f, 0.43f, 0.33f, 0.87f),
+        Spot(Post.GUITARIST, 0.285f, 0.53f, 0.44f, 1f), Spot(Post.BASSIST, 0.67f, 0.55f, 0.42f, 1f)
     ) else listOf(
-        Spot(Musician.DRUMMER, 0.325f, 0.295f, 0.115f, 0.72f), Spot(Musician.SINGER, 0.735f, 0.325f, 0.135f, 0.87f),
-        Spot(Musician.GUITARIST, 0.14f, 0.40f, 0.17f, 1f), Spot(Musician.BASSIST, 0.89f, 0.40f, 0.165f, 1f)
+        Spot(Post.DRUMMER, 0.325f, 0.295f, 0.115f, 0.72f), Spot(Post.SINGER, 0.735f, 0.325f, 0.135f, 0.87f),
+        Spot(Post.GUITARIST, 0.14f, 0.40f, 0.17f, 1f), Spot(Post.BASSIST, 0.89f, 0.40f, 0.165f, 1f)
     )
 
     val dotGap = unit * when (quality) {
@@ -162,7 +188,7 @@ private class StagePlace(val size: Size, quality: StageQuality, val unit: Float,
     }.coerceAtMost(look.venue?.crowd ?: 3)
 
     /** The heads of a row, from the top. */
-    fun rowTop(row: Int): Float = size.height * (if (isWide) 0.60f + 0.075f * row else 0.50f + 0.065f * row)
+    fun rowTop(row: Int): Float = size.height * (if (isWide) 0.50f + 0.085f * row else 0.50f + 0.065f * row)
     fun headSize(row: Int): Float = unit * (17f + 6f * row)
 }
 
@@ -211,6 +237,8 @@ private class StageTools(place: StagePlace) {
     /** For the score to be read over any sky. */
     val shade = Brush.verticalGradient(listOf(Night.copy(alpha = 0.7f), Night.copy(alpha = 0f)), 0f, place.unit * 130f)
 
+    /** For the ones in 8 bits that are far. */
+    val spotLights = place.spots.map { if (it.light == 1f) null else dimmed(it.light, Color.White) }
     val crowds = List(place.crowdRows) { row -> Crowd(place, row, margin) }
 
     /** The crowd hides the end of the floor, if the picture gets there. */
@@ -225,20 +253,25 @@ private class StageTools(place: StagePlace) {
     }
 }
 
-/** A row of people. Each has a place, when it jumps, how tall it is, and how soon it lifts its arms. */
+/** A row of people. Each has a place, who it is, when it jumps, how high, and how soon it lifts its arms. */
 private class Crowd(place: StagePlace, row: Int, margin: Float) {
-    private val gap = place.headSize(row) * 1.75f
+    /** The dots of the drawings are whole, so that all of them are the same. */
+    val pixel = (place.headSize(row) * 0.17f).roundToInt().coerceAtLeast(1)
+    private val gap = pixel * 14f
     val count = ((place.size.width + 2 * margin) / gap).toInt() + 2
     private val chance = Random(11 + row)
-    val x = FloatArray(count) { -margin + (it + 0.6f * (chance.nextFloat() - 0.5f)) * gap }
+    val x = FloatArray(count) { -margin + (it + 0.5f * (chance.nextFloat() - 0.5f)) * gap }
     val late = FloatArray(count) { chance.nextFloat() }
     val tall = FloatArray(count) { chance.nextFloat() }
     val shy = FloatArray(count) { 0.15f + 0.85f * chance.nextFloat() }
-    val heads = FloatArray(count * 2)
-    val bodies = FloatArray(count * 4)
 
-    /** Two arms with two pieces each. */
-    val arms = FloatArray(count * 16)
+    /** No one is twice in the same row, unless the row is very long. */
+    val who = List(count / Passerby.PEOPLE + 1) { (0 until Passerby.PEOPLE).shuffled(chance) }.flatten().take(count).toIntArray()
+
+    /** The far ones get less light. */
+    private val light = 1f - 0.17f * (place.crowdRows - 1 - row) - 0.12f
+    val calmLight = dimmed(light)
+    val furyLight = dimmed(light, Color(0xFFFF9AC0))
 }
 
 /** The dark of the pictures. */
@@ -278,11 +311,20 @@ private fun isLit(gear: Gear, angle: Float, reach: Float, gap: Float, now: Stage
 }
 
 /** The place where they play. The music gives it light, and the fury its color. */
-private fun DrawScope.drawPicture(backdrop: Backdrop, picture: ImageBitmap, area: Rect, tools: StageTools, now: StageMoment) {
+private fun DrawScope.drawPicture(backdrop: Backdrop, picture: PlacePicture, area: Rect, place: StagePlace, tools: StageTools, now: StageMoment) {
+    val filter = place.atmosphere?.filter
     drawImage(
-        picture, dstOffset = IntOffset(area.left.toInt(), area.top.toInt()), dstSize = IntSize(area.width.toInt() + 1, area.height.toInt() + 1),
-        filterQuality = FilterQuality.Medium
+        picture.far, dstOffset = IntOffset(area.left.toInt(), area.top.toInt()), dstSize = IntSize(area.width.toInt() + 1, area.height.toInt() + 1),
+        colorFilter = filter, filterQuality = FilterQuality.Medium
     )
+    // Nearer than the buildings, so it goes farther when the camera moves
+    val near = if (now.isCalm) 0f else sin(now.timeMs / 5_200f * TURN) * size.width * 0.006f
+    val top = area.top + area.height * picture.nearTop
+    drawImage(
+        picture.near, dstOffset = IntOffset((area.left + near).toInt(), top.toInt()), dstSize = IntSize(area.width.toInt() + 1, (area.bottom - top).toInt() + 1),
+        colorFilter = filter, filterQuality = FilterQuality.Medium
+    )
+    place.air?.run { drawLamps(backdrop, area, now.beat, now.pulse, now.energy) }
     val margin = Offset(size.width * StageTools.MARGIN, size.height * StageTools.MARGIN)
     val all = Size(size.width + 2 * margin.x, size.height + 2 * margin.y)
     val light = 0.10f * now.energy + 0.06f * now.pulse
@@ -371,17 +413,34 @@ private fun DrawScope.drawBeams(place: StagePlace, tools: StageTools, now: Stage
     }
 }
 
-private fun DrawScope.drawBand(place: StagePlace, tools: StageTools, now: StageMoment, pieces: Pieces) {
+private fun DrawScope.drawBand(place: StagePlace, tools: StageTools, now: StageMoment, pieces: Pieces, players: PixelPlayers) {
     val margin = size.width * StageTools.MARGIN
     drawRect(tools.ground, Offset(-margin, place.floor), Size(size.width + 2 * margin, size.height - place.floor))
     if (place.backdrop == null || place.isWide) drawLine(Color.White.copy(alpha = 0.35f), Offset(-margin, place.floor), Offset(size.width + margin, place.floor), place.unit)
-    for (spot in place.spots) {
-        Player(this, Offset(size.width * spot.x, size.height * spot.floor), size.height * spot.height, spot.light, now, place, tools, pieces, spot.who).draw()
+    val lineup = place.look.lineup
+    place.spots.forEachIndexed { index, spot ->
+        val at = Offset(size.width * spot.x, size.height * spot.floor)
+        val half = (size.height * spot.height / PLAYER_HALVES).roundToInt().coerceAtLeast(1)
+        val auraMs = if (now.isCalm) 0f else now.timeMs
+        val element = spot.who.element
+        if (lineup != null) with(players) {
+            drawPlayer(
+                lineup.of(spot.who), at.x, at.y, half, now.beat, now.energy, now.pulse, isLeft = spot.x > 0.5f, tools.spotLights[index],
+                now.fury, element, auraMs, isLeader = spot.who == lineup.leader
+            )
+        } else {
+            translate(at.x, at.y) { with(Auras) { drawAura(element, half, auraMs, now.fury, isFront = false) } }
+            Player(this, at, size.height * spot.height, spot.light, now, place, tools, pieces, spot.who).draw()
+            translate(at.x, at.y) { with(Auras) { drawAura(element, half, auraMs, now.fury, isFront = true) } }
+        }
     }
 }
 
+/** How tall somebody in 8 bits is, in half dots. */
+private const val PLAYER_HALVES = 46f
+
 /** What the band is made of: each one is the hero with other clothes and hair, and their arms are the same. */
-private class Pieces(val members: Map<Musician, MemberPieces>, val openHand: ImageBitmap, val fist: ImageBitmap)
+private class Pieces(val members: Map<Post, MemberPieces>, val openHand: ImageBitmap, val fist: ImageBitmap)
 
 /** Half as big as those of the hero. */
 private class MemberPieces(val body: ImageBitmap, val shoulders: ImageBitmap, val head: ImageBitmap)
@@ -389,10 +448,10 @@ private class MemberPieces(val body: ImageBitmap, val shoulders: ImageBitmap, va
 @Composable
 private fun bandPieces() = Pieces(
     mapOf(
-        Musician.GUITARIST to MemberPieces(picture(R.drawable.band_guitarist_body), picture(R.drawable.band_guitarist_shoulders), picture(R.drawable.band_guitarist_head)),
-        Musician.BASSIST to MemberPieces(picture(R.drawable.band_bassist_body), picture(R.drawable.band_bassist_shoulders), picture(R.drawable.band_bassist_head)),
-        Musician.SINGER to MemberPieces(picture(R.drawable.band_singer_body), picture(R.drawable.band_singer_shoulders), picture(R.drawable.band_singer_head)),
-        Musician.DRUMMER to MemberPieces(picture(R.drawable.band_drummer_body), picture(R.drawable.band_drummer_shoulders), picture(R.drawable.band_drummer_head))
+        Post.GUITARIST to MemberPieces(picture(R.drawable.band_guitarist_body), picture(R.drawable.band_guitarist_shoulders), picture(R.drawable.band_guitarist_head)),
+        Post.BASSIST to MemberPieces(picture(R.drawable.band_bassist_body), picture(R.drawable.band_bassist_shoulders), picture(R.drawable.band_bassist_head)),
+        Post.SINGER to MemberPieces(picture(R.drawable.band_singer_body), picture(R.drawable.band_singer_shoulders), picture(R.drawable.band_singer_head)),
+        Post.DRUMMER to MemberPieces(picture(R.drawable.band_drummer_body), picture(R.drawable.band_drummer_shoulders), picture(R.drawable.band_drummer_head))
     ),
     picture(R.drawable.hero_arm_strumming), picture(R.drawable.hero_arm_holding)
 )
@@ -403,7 +462,7 @@ private fun bandPieces() = Pieces(
  */
 private class Player(
     private val scope: DrawScope, private val at: Offset, private val tall: Float, private val light: Float,
-    private val now: StageMoment, private val place: StagePlace, private val tools: StageTools, private val pieces: Pieces, private val who: Musician
+    private val now: StageMoment, private val place: StagePlace, private val tools: StageTools, private val pieces: Pieces, private val who: Post
 ) {
     private val metal = lerp(Color.Black, Color(0xFFE8E8E8), light)
     private val accent = lerp(Color.Black, place.accent, light)
@@ -412,7 +471,7 @@ private class Player(
     private var isEdge = false
 
     /** The bassist is turned around, for its neck to go to the other side. */
-    private val side = if (who == Musician.BASSIST) -1f else 1f
+    private val side = if (who == Post.BASSIST) -1f else 1f
 
     /** 1 with the head down, on the beat. */
     private val bang = (0.5f + 0.5f * cos(now.beat * TURN)) * (0.25f + 0.75f * now.energy)
@@ -443,9 +502,11 @@ private class Player(
     }
 
     fun draw() = when (who) {
-        Musician.DRUMMER -> drummer()
-        Musician.SINGER -> singer()
-        Musician.GUITARIST, Musician.BASSIST -> guitarist()
+        Post.DRUMMER -> drummer()
+        Post.SINGER -> singer()
+        Post.GUITARIST, Post.BASSIST -> guitarist()
+        // Only in the band in 8 bits
+        Post.WINDS -> Unit
     }
 
     private fun DrawScope.half(image: ImageBitmap, x: Int, y: Int) = drawImage(
@@ -466,7 +527,7 @@ private class Player(
     }
 
     private fun guitarist() {
-        val isBass = who == Musician.BASSIST
+        val isBass = who == Post.BASSIST
         val hip = 0.50f
         val reach = if (isBass) 0.50f else 0.42f
         val strum = 30f * sin(now.beat * TURN * if (isBass) 1f else 2f) * (0.3f + 0.7f * now.energy)
@@ -568,60 +629,27 @@ private class Player(
 /** How tall the hero is, in the pixels of the drawing. */
 private const val HERO_TALL = 830f
 
-/** Heads, shoulders and arms, darker the nearer they are. With more notes in a row more people jump and lift their arms. */
-private fun DrawScope.drawCrowd(place: StagePlace, tools: StageTools, now: StageMoment, row: Int) {
+/** People in 8 bits. With more notes in a row more of them jump and lift their arms. */
+private fun DrawScope.drawCrowd(place: StagePlace, tools: StageTools, now: StageMoment, row: Int, people: PixelCrowd) {
     val crowd = tools.crowds[row]
-    val head = place.headSize(row)
-    val top = place.rowTop(row)
+    val pixel = crowd.pixel
+    val floor = place.rowTop(row) + PERSON_DOTS * pixel
     val wild = now.joy * (0.4f + 0.6f * now.energy)
-    var arms = 0
+    val filter = if (now.fury > 0.5f) crowd.furyLight else crowd.calmLight
+    val margin = size.width * StageTools.MARGIN
     for (one in 0 until crowd.count) {
-        val phase = (now.beat - 0.18f * crowd.late[one]) * PI.toFloat()
-        val jump = abs(sin(phase)) * head * (0.10f + 0.65f * wild) * (0.6f + 0.4f * crowd.tall[one])
-        val x = crowd.x[one]
-        val y = top - head * 0.35f * crowd.tall[one] - jump
-        crowd.heads[one * 2] = x
-        crowd.heads[one * 2 + 1] = y
-        crowd.bodies.put(one * 4, x, y + head * 1.25f, x, y + head * 4f)
-        // From nothing to straight up, each one when it wants
-        val up = ((now.joy - crowd.shy[one]) * 4f).coerceIn(0f, 1f)
-        if (up == 0f) continue
-        val wave = sin(phase + crowd.late[one] * 3f) * head * 0.18f
-        for (side in intArrayOf(-1, 1)) {
-            // Some lift only one
-            if (side == 1 && crowd.late[one] < 0.45f) continue
-            val elbowX = x + side * head * 0.72f
-            val elbowY = y + head * (0.75f - 0.75f * up)
-            arms = crowd.arms.put(arms, x + side * head * 0.5f, y + head * 0.8f, elbowX, elbowY)
-            arms = crowd.arms.put(arms, elbowX, elbowY, elbowX + wave - side * head * 0.12f, elbowY - head * 1.05f * up)
+        val late = crowd.late[one]
+        val jump = abs(sin((now.beat - 0.18f * late) * PI.toFloat())) * (0.8f + 7f * wild) * (0.6f + 0.4f * crowd.tall[one])
+        val pose = crowdPose(now.beat, now.joy, now.fury > 0.5f, now.isAngry, crowd.shy[one], late)
+        with(people.people) {
+            draw(crowd.who[one], pose.column, crowd.x[one], floor - (3f * crowd.tall[one]).roundToInt() * pixel - jump.roundToInt() * pixel, pixel, late < 0.5f, filter)
         }
     }
-    val color = when (place.crowdRows - row) {
-        1 -> Color(0xFF0B0B0B)
-        2 -> Color(0xFF1B1B1B)
-        else -> Color(0xFF2C2C2C)
+    // Somebody always has to get to the other side
+    if (!now.isCalm && (row < place.crowdRows - 1 || place.crowdRows == 1)) Passerby.at(now.timeMs.toLong().coerceAtLeast(0), lane = row)?.let {
+        with(people) { drawPasserby(it, -margin, size.width + margin, floor + 5f * pixel, pixel, filter) }
     }
-    val canvas = drawContext.canvas.nativeCanvas
-    val paint = tools.paint
-    // A light from the stage draws their edge, and over it goes the shadow of each one
-    for (isEdge in listOf(true, false)) {
-        val more = if (isEdge) 2.5f * place.unit else 0f
-        paint.color = (if (isEdge) lerp(Color(0xFF5A5A5A), Signal, now.fury) else color).toArgb()
-        paint.strokeWidth = head * 0.30f + more
-        canvas.drawLines(crowd.arms, 0, arms, paint)
-        paint.strokeWidth = head + more
-        canvas.drawPoints(crowd.heads, paint)
-        paint.strokeWidth = head * 1.45f + more
-        canvas.drawLines(crowd.bodies, paint)
-    }
-    val margin = size.width * StageTools.MARGIN
-    drawRect(color, Offset(-margin, top + head * 2.2f), Size(size.width + 2 * margin, size.height - top))
 }
 
-private fun FloatArray.put(at: Int, fromX: Float, fromY: Float, toX: Float, toY: Float): Int {
-    this[at] = fromX
-    this[at + 1] = fromY
-    this[at + 2] = toX
-    this[at + 3] = toY
-    return at + 4
-}
+/** How tall the people are, in dots. */
+private const val PERSON_DOTS = 22

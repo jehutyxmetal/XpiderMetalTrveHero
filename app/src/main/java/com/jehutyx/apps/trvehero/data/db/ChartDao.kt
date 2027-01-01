@@ -18,6 +18,7 @@ data class ChartEntity(
     val artist: String,
     val durationMs: Long,
     val instrument: String,
+    /** The name of its GameLevel, with the number of frets if it is not the usual one. */
     val level: String,
     /** As SavedNotes writes them. */
     val notes: String

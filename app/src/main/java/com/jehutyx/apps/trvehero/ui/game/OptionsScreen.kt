@@ -21,8 +21,13 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.Replay
+import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,8 +49,10 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.core.game.FuryStart
+import com.jehutyx.apps.trvehero.core.game.GameOptions
 import com.jehutyx.apps.trvehero.core.game.TapCalibration
 import com.jehutyx.apps.trvehero.ui.components.Choice
+import com.jehutyx.apps.trvehero.ui.components.Divider
 import com.jehutyx.apps.trvehero.ui.components.Hero
 import com.jehutyx.apps.trvehero.ui.components.Hint
 import com.jehutyx.apps.trvehero.ui.components.Label
@@ -75,7 +82,7 @@ fun OptionsScreen(viewModel: OptionsViewModel, onOpenBackup: () -> Unit, onBack:
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { viewModel.closeCalibration() }
     if (calibration != null) return Calibrator(viewModel, calibration)
     Page(stringResource(R.string.options_title), onBack) {
-        item { Choice(stringResource(R.string.game_buttons), Modifier.padding(top = 8.dp, bottom = 24.dp)) { isChangingButtons = true } }
+        item { Choice(stringResource(R.string.game_buttons), Modifier.padding(top = 8.dp, bottom = 24.dp), icon = Icons.Outlined.TouchApp) { isChangingButtons = true } }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 Toggle(stringResource(R.string.game_auto_fury), stringResource(R.string.game_auto_fury_desc), options.startsFury) { viewModel.change(options.copy(startsFury = it)) }
@@ -85,10 +92,33 @@ fun OptionsScreen(viewModel: OptionsViewModel, onOpenBackup: () -> Unit, onBack:
                 Toggle(stringResource(R.string.game_moves), stringResource(R.string.game_moves_desc), options.movesStage) { viewModel.change(options.copy(movesStage = it)) }
             }
         }
+        item { FailingCard(options, viewModel::change) }
+        item { SoundsCard(options, viewModel::change) }
         item { DelayCard(viewModel) }
-        item { Choice(stringResource(R.string.backup_title), Modifier.padding(bottom = 16.dp), color = Neon.Marigold, onClick = onOpenBackup) }
+        item { Choice(stringResource(R.string.backup_title), Modifier.padding(bottom = 16.dp), color = Neon.Marigold, icon = Icons.Outlined.Save, onClick = onOpenBackup) }
     }
     if (isChangingButtons) GameOptionsSheet(options, viewModel::change) { isChangingButtons = false }
+}
+
+/** Whether a song ends when the crowd has had enough. */
+@Composable
+private fun FailingCard(options: GameOptions, onChange: (GameOptions) -> Unit) = Column(Modifier.padding(top = 24.dp).neonCard(), Arrangement.spacedBy(16.dp)) {
+    Label(R.string.game_failing)
+    Toggle(stringResource(R.string.game_ends_song), stringResource(R.string.game_ends_song_desc), options.endsSong) { onChange(options.copy(endsSong = it)) }
+    Toggle(stringResource(R.string.game_ends_gig), stringResource(R.string.game_ends_gig_desc), options.endsGig) { onChange(options.copy(endsGig = it)) }
+}
+
+/** What is heard besides the song. Each kind is only shown while there is any. */
+@Composable
+private fun SoundsCard(options: GameOptions, onChange: (GameOptions) -> Unit) = Column(Modifier.padding(top = 24.dp).neonCard(), Arrangement.spacedBy(16.dp)) {
+    Toggle(stringResource(R.string.game_sounds), stringResource(R.string.game_sounds_desc), options.hasSounds) { onChange(options.copy(hasSounds = it)) }
+    if (!options.hasSounds) return@Column
+    Divider()
+    Toggle(stringResource(R.string.game_sound_count), stringResource(R.string.game_sound_count_desc), options.counts) { onChange(options.copy(counts = it)) }
+    Toggle(stringResource(R.string.game_sound_crowd), stringResource(R.string.game_sound_crowd_desc), options.crowdSounds) { onChange(options.copy(crowdSounds = it)) }
+    Toggle(stringResource(R.string.game_sound_crow), stringResource(R.string.game_sound_crow_desc), options.crows) { onChange(options.copy(crows = it)) }
+    Toggle(stringResource(R.string.game_sound_dip), stringResource(R.string.game_sound_dip_desc), options.dips) { onChange(options.copy(dips = it)) }
+    Toggle(stringResource(R.string.game_sound_vibrato), stringResource(R.string.game_sound_vibrato_desc), options.vibrates) { onChange(options.copy(vibrates = it)) }
 }
 
 /** How much later the song is heard than the phone says. */
@@ -104,7 +134,7 @@ private fun DelayCard(viewModel: OptionsViewModel) {
             RoundButton(Icons.Outlined.Add, stringResource(R.string.game_delay_more)) { viewModel.changeDelay(DELAY_STEP_MS) }
         }
         Hint(stringResource(R.string.game_delay_desc))
-        Choice(stringResource(R.string.game_calibrate), Modifier.padding(top = 8.dp), color = Neon.Solar, onClick = viewModel::calibrate)
+        Choice(stringResource(R.string.game_calibrate), Modifier.padding(top = 8.dp), color = Neon.Solar, icon = Icons.Outlined.GraphicEq, onClick = viewModel::calibrate)
     }
 }
 
@@ -140,10 +170,10 @@ private fun Measure(viewModel: OptionsViewModel, calibration: Calibration) {
         } else {
             Label(R.string.game_calibrate_result)
             Hero("${calibration.delayMs}", Modifier.padding(bottom = 24.dp), unit = "ms", size = 96)
-            Choice(stringResource(R.string.game_calibrate_use), isMain = true, onClick = viewModel::saveCalibration)
+            Choice(stringResource(R.string.game_calibrate_use), isMain = true, icon = Icons.Outlined.Check, onClick = viewModel::saveCalibration)
         }
-        Choice(stringResource(R.string.game_calibrate_again), isMain = calibration.delayMs == null, onClick = viewModel::calibrate)
-        Choice(stringResource(R.string.cancel), onClick = viewModel::closeCalibration)
+        Choice(stringResource(R.string.game_calibrate_again), isMain = calibration.delayMs == null, icon = Icons.Outlined.Replay, onClick = viewModel::calibrate)
+        Choice(stringResource(R.string.cancel), icon = Icons.Outlined.Close, onClick = viewModel::closeCalibration)
         return
     }
     Box(

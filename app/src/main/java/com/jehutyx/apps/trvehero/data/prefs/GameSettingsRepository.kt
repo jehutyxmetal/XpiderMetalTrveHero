@@ -8,11 +8,13 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.jehutyx.apps.trvehero.core.game.Frets
 import com.jehutyx.apps.trvehero.core.game.FuryStart
 import com.jehutyx.apps.trvehero.core.game.GameOptions
 import com.jehutyx.apps.trvehero.core.game.Hold
 import com.jehutyx.apps.trvehero.core.game.Instrument
 import com.jehutyx.apps.trvehero.core.game.NoteStyle
+import com.jehutyx.apps.trvehero.core.game.PlayStyle
 import com.jehutyx.apps.trvehero.core.game.StageQuality
 import com.jehutyx.apps.trvehero.core.game.TapArea
 import com.jehutyx.apps.trvehero.core.game.TapShape
@@ -53,7 +55,17 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
             startsFury = prefs[STARTS_FURY] ?: usual.startsFury,
             furyStart = FuryStart.entries.find { it.name == prefs[FURY_START] } ?: usual.furyStart,
             hasRooster = prefs[HAS_ROOSTER] ?: usual.hasRooster,
-            notes = NoteStyle.entries.find { it.name == prefs[NOTES] } ?: usual.notes
+            notes = NoteStyle.entries.find { it.name == prefs[NOTES] } ?: usual.notes,
+            hasSounds = prefs[HAS_SOUNDS] ?: usual.hasSounds,
+            counts = prefs[COUNTS] ?: usual.counts,
+            crowdSounds = prefs[CROWD_SOUNDS] ?: usual.crowdSounds,
+            crows = prefs[CROWS] ?: usual.crows,
+            dips = prefs[DIPS] ?: usual.dips,
+            endsSong = prefs[ENDS_SONG] ?: usual.endsSong,
+            endsGig = prefs[ENDS_GIG] ?: usual.endsGig,
+            frets = Frets.entries.find { it.name == prefs[FRETS] } ?: usual.frets,
+            vibrates = prefs[VIBRATES] ?: usual.vibrates,
+            style = PlayStyle.entries.find { it.name == prefs[STYLE] } ?: usual.style
         )
     }.distinctUntilChanged()
 
@@ -71,6 +83,16 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
             it[FURY_START] = options.furyStart.name
             it[HAS_ROOSTER] = options.hasRooster
             it[NOTES] = options.notes.name
+            it[HAS_SOUNDS] = options.hasSounds
+            it[COUNTS] = options.counts
+            it[CROWD_SOUNDS] = options.crowdSounds
+            it[CROWS] = options.crows
+            it[DIPS] = options.dips
+            it[ENDS_SONG] = options.endsSong
+            it[ENDS_GIG] = options.endsGig
+            it[FRETS] = options.frets.name
+            it[VIBRATES] = options.vibrates
+            it[STYLE] = options.style.name
         }
     }
 
@@ -98,6 +120,16 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
         val FURY_START = stringPreferencesKey("fury_start")
         val HAS_ROOSTER = booleanPreferencesKey("has_rooster")
         val NOTES = stringPreferencesKey("note_style")
+        val HAS_SOUNDS = booleanPreferencesKey("has_sounds")
+        val COUNTS = booleanPreferencesKey("sound_count")
+        val CROWD_SOUNDS = booleanPreferencesKey("sound_crowd")
+        val CROWS = booleanPreferencesKey("sound_crow")
+        val DIPS = booleanPreferencesKey("sound_dip")
+        val ENDS_SONG = booleanPreferencesKey("ends_song")
+        val ENDS_GIG = booleanPreferencesKey("ends_gig")
+        val FRETS = stringPreferencesKey("frets")
+        val STYLE = stringPreferencesKey("play_style")
+        val VIBRATES = booleanPreferencesKey("sound_vibrato")
         val RECENT = stringPreferencesKey("recent_songs")
         const val MAX_RECENT = 60
     }

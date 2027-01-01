@@ -90,6 +90,7 @@ import com.jehutyx.apps.trvehero.ui.components.Working
 import com.jehutyx.apps.trvehero.ui.components.beadFrame
 import com.jehutyx.apps.trvehero.ui.game.Message
 import com.jehutyx.apps.trvehero.ui.game.label
+import com.jehutyx.apps.trvehero.ui.game.said
 import com.jehutyx.apps.trvehero.ui.theme.Neon
 
 @get:StringRes
@@ -170,7 +171,7 @@ fun EditorScreen(viewModel: EditorViewModel, onTest: (Track, Instrument, GameLev
 @Composable
 private fun LevelPicker(viewModel: EditorViewModel, modifier: Modifier = Modifier) = Box(modifier) {
     var isChoosing by remember { mutableStateOf(false) }
-    val name = "${stringResource(viewModel.instrument.label)} · ${stringResource(viewModel.level.label)}".uppercase()
+    val name = listOfNotNull(stringResource(viewModel.instrument.label), stringResource(viewModel.level.label), viewModel.frets.said()).joinToString(" · ").uppercase()
     SmallButton(name, Modifier.padding(horizontal = 8.dp), icon = Icons.Outlined.ArrowDropDown) { isChoosing = true }
     Menu(isChoosing, { isChoosing = false }) {
         for (instrument in Instrument.entries) for (level in GameLevel.entries) {
@@ -260,7 +261,7 @@ private fun Controls(viewModel: EditorViewModel, isWide: Boolean, onTest: (Track
         Tool(if (viewModel.isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, if (viewModel.isPlaying) R.string.pause else R.string.editor_listen, color = Neon.Green, onClick = viewModel::play)
         Tool(Icons.Outlined.SkipNext, R.string.editor_next) { viewModel.goToNote(isNext = true) }
     }
-    Choice(stringResource(R.string.editor_test), Modifier.padding(vertical = 8.dp), isMain = true) { viewModel.test(onTest) }
+    Choice(stringResource(R.string.editor_test), Modifier.padding(vertical = 8.dp), isMain = true, icon = Icons.Outlined.PlayArrow) { viewModel.test(onTest) }
 }
 
 @Composable

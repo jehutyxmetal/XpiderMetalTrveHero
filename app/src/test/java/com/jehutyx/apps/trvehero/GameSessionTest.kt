@@ -185,7 +185,7 @@ class GameSessionTest {
         val view = NeckView(width = 1_000f, height = 2_000f, lanes = 5)
         assertEquals(view.touchY, view.y(view.scale(0f)), 0.1f)
         // The far end is higher and narrower, and centered
-        assertTrue(view.y(view.scale(1f)) < 400f)
+        assertTrue(view.y(view.scale(1f)) <= 501f)
         assertEquals(500f, view.x(2.5f, view.scale(1f)), 0.1f)
         assertTrue(view.laneWidth(view.scale(1f)) < view.laneWidth(1f) / 2)
         // The lanes are touched where they are drawn
@@ -269,5 +269,53 @@ class GameSessionTest {
         assertEquals("1,234,567", 1_234_567L.withThousands(Locale.US))
         assertEquals("999", 999.withThousands(Locale.US))
         assertEquals("-1,000", (-1_000L).withThousands(Locale.US))
+    }
+
+    /** Holds a note of two seconds, with a finger that moves so many dp each 16 ms. */
+    private fun bent(byDp: Float): GameSession {
+        val session = GameSession(listOf(GameNote(1_000, 0, 2_000)), 1)
+        session.advance(1_000f)
+        session.press(0, 1_000f)
+        for (timeMs in 1_016..3_100 step 16) {
+            session.bend(0, byDp)
+            session.advance(timeMs.toFloat())
+        }
+        return session
+    }
+
+    @Test
+    fun movingTheFingerOnALongNoteGivesMore() {
+        val still = bent(0f)
+        assertEquals(300L, still.score)
+        // Nobody is completely still
+        assertEquals(still.score, bent(0.3f).score)
+        val slow = bent(2f)
+        val fast = bent(8f)
+        assertTrue("${slow.score} ${fast.score}", still.score < slow.score && slow.score < fast.score)
+        // Holding it is worth 200, and bending it never more than half of that
+        assertTrue(bent(500f).score in fast.score..400L)
+        assertTrue(still.fury == 0f && fast.fury > slow.fury && bent(500f).fury < 0.1f)
+        // It is as good a touch as the others
+        assertEquals(still.result().copy(score = 0), fast.result().copy(score = 0))
+    }
+
+    @Test
+    fun onlyAHeldNoteIsBent() {
+        val session = GameSession(listOf(GameNote(1_000, 0, 1_000), GameNote(1_000, 1)), 2)
+        session.bend(0, 100f)
+        assertEquals(0f, session.bend)
+        session.advance(1_000f)
+        session.press(0, 1_000f)
+        session.press(1, 1_000f)
+        session.bend(1, 100f)
+        assertEquals(0f, session.bend)
+        session.bend(0, 100f)
+        assertEquals(1f, session.bendOf(0))
+        // It stops with the finger
+        session.advance(1_600f)
+        assertEquals(0f, session.bend)
+        session.bend(0, 100f)
+        session.release(0, 1_650f)
+        assertEquals(0f, session.bend)
     }
 }

@@ -1,5 +1,7 @@
 package com.jehutyx.apps.trvehero
 
+import com.jehutyx.apps.trvehero.core.game.Instrument
+import com.jehutyx.apps.trvehero.core.game.Frets
 import com.jehutyx.apps.trvehero.core.game.GameLevel
 import com.jehutyx.apps.trvehero.core.game.GameNote
 import com.jehutyx.apps.trvehero.core.game.GameSession
@@ -150,5 +152,30 @@ class NoteChartTest {
         assertNull(SongHits.read(bytes.copyOf(bytes.size - 3).inputStream()))
         assertNull(SongHits.read(ByteArray(0).inputStream()))
         assertNull(SongHits.read(ByteArray(40) { 9 }.inputStream()))
+    }
+
+    @Test
+    fun theFretsChangeOnlyWhereTheNotesAre() {
+        for (level in GameLevel.entries) {
+            val usual = NoteChart.of(dense, level)
+            for (frets in Frets.entries) {
+                val count = Instrument.GUITAR.lanes(level, frets)
+                val notes = NoteChart.of(dense, level, count)
+                assertEquals(usual.map { it.timeMs to it.lengthMs }, notes.map { it.timeMs to it.lengthMs })
+                assertEquals((0 until count).toSet(), notes.map { it.lane }.toSet())
+                assertEquals(notes.size, notes.distinctBy { it.timeMs to it.lane }.size)
+                if (count == level.lanes) assertEquals(usual, notes)
+            }
+        }
+    }
+
+    @Test
+    fun theUsualFretsKeepTheirRecords() {
+        assertEquals("NORMAL", Frets.AUTO.keyOf(Instrument.GUITAR, GameLevel.NORMAL))
+        // Four are the usual ones there
+        assertEquals("NORMAL", Frets.FOUR.keyOf(Instrument.GUITAR, GameLevel.NORMAL))
+        assertEquals("NORMAL_5", Frets.FIVE.keyOf(Instrument.GUITAR, GameLevel.NORMAL))
+        assertEquals("NORMAL", Frets.FIVE.keyOf(Instrument.DRUMS, GameLevel.NORMAL))
+        assertEquals(Instrument.DRUMS.lanes(GameLevel.EASY), Instrument.DRUMS.lanes(GameLevel.EASY, Frets.FIVE))
     }
 }

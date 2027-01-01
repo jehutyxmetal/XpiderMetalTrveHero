@@ -14,6 +14,12 @@ import com.jehutyx.apps.trvehero.core.game.TapSize
 import com.jehutyx.apps.trvehero.ui.theme.NeonDrums
 import com.jehutyx.apps.trvehero.ui.theme.NeonLanes
 
+/** Where a finger slides from the first lane to the last one, which has all the [lanes]. */
+internal class SlideTrack(private val left: Float, private val width: Float, private val lanes: Int) {
+    /** In lanes from the left. A finger that goes out of it stays at its edge. */
+    fun at(x: Float): Float = ((x - left) / width * lanes).coerceIn(0f, lanes.toFloat())
+}
+
 /** A button for a thumb, out of the neck. */
 internal class Pad(val lane: Int, val area: Rect)
 
@@ -23,9 +29,12 @@ internal class Pad(val lane: Int, val area: Rect)
  *
  * The kick of the drums has no place in the neck, because it goes all across it: upright its pad is under the neck, and
  * lying down there is one for each hand, whichever is free.
+ *
+ * @param isSlide whether a finger slides: lying down, all the lanes are then at both sides, for the thumb that the player likes
  */
 internal class StageLayout(
-    density: Density, private val size: Size, instrument: Instrument, lanes: Int, private val options: GameOptions, val isWide: Boolean
+    density: Density, private val size: Size, instrument: Instrument, lanes: Int, private val options: GameOptions, val isWide: Boolean,
+    private val isSlide: Boolean = false
 ) {
     private val kick: Int? = if (instrument == Instrument.DRUMS) Drum.KICK.ordinal else null
     private val inNeck = if (kick == null) lanes else lanes - 1
@@ -45,7 +54,7 @@ internal class StageLayout(
         val height = minOf(wanted.toPx(), size.height - ABOVE_PADS.toPx())
         val top = size.height - height
         // The one in the middle, if there is, belongs to both hands
-        val each = (inNeck + 1) / 2
+        val each = if (isSlide) inNeck else (inNeck + 1) / 2
         val width = side / each
         val bottom = if (kick == null) size.height else top + height * 0.55f
         val left = List(each) { Pad(it, Rect(it * width, top, (it + 1) * width, bottom)) }
@@ -70,6 +79,13 @@ internal class StageLayout(
         if (kickHeight > 0f && y >= size.height - kickHeight) return kick
         if (options.area == TapArea.BUTTON && y < neck.touchY - look.button.height / 2 - slack) return null
         return NeckView.laneAt(x - side, neckWidth, inNeck)
+    }
+
+    /** Null where a finger that comes down doesn't slide. */
+    fun trackAt(x: Float, y: Float): SlideTrack? {
+        if (!isWide || x >= side && x < size.width - side) return SlideTrack(side, neckWidth, inNeck)
+        if (y < pads.minOf { it.area.top } - slack / 2) return null
+        return SlideTrack(if (x < side) 0f else size.width - side, side, inNeck)
     }
 
     companion object {

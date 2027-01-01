@@ -29,6 +29,7 @@ import com.jehutyx.apps.trvehero.core.game.Drum
 import com.jehutyx.apps.trvehero.core.game.GameLevel
 import com.jehutyx.apps.trvehero.core.game.GameOptions
 import com.jehutyx.apps.trvehero.core.game.Instrument
+import com.jehutyx.apps.trvehero.core.game.PlayStyle
 import com.jehutyx.apps.trvehero.core.game.StageQuality
 import com.jehutyx.apps.trvehero.core.game.TapShape
 import com.jehutyx.apps.trvehero.core.game.TapSize
@@ -89,8 +90,8 @@ internal class NeckView(
         const val NEAREST = -0.12f
         private const val TOUCH_LINE = 0.95f
 
-        /** Over it there is room for the combo, which would hide the notes that come. */
-        const val FAR_LINE = 0.15f
+        /** Over it there is room for the place, the band and the combo, which would hide the notes that come. */
+        const val FAR_LINE = 0.25f
 
         fun laneAt(x: Float, width: Float, lanes: Int): Int = (x / width * lanes).toInt().coerceIn(0, lanes - 1)
     }
@@ -106,7 +107,7 @@ internal fun Fretboard(viewModel: GameViewModel, options: GameOptions, isWide: B
     val style = MaterialTheme.typography.labelLarge
     Spacer(modifier.drawWithCache {
         val level = viewModel.level
-        val layout = StageLayout(this, size, viewModel.instrument, viewModel.lanes, options, isWide)
+        val layout = StageLayout(this, size, viewModel.instrument, viewModel.lanes, options, isWide, isSlide = viewModel.style != PlayStyle.TAPS)
         val view = layout.neck
         val look = layout.look
         val labels = if (viewModel.instrument == Instrument.DRUMS) names.map { writer.measure(it, style) } else emptyList()
@@ -121,15 +122,20 @@ internal fun Fretboard(viewModel: GameViewModel, options: GameOptions, isWide: B
                 drawTargets(viewModel.flashes, game::isHeld)
                 drawLabels(labels)
             }
+            val slides = viewModel.slides
+            if (slides != null) for (path in slides.paths) with(neck) { drawSlide(path, game, timeMs, level.approachMs, isCalm = !options.movesStage, hasEnd = slides.startsWithTouch) }
             // The farthest first, so that the near ones are over them
             val last = game.notes.indexOfLast { it.timeMs <= timeMs + level.approachMs }
             val from = game.notes.indexOfFirst { it.endMs >= timeMs - 400f }
             if (from >= 0) {
                 for (index in last downTo from) {
                     val note = game.notes[index]
-                    with(neck) { drawNote(note, game.stateOf(index), timeMs, level.approachMs, game.isFurious, isCalm = !options.movesStage) }
+                    with(neck) { drawNote(note, game.stateOf(index), timeMs, level.approachMs, game.isFurious, isCalm = !options.movesStage, game.bendOf(note.lane), game.movedOf(note.lane), hasBar = slides?.pathOf(index) == null, isSlid = slides?.isSlid(index) == true) }
                 }
             }
+            // Where nothing is followed, the buttons say enough
+            val under = slides?.let { if (it.startsWithTouch) it.pathAt(timeMs) else it.paths.first() }
+            if (under != null) with(neck) { game.finger?.let { drawFinger(it, isOnPath = abs(it - under.at(timeMs)) < 0.5f) } }
             if (game.isFurious && options.movesStage) drawStringSparks(view, if (options.quality == StageQuality.LOW) 5 else 10)
             drawBursts(view, look, path, viewModel.bursts)
             if (viewModel.phase == GamePhase.Countdown) warmUp(view, look, path, neck)

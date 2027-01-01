@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,6 +18,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.Leaderboard
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,26 +43,31 @@ import com.jehutyx.apps.trvehero.ui.theme.Neon
  * The first screen of the game: its name, the career, a song, the records and the options.
  *
  * @param isSongMissing whether another app asked for one that is not here
+ * @param isCalm whether nothing moves by itself
  */
 @Composable
-internal fun GameHome(isSongMissing: Boolean, onPickSong: () -> Unit, onOpenCareer: () -> Unit, onOpenOptions: () -> Unit, onOpenRecords: () -> Unit, onExit: () -> Unit) = Column(Modifier.fillMaxSize()) {
+internal fun GameHome(isSongMissing: Boolean, isCalm: Boolean, onPickSong: () -> Unit, onOpenCareer: () -> Unit, onOpenOptions: () -> Unit, onOpenRecords: () -> Unit, onExit: () -> Unit) = Column(Modifier.fillMaxSize()) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
         RoundButton(Icons.Outlined.Close, stringResource(R.string.close), onClick = onExit)
     }
     val ways: @Composable () -> Unit = {
         if (isSongMissing) Label("[${stringResource(R.string.game_missing)}]", color = MaterialTheme.colorScheme.primary)
-        Choice(stringResource(R.string.career), color = Neon.Crimson, onClick = onOpenCareer)
-        Choice(stringResource(R.string.game_pick_song), isMain = true, onClick = onPickSong)
-        Choice(stringResource(R.string.records_title), color = Neon.Solar, onClick = onOpenRecords)
-        Choice(stringResource(R.string.options_title), onClick = onOpenOptions)
+        Choice(stringResource(R.string.career), color = Neon.Crimson, icon = Icons.Outlined.EmojiEvents, onClick = onOpenCareer)
+        Choice(stringResource(R.string.game_pick_song), isMain = true, icon = Icons.Outlined.MusicNote, onClick = onPickSong)
+        Choice(stringResource(R.string.records_title), color = Neon.Solar, icon = Icons.Outlined.Leaderboard, onClick = onOpenRecords)
+        Choice(stringResource(R.string.options_title), icon = Icons.Outlined.Tune, onClick = onOpenOptions)
     }
     // The name takes what the buttons leave
     BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = 16.dp), Arrangement.spacedBy(32.dp), Alignment.CenterVertically) {
-            Box(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) { Wordmark(Modifier, 120) }
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) { Wordmark(Modifier, 120) }
+                PixelParty(isCalm, Modifier.fillMaxWidth().height(this@BoxWithConstraints.maxHeight * 0.38f))
+            }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 12.dp), Arrangement.spacedBy(16.dp)) { ways() }
         } else Column(Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp).fillMaxSize().padding(horizontal = 24.dp)) {
             Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) { Wordmark(Modifier, 120) }
+            PixelParty(isCalm, Modifier.fillMaxWidth().height(this@BoxWithConstraints.maxHeight * 0.2f))
             Column(Modifier.padding(top = 16.dp, bottom = 32.dp), Arrangement.spacedBy(16.dp)) { ways() }
         }
     }

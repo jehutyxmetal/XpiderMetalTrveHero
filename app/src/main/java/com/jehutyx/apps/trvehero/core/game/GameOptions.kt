@@ -35,7 +35,12 @@ enum class NoteStyle {
 
 /** How the user likes to play, and what. [breaksNotes] is whether the ones that are touched fall to pieces, and
  * [movesStage] whether the stage sways, shakes and has lights that beat. With [startsFury] the fury begins by itself as
- * soon as it can, which [furyStart] says, and [hasRooster] is whether the rooster comes out and crows then. */
+ * soon as it can, which [furyStart] says, and [hasRooster] is whether the rooster comes out then.
+ *
+ * Without [hasSounds] only the song is heard. With it, each kind has its own: [counts] before the song, the [crowdSounds],
+ * the rooster if it [crows], whether the song [dips] after a mistake, and whether it [vibrates] with a finger that moves.
+ *
+ * [endsSong] is whether a song alone ends when the crowd has had enough, and [endsGig] the same in a concert. */
 data class GameOptions(
     val instrument: Instrument = Instrument.GUITAR,
     val shape: TapShape = TapShape.BAR,
@@ -48,5 +53,26 @@ data class GameOptions(
     val startsFury: Boolean = false,
     val furyStart: FuryStart = FuryStart.FULL,
     val hasRooster: Boolean = true,
-    val notes: NoteStyle = NoteStyle.OUTLINED
-)
+    val notes: NoteStyle = NoteStyle.OUTLINED,
+    val hasSounds: Boolean = true,
+    val counts: Boolean = true,
+    val crowdSounds: Boolean = true,
+    val crows: Boolean = true,
+    val dips: Boolean = true,
+    val endsSong: Boolean = false,
+    val endsGig: Boolean = true,
+    val frets: Frets = Frets.AUTO,
+    val vibrates: Boolean = true,
+    val style: PlayStyle = PlayStyle.TAPS
+) {
+    val dipsSong: Boolean get() = hasSounds && dips
+    val vibratesSong: Boolean get() = hasSounds && vibrates
+
+    fun hears(sound: GameSound): Boolean = hasSounds && when (sound) {
+        GameSound.COUNT, GameSound.GO -> counts
+        GameSound.CROW -> crows && hasRooster
+        GameSound.BOO, GameSound.CHEER -> crowdSounds
+        // The editor has its own button for it
+        GameSound.TICK -> true
+    }
+}

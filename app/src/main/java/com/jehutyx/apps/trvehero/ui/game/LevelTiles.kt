@@ -1,6 +1,7 @@
 package com.jehutyx.apps.trvehero.ui.game
 
-import androidx.compose.foundation.clickable
+import androidx.annotation.StringRes
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -37,9 +38,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jehutyx.apps.trvehero.R
+import com.jehutyx.apps.trvehero.core.game.Frets
 import com.jehutyx.apps.trvehero.core.game.GameLevel
+import com.jehutyx.apps.trvehero.core.game.Instrument
+import com.jehutyx.apps.trvehero.core.game.PlayStyle
 import com.jehutyx.apps.trvehero.core.util.withThousands
 import com.jehutyx.apps.trvehero.ui.components.drawGlow
+import com.jehutyx.apps.trvehero.ui.components.Hint
+import com.jehutyx.apps.trvehero.ui.components.Label
+import com.jehutyx.apps.trvehero.ui.components.Segments
 import com.jehutyx.apps.trvehero.ui.theme.Neon
 
 /** The hotter, the harder. */
@@ -51,19 +58,19 @@ private val GameLevel.color: Color
         GameLevel.EXPERT -> Neon.Peyote
     }
 
-/** The levels in two rows, or one under the other with a big text. Touching one plays it, and the [last] one shines more. */
+/** The levels in two rows, or one under the other with a big text. The [chosen] one shines more. */
 @Composable
-internal fun LevelTiles(last: GameLevel, scoreOf: (GameLevel) -> Long?, edited: Set<GameLevel>, onStart: (GameLevel) -> Unit) {
+internal fun LevelTiles(chosen: GameLevel, scoreOf: (GameLevel) -> Long?, edited: Set<GameLevel>, onChoose: (GameLevel) -> Unit) {
     if (LocalDensity.current.fontScale <= 1.3f) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         for (pair in GameLevel.entries.chunked(2)) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), Arrangement.spacedBy(10.dp)) {
             for (level in pair) Column(
-                Modifier.weight(1f).fillMaxHeight().levelTile(level.color, level == last) { onStart(level) }.heightIn(min = 84.dp).padding(horizontal = 6.dp, vertical = 10.dp),
+                Modifier.weight(1f).fillMaxHeight().levelTile(level.color, level == chosen) { onChoose(level) }.heightIn(min = 84.dp).padding(horizontal = 6.dp, vertical = 10.dp),
                 Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally
             ) { LevelFacts(level, scoreOf(level), level in edited) }
         }
     } else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         for (level in GameLevel.entries) Row(
-            Modifier.fillMaxWidth().levelTile(level.color, level == last) { onStart(level) }.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().levelTile(level.color, level == chosen) { onChoose(level) }.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
             Arrangement.spacedBy(12.dp), Alignment.CenterVertically
         ) { LevelFacts(level, scoreOf(level), level in edited) }
     }
@@ -79,12 +86,61 @@ private fun LevelFacts(level: GameLevel, score: Long?, isEdited: Boolean) {
 }
 
 @Composable
-private fun Modifier.levelTile(color: Color, isLast: Boolean, onClick: () -> Unit): Modifier = drawWithCache {
+private fun Modifier.levelTile(color: Color, isChosen: Boolean, onClick: () -> Unit): Modifier = drawWithCache {
     val path = Path().apply { addRoundRect(RoundRect(Rect(Offset.Zero, size), CornerRadius(16.dp.toPx()))) }
-    val back = Brush.verticalGradient(listOf(lerp(Neon.Obsidian, color, if (isLast) 0.38f else 0.16f), Color(0xFF0B0612)))
+    val back = Brush.verticalGradient(listOf(lerp(Neon.Obsidian, color, if (isChosen) 0.38f else 0.16f), Color(0xFF0B0612)))
     onDrawBehind {
-        if (isLast) drawGlow(path, color)
+        if (isChosen) drawGlow(path, color)
         drawPath(path, back)
-        drawPath(path, color, alpha = if (isLast) 1f else 0.6f, style = Stroke((if (isLast) 2.5f else 1.5f).dp.toPx()))
+        drawPath(path, color, alpha = if (isChosen) 1f else 0.6f, style = Stroke((if (isChosen) 2.5f else 1.5f).dp.toPx()))
     }
-}.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick)
+}.clip(RoundedCornerShape(16.dp)).selectable(isChosen, role = Role.RadioButton, onClick = onClick)
+
+/** Null for the usual ones, which need no name. */
+@Composable
+internal fun Frets.said(): String? = count?.let { stringResource(R.string.game_frets_said, it) }
+
+/** How many buttons the guitar has. The drums have always theirs. */
+@Composable
+internal fun FretsPicker(instrument: Instrument, chosen: Frets, onChoose: (Frets) -> Unit) {
+    if (instrument != Instrument.GUITAR) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Label(R.string.game_frets)
+        Segments(Frets.entries, chosen, { it.count?.toString() ?: stringResource(R.string.game_frets_auto) }, onChoose = onChoose)
+    }
+}
+
+/** Short, for its button. */
+@get:StringRes
+private val PlayStyle.label: Int
+    get() = when (this) {
+        PlayStyle.TAPS -> R.string.game_style_taps
+        PlayStyle.PATH -> R.string.game_style_path
+        PlayStyle.STRETCHES -> R.string.game_style_stretches
+        PlayStyle.MIXED -> R.string.game_style_mixed
+    }
+
+/** Null for the taps, which need no name. */
+@Composable
+internal fun PlayStyle.said(): String? = when (this) {
+    PlayStyle.TAPS -> null
+    PlayStyle.PATH -> stringResource(R.string.game_style_path_said)
+    PlayStyle.STRETCHES -> stringResource(R.string.game_style_stretches_said)
+    PlayStyle.MIXED -> stringResource(R.string.game_style_mixed_said)
+}
+
+/** How the guitar is played. The drums are always touched. */
+@Composable
+internal fun StylePicker(instrument: Instrument, chosen: PlayStyle, onChoose: (PlayStyle) -> Unit) {
+    if (instrument != Instrument.GUITAR) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Label(R.string.game_style)
+        Segments(PlayStyle.entries, chosen, { stringResource(it.label) }, onChoose = onChoose)
+        when (chosen) {
+            PlayStyle.TAPS -> Unit
+            PlayStyle.PATH -> Hint(stringResource(R.string.game_style_path_desc))
+            PlayStyle.STRETCHES -> Hint(stringResource(R.string.game_style_stretches_desc))
+            PlayStyle.MIXED -> Hint(stringResource(R.string.game_style_mixed_desc))
+        }
+    }
+}

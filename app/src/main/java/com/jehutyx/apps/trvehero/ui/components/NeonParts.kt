@@ -161,7 +161,7 @@ private val Leaning = GenericShape { size, direction ->
 
 /** A button with its gem. When it is touched it moves and shines, as it would under a mouse. */
 @Composable
-internal fun NeonButton(text: String, color: Color, isMain: Boolean, detail: String?, modifier: Modifier, onClick: () -> Unit) {
+internal fun NeonButton(text: String, color: Color, isMain: Boolean, detail: String?, icon: ImageVector?, modifier: Modifier, onClick: () -> Unit) {
     val touches = remember { MutableInteractionSource() }
     val isPressed by touches.collectIsPressedAsState()
     val push by animateFloatAsState(if (isPressed) 1f else 0f, tween(120), label = "push")
@@ -182,7 +182,7 @@ internal fun NeonButton(text: String, color: Color, isMain: Boolean, detail: Str
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically
     ) {
         val ink = if (isMain) Neon.Obsidian else if (isPressed) lerp(color, Color.White, 0.5f) else Neon.Text
-        Canvas(Modifier.size(24.dp)) {
+        if (icon != null) Icon(icon, contentDescription = null, tint = if (isMain) ink else color, modifier = Modifier.size(28.dp)) else Canvas(Modifier.size(24.dp)) {
             val radius = size.minDimension / 2
             drawCircle(Color.White, radius)
             drawCircle(Neon.Obsidian, radius - 2.dp.toPx())

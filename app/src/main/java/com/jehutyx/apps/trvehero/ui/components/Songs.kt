@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import com.jehutyx.apps.trvehero.R
+import com.jehutyx.apps.trvehero.core.career.Genres
 import com.jehutyx.apps.trvehero.core.model.Track
 import com.jehutyx.apps.trvehero.core.util.withThousands
 import com.jehutyx.apps.trvehero.ui.game.RecentGame
@@ -58,7 +60,7 @@ import kotlin.math.min
 /** Only one song, chosen by touching it. The [recent] ones are first, until something is searched. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SongPickerSheet(tracks: List<Track>, recent: List<RecentGame>, onPick: (Track) -> Unit, onDismiss: () -> Unit) {
+internal fun SongPickerSheet(tracks: List<Track>, recent: List<RecentGame>, ratings: Map<Long, Int>, onPick: (Track) -> Unit, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
     Sheet(stringResource(R.string.game_pick_song), Neon.Green, onDismiss) {
         Column(Modifier.fillMaxHeight().imePadding().navigationBarsPadding()) {
@@ -80,7 +82,7 @@ internal fun SongPickerSheet(tracks: List<Track>, recent: List<RecentGame>, onPi
                     }
                     item { Label(R.string.game_all_songs, Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 4.dp).semantics { heading() }) }
                 }
-                items(shown, key = { it.id }) { track -> SongLabel(track.title, "${track.artist} · ${track.album}", track.albumArtUri, Modifier.songRow { onPick(track) }) }
+                items(shown, key = { it.id }) { track -> SongLabel(track.title, "${track.artist} · ${track.album}", track.albumArtUri, Modifier.songRow { onPick(track) }, rating = ratings[track.id]) }
             }
         }
     }
@@ -88,7 +90,7 @@ internal fun SongPickerSheet(tracks: List<Track>, recent: List<RecentGame>, onPi
 
 /** As many songs as wanted, in the order in which they are touched. The ones that were [chosen] are first. Without any, they will be by chance. */
 @Composable
-internal fun SongsSheet(tracks: List<Track>, chosen: List<Long>, onDone: (List<Long>) -> Unit, onDismiss: () -> Unit) {
+internal fun SongsSheet(tracks: List<Track>, chosen: List<Long>, ratings: Map<Long, Int>, onDone: (List<Long>) -> Unit, onDismiss: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var picked by rememberSaveable { mutableStateOf(chosen) }
     val sorted = remember(tracks) { tracks.sortedBy { track -> chosen.indexOf(track.id).let { if (it < 0) chosen.size else it } } }
@@ -106,17 +108,17 @@ internal fun SongsSheet(tracks: List<Track>, chosen: List<Long>, onDone: (List<L
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         NeonCheck(place >= 0, Modifier.padding(end = 14.dp))
-                        SongLabel(track.title, track.detail, track.albumArtUri, Modifier.weight(1f), end = if (place >= 0) "${place + 1}" else null)
+                        SongLabel(track.title, track.detail, track.albumArtUri, Modifier.weight(1f), end = if (place >= 0) "${place + 1}" else null, rating = ratings[track.id])
                     }
                 }
             }
-            Choice(if (picked.isEmpty()) stringResource(R.string.gig_songs_none) else stringResource(R.string.gig_songs_done, picked.size), Modifier.padding(horizontal = 24.dp, vertical = 12.dp), isMain = true) { onDone(picked) }
+            Choice(if (picked.isEmpty()) stringResource(R.string.gig_songs_none) else stringResource(R.string.gig_songs_done, picked.size), Modifier.padding(horizontal = 24.dp, vertical = 12.dp), isMain = true, icon = Icons.Outlined.Check) { onDone(picked) }
         }
     }
 }
 
 /** With its genre, which is what the concerts look at. */
-internal val Track.detail: String get() = if (genre.isEmpty()) artist else "$artist · $genre"
+internal val Track.detail: String get() = if (Genres.of(genre).isEmpty()) artist else "$artist · $genre"
 
 @Composable
 private fun Modifier.songRow(onClick: () -> Unit): Modifier =
@@ -142,8 +144,9 @@ fun LineField(text: String, onChange: (String) -> Unit, hint: String, modifier: 
     )
 }
 
+/** @param rating how hard it is, from 1 to 5. Null if it is not known */
 @Composable
-fun SongLabel(title: String, detail: String, coverUri: String?, modifier: Modifier = Modifier, end: String? = null) {
+fun SongLabel(title: String, detail: String, coverUri: String?, modifier: Modifier = Modifier, end: String? = null, rating: Int? = null) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         TrackArtwork(coverUri, 48.dp, 4.dp)
         Spacer(Modifier.width(16.dp))
@@ -154,6 +157,7 @@ fun SongLabel(title: String, detail: String, coverUri: String?, modifier: Modifi
                 maxLines = 2, overflow = TextOverflow.Ellipsis
             )
         }
+        if (rating != null) Level(rating, stringResource(R.string.difficulty_said, rating), Modifier.padding(start = 12.dp))
         if (end != null) Text(end, Modifier.padding(start = 12.dp), Neon.Solar, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
