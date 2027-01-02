@@ -20,7 +20,7 @@ import com.jehutyx.apps.trvehero.ui.game.pixelCrowd
 import com.jehutyx.apps.trvehero.ui.game.pixelPlayers
 
 /** What somebody does in a battle. */
-internal enum class Mood { WAIT, WEAK, RUN, STRIKE, RAMPAGE, CAST, GIVE, HURT, HAPPY, DOWN, PREPARE, UNLEASH, FINISH }
+internal enum class Mood { WAIT, WEAK, RUN, STRIKE, RAMPAGE, CAST, HURT, HAPPY, DOWN, FURY, PREPARE, UNLEASH, FINISH, SCARED }
 
 /** The poses of the template for the battles, in the order of its columns. */
 private enum class FightPose { DOWN, HURT, KNEEL, PRAY, SURPRISED, SCARED, FURY, STAND }
@@ -33,9 +33,11 @@ internal class FightFigures(private val fights: PixelSheet, private val folk: Pi
     /**
      * @param member who it is in the band, to play what it plays. Null for a rival
      * @param looksRight to where the others are
+     * @param blow how far its blow is, with what it plays. Only for who is in the band
      * @param beat counts slowly while they wait, for each one to breathe
      */
-    fun DrawScope.drawFigure(who: Int, member: Member?, mood: Mood, looksRight: Boolean, beat: Float, x: Float, floor: Float, dot: Int, filter: ColorFilter?) {
+    fun DrawScope.drawFigure(who: Int, member: Member?, mood: Mood, looksRight: Boolean, beat: Float, x: Float, floor: Float, dot: Int, filter: ColorFilter?, blow: Float? = null) {
+        if (blow != null && member != null) return with(players) { drawBlow(member, x, floor - dot * 3, dot, blow, isLeft = !looksRight, filter = filter) }
         val isOdd = beat.toInt() % 2 != 0
         val dip = if (isOdd && (mood == Mood.WAIT || mood == Mood.WEAK)) 1 else 0
         fun fight(pose: FightPose, isToRight: Boolean) = with(fights) { draw(who, pose.ordinal, x, floor, dot, isMirrored = isToRight != looksRight, filter = filter, dip = dip) }
@@ -45,10 +47,9 @@ internal class FightFigures(private val fights: PixelSheet, private val folk: Pi
                     Mood.WAIT, Mood.FINISH -> FolkPose.QUIET
                     Mood.WEAK -> FolkPose.TIRED
                     Mood.RUN -> FolkPose.FAST
-                    Mood.STRIKE, Mood.RAMPAGE, Mood.PREPARE, Mood.UNLEASH -> FolkPose.FURY
+                    Mood.STRIKE, Mood.RAMPAGE, Mood.PREPARE, Mood.UNLEASH, Mood.FURY -> FolkPose.FURY
                     Mood.CAST -> FolkPose.EUPHORIC
-                    Mood.GIVE -> FolkPose.WALK
-                    Mood.HURT -> FolkPose.FEAR
+                    Mood.HURT, Mood.SCARED -> FolkPose.FEAR
                     Mood.HAPPY -> FolkPose.EXCITED
                     Mood.DOWN -> FolkPose.ASLEEP
                 }
@@ -60,19 +61,19 @@ internal class FightFigures(private val fights: PixelSheet, private val folk: Pi
                     Mood.WAIT, Mood.FINISH -> person(CrowdPose.WALK, false)
                     Mood.RUN -> person(if (isOdd) CrowdPose.RUN else CrowdPose.WALK, false)
                     Mood.STRIKE -> person(CrowdPose.STICK, true)
-                    Mood.GIVE -> person(CrowdPose.PUNCH, true)
                     Mood.HAPPY -> person(CrowdPose.ARMS_UP, false)
                     Mood.WEAK -> fight(FightPose.KNEEL, false)
-                    Mood.RAMPAGE, Mood.PREPARE, Mood.UNLEASH -> fight(FightPose.FURY, true)
+                    Mood.RAMPAGE, Mood.PREPARE, Mood.UNLEASH, Mood.FURY -> fight(FightPose.FURY, true)
                     Mood.CAST -> fight(FightPose.PRAY, false)
                     Mood.HURT -> fight(FightPose.HURT, false)
+                    Mood.SCARED -> fight(FightPose.SCARED, false)
                     Mood.DOWN -> fight(FightPose.DOWN, false)
                 }
             }
             who < Cast.HERO -> {
                 val isTurtle = who == Cast.HERO - 1
                 when (mood) {
-                    Mood.WAIT, Mood.RUN, Mood.GIVE, Mood.HAPPY, Mood.FINISH -> animal(who, if (mood == Mood.RUN && isOdd) 1 else 0, x, floor, dot, looksRight, filter, dip)
+                    Mood.WAIT, Mood.RUN, Mood.HAPPY, Mood.FINISH -> animal(who, if (mood == Mood.RUN && isOdd) 1 else 0, x, floor, dot, looksRight, filter, dip)
                     // The template has no other pose for it
                     Mood.DOWN -> if (isTurtle) withTransform({ scale(1f, -1f, Offset(x, floor - 12f * dot)) }) { animal(who, 0, x, floor, dot, looksRight, filter, 0) } else fight(FightPose.DOWN, false)
                     else -> if (isTurtle) animal(who, 2, x, floor, dot, looksRight, filter, dip) else when (mood) {
@@ -84,11 +85,12 @@ internal class FightFigures(private val fights: PixelSheet, private val folk: Pi
                 }
             }
             who < Cast.GUITARIST -> when (mood) {
-                Mood.WAIT, Mood.RUN, Mood.GIVE, Mood.HAPPY, Mood.FINISH -> fight(FightPose.STAND, who != Cast.AXOLOTL)
+                Mood.WAIT, Mood.RUN, Mood.HAPPY, Mood.FINISH -> fight(FightPose.STAND, who != Cast.AXOLOTL)
                 Mood.WEAK -> fight(FightPose.KNEEL, true)
-                Mood.STRIKE, Mood.RAMPAGE, Mood.PREPARE, Mood.UNLEASH -> fight(FightPose.FURY, true)
+                Mood.STRIKE, Mood.RAMPAGE, Mood.PREPARE, Mood.UNLEASH, Mood.FURY -> fight(FightPose.FURY, true)
                 Mood.CAST -> fight(FightPose.PRAY, true)
                 Mood.HURT -> fight(FightPose.HURT, true)
+                Mood.SCARED -> fight(FightPose.SCARED, true)
                 Mood.DOWN -> fight(FightPose.DOWN, true)
             }
             // The musicians of the game are not in the template: they play, lift their arms and fall
@@ -99,7 +101,7 @@ internal class FightFigures(private val fights: PixelSheet, private val folk: Pi
                     Mood.DOWN -> withTransform({ rotate(if (looksRight) -90f else 90f, Offset(x, floor - 14f * dot)) }) { with(players) { drawWho(who, x, floor, dot, filter) } }
                     Mood.HURT -> hero(1)
                     else -> if (member != null) with(players) {
-                        drawPlayer(member, x, floor - dot * 3, dot, beat, energy = if (mood == Mood.STRIKE) 0.6f else 0.3f, isLeft = !looksRight, filter = filter)
+                        drawPlayer(member, x, floor - dot * 3, dot, beat, energy = if (mood == Mood.FURY) 1f else if (mood == Mood.STRIKE) 0.6f else 0.3f, isLeft = !looksRight, filter = filter)
                     } else hero(if (mood == Mood.STRIKE || mood == Mood.RAMPAGE) 3 + beat.toInt() % 2 else beat.toInt() % 2)
                 }
             }

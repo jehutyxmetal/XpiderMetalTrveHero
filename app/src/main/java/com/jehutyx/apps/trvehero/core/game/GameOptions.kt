@@ -79,6 +79,6 @@ data class GameOptions(
         GameSound.CROW -> crows && hasRooster
         GameSound.BOO, GameSound.CHEER -> crowdSounds
         // The editor has its own button for it
-        GameSound.TICK, GameSound.BLOW, GameSound.PARRY -> true
+        else -> true
     }
 }

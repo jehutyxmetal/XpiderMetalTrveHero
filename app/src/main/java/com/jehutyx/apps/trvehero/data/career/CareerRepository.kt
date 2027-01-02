@@ -1,7 +1,8 @@
 package com.jehutyx.apps.trvehero.data.career
 
+import android.content.ContentValues
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.withTransaction
-import com.jehutyx.apps.trvehero.core.battle.Gift
 import com.jehutyx.apps.trvehero.core.battle.Spoils
 import com.jehutyx.apps.trvehero.core.career.Band
 import com.jehutyx.apps.trvehero.core.career.BandColor
@@ -20,6 +21,8 @@ import com.jehutyx.apps.trvehero.core.career.Rewards
 import com.jehutyx.apps.trvehero.core.career.Setlist
 import com.jehutyx.apps.trvehero.core.career.SongLength
 import com.jehutyx.apps.trvehero.core.career.Tool
+import com.jehutyx.apps.trvehero.core.game.Row
+import com.jehutyx.apps.trvehero.core.game.SavedGame
 import com.jehutyx.apps.trvehero.core.game.SongHits
 import com.jehutyx.apps.trvehero.core.model.Track
 import com.jehutyx.apps.trvehero.data.db.BandEntity
@@ -31,6 +34,7 @@ import com.jehutyx.apps.trvehero.data.db.StoryDao
 import com.jehutyx.apps.trvehero.data.db.StoryEntity
 import com.jehutyx.apps.trvehero.data.game.SongHitsRepository
 import com.jehutyx.apps.trvehero.data.library.LibraryRepository
+import com.jehutyx.apps.trvehero.data.story.StoryRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.abs
@@ -64,9 +68,7 @@ data class GigSongs(val tracks: List<Track>, val isChosen: Boolean, val theme: S
 data class GigEnd(
     val stars: Int, val before: Int, val reward: Reward, val timesOut: Int,
     /** The instruments that became something better, and those that can be played from now on. */
-    val evolved: List<Pair<Tool, Evolution>> = emptyList(), val opened: List<Tool> = emptyList(),
-    /** What the people brought, for a band with a story. */
-    val gifts: List<Gift> = emptyList()
+    val evolved: List<Pair<Tool, Evolution>> = emptyList(), val opened: List<Tool> = emptyList()
 )
 
 /** One of the careers of the player. The first one of all is the one that is played. */
@@ -76,7 +78,7 @@ data class Career(val band: Band, val stars: Int)
 @Singleton
 class CareerRepository @Inject constructor(
     private val database: GameDatabase, private val dao: CareerDao, private val library: LibraryRepository, private val songHits: SongHitsRepository,
-    private val images: BandImages, private val stories: StoryDao
+    private val images: BandImages, private val stories: StoryDao, private val told: StoryRepository
 ) {
     /** Null until there is one. */
     val band: Flow<Band?> = dao.observeBand().map { it?.toBand() }.distinctUntilChanged()
@@ -202,12 +204,54 @@ class CareerRepository @Inject constructor(
 
     /** With all its concerts. It can't be undone. */
     suspend fun delete(id: Int) = withContext(NonCancellable) {
+        told.keepBeaten()
         database.withTransaction {
             dao.deleteGigs(id)
             stories.delete(id)
             dao.deleteBand(id)
         }
         cleanImages()
+    }
+
+    /** All the careers, and the songs that they and the records name. @param settings the ones of the game */
+    suspend fun saved(settings: Row): SavedGame {
+        val tracks = library.all.filterNotNull().first()
+        val game = database.withTransaction { SavedGame(settings, savedCareers(), rowsOf("game_records"), emptyList()) }
+        val named = game.named
+        return game.copy(songs = tracks.filter { it.id in named }.map(SavedGame::songOf))
+    }
+
+    private fun savedCareers() = SavedGame.careersOf(rowsOf("band"), rowsOf("gigs"), rowsOf("stories"))
+
+    /**
+     * Adds the careers of [game], which already has the songs of this phone. None of the ones that are here is changed.
+     * Returns how many there were not.
+     */
+    suspend fun restore(game: SavedGame): Int = withContext(NonCancellable) {
+        val pictures = images.files().mapTo(HashSet()) { it.name }
+        database.withTransaction {
+            val here = savedCareers()
+            var id = dao.bands().maxOfOrNull { it.id } ?: 0
+            val new = game.careers.filter { saved -> here.none(saved::isSameAs) }
+            for (career in new) with(career.withId(++id)) {
+                put("band", if (band["image"].orEmpty() in pictures) band else band + mapOf("image" to "", "imageCredit" to ""))
+                for (gig in gigs) put("gigs", gig)
+                story?.let { put("stories", it) }
+            }
+            new.size
+        }
+    }
+
+    /** With all its columns, also those that a later version adds. */
+    private fun rowsOf(table: String): List<Row> = database.openHelper.writableDatabase.query("SELECT * FROM $table").use { cursor ->
+        buildList { while (cursor.moveToNext()) this += cursor.columnNames.withIndex().filter { !cursor.isNull(it.index) }.associate { it.value to cursor.getString(it.index).orEmpty() } }
+    }
+
+    /** What the table doesn't have is left out. */
+    private fun put(table: String, row: Row) {
+        val columns = database.openHelper.writableDatabase.query("SELECT * FROM $table LIMIT 0").use { it.columnNames.toSet() }
+        val values = ContentValues().apply { for ((name, value) in row) if (name in columns) put(name, value) }
+        database.openHelper.writableDatabase.insert(table, SQLiteDatabase.CONFLICT_REPLACE, values)
     }
 
     private suspend fun cleanImages() = images.keepOnly(dao.bands().mapTo(HashSet()) { it.image })
@@ -217,10 +261,12 @@ class CareerRepository @Inject constructor(
 
     suspend fun buy(gear: Gear) = change { it.buy(gear) }
 
-    suspend fun buy(gift: Gift) = change { it.buy(gift) }
+    suspend fun buyBeer() = change { it.buyBeer() }
 
-    /** Call it only once for each battle. @param left the gifts that were not used */
-    suspend fun finishBattle(spoils: Spoils, left: Map<Gift, Int>) = withContext(NonCancellable) { change { it.after(spoils, left) } }
+    suspend fun raise(post: Post) = change { it.raise(post) }
+
+    /** Call it only once for each battle. */
+    suspend fun finishBattle(spoils: Spoils) = withContext(NonCancellable) { change { it.after(spoils) } }
 
     suspend fun use(gear: Gear) = change { it.use(gear) }
 
@@ -310,14 +356,11 @@ class CareerRepository @Inject constructor(
         if (bandRow != null) dao.putGig(row.copy(stars = maxOf(row.stars, stars), score = maxOf(row.score, run.score)))
         if (band == null) return@withTransaction GigEnd(stars, row.stars, reward, run.timesOut)
         val lineup = band.lineup.after(stars)
-        val gifts = if (stories.hasStory(band.id)) List(Rewards.gifts(stars, row.stars)) { Gift.entries.random() } else emptyList()
-        val paid = band.copy(money = band.money + reward.money, fans = band.fans + reward.fans, lineup = lineup)
-        dao.putBand(gifts.fold(paid) { now, gift -> now.get(gift) }.toEntity(bandRow.openedAtMs))
+        dao.putBand(band.copy(money = band.money + reward.money, fans = band.fans + reward.fans, lineup = lineup).toEntity(bandRow.openedAtMs))
         GigEnd(
             stars, row.stars, reward, run.timesOut,
             evolved = Tool.entries.filter { lineup.best(it) > band.lineup.best(it) }.map { it to lineup.best(it) },
-            opened = Tool.entries.filter { it.isOpen(starsNow) && !it.isOpen(starsBefore) },
-            gifts = gifts
+            opened = Tool.entries.filter { it.isOpen(starsNow) && !it.isOpen(starsBefore) }
         )
     }
 
@@ -330,7 +373,7 @@ class CareerRepository @Inject constructor(
             Gear.first + gears(owned), (Gear.first + gears(used)).associateBy { it.kind }, image, imageCredit, picksSongs, hasStarted, 
             // The bands of before had no names: always the same ones, until they are kept
             Lineup.of(members, won).named(Random(id)), isClassic, SongLength.of(maxMinutes),
-            Gift.of(gifts), experience.split(',').mapNotNull { one -> Post.entries.find { it.name == one.substringBefore(':') }?.let { post -> one.substringAfter(':').toIntOrNull()?.let { post to it } } }.toMap(), id
+            beers, fallen.split(',').mapNotNullTo(HashSet()) { name -> Post.entries.find { it.name == name } }, experience.split(',').mapNotNull { one -> Post.entries.find { it.name == one.substringBefore(':') }?.let { post -> one.substringAfter(':').toIntOrNull()?.let { post to it } } }.toMap(), id
         )
     }
 
@@ -339,7 +382,7 @@ class CareerRepository @Inject constructor(
         owned = owned.joinToString(",") { it.name }, used = used.values.joinToString(",") { it.name },
         image = image, imageCredit = imageCredit, picksSongs = picksSongs, hasStarted = hasStarted,
         members = lineup.membersText, won = lineup.wonText, isClassic = isClassic, maxMinutes = songLength.minutes, openedAtMs = openedAtMs,
-        gifts = Gift.textOf(gifts), experience = experience.entries.joinToString(",") { "${it.key}:${it.value}" }
+        beers = beers, fallen = fallen.joinToString(",") { it.name }, experience = experience.entries.joinToString(",") { "${it.key}:${it.value}" }
     )
 
     private companion object {

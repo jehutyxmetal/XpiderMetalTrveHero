@@ -64,6 +64,14 @@ class BandImages @Inject constructor(@ApplicationContext private val context: Co
         file.name
     }
 
+    fun files(): List<File> = folder.listFiles().orEmpty().filter { it.extension == "png" }
+
+    /** One of a backup, if it is not here. */
+    fun restore(name: String, picture: ByteArray) {
+        folder.mkdirs()
+        File(folder, name).let { if (!it.exists()) it.writeBytes(picture) }
+    }
+
     /** Deletes the ones that no band uses. */
     suspend fun keepOnly(names: Set<String>) = withContext(Dispatchers.IO) { folder.listFiles().orEmpty().filter { it.name !in names }.forEach(File::delete) }
 

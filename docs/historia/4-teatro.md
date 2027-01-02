@@ -50,11 +50,7 @@ Una ficha por cada uno. Copia la ficha si hay más.
 | Ataque |  |
 | Velocidad |  |
 | Turnos por ronda |  |
-| Simpatía que necesita |  |
-| Regalo que más le gusta |  |
-| Pista del regalo en el diálogo |  |
-| Regalo que deja al final |  |
-| Debilidades **(por programar)** |  |
+| Debilidad |  |
 | Resistencias **(por programar)** |  |
 | Comandos que usa | `ATACAR`, `ARREMETER` |
 
@@ -81,15 +77,13 @@ Opcional. Si este lugar no tiene jefe, escribe «sin jefe» en la clave y borra 
 | Figura (número o `nueva`, y cómo se ve) | 82 |
 | Tamaño: normal, grande o enorme **(por programar)** |  |
 | Dificultad: fácil, media, difícil o brutal | difícil |
-| Vida | 595 |
-| Ataque | 39 |
+| Vida | 720 |
+| Ataque | 49 |
 | Velocidad | 11 |
 | Turnos por ronda | 2 |
-| ¿Se puede hacer amigo? Simpatía que necesita | sí, 100 |
-| Regalo que más le gusta | `pan`. Pista: «Ni un pan me han ofrecido.» |
-| Debilidades **(por programar)** |  |
+| Debilidad | fuego |
 | Resistencias **(por programar)** |  |
-| Qué gana la banda al vencerlo | El regalo `cafe` y el paso al siguiente lugar |
+| Qué gana la banda al vencerlo | Dos caguamas, poder invocarlo y el paso al siguiente lugar |
 
 **Ataques.** Ya trae los cuatro, que usa por turnos. Están en su [ficha](LEEME.md#ficha-técnica-de-los-jefes).
 
@@ -105,11 +99,11 @@ capitulo: THEATER-1 | empieza: teatro_concierto2
 capitulo: THEATER-2 | empieza: teatro_concierto3
 
 personaje: uber | nombre: Uber | figura: 81
-rival: uber | vida: 595 | ataque: 39 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: cafe
+rival: uber | vida: 720 | ataque: 49 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: anasofi | nombre: Anasofi | figura: 80
-rival: anasofi | vida: 595 | ataque: 39 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: copal
+rival: anasofi | vida: 720 | ataque: 49 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: cobron | nombre: El cobrón | figura: 82
-rival: cobron | vida: 595 | ataque: 39 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: cafe
+rival: cobron | vida: 720 | ataque: 49 | velocidad: 11 | turnos: 2 | cada: 3
 ```
 
 ### Antes del concierto 1
@@ -126,17 +120,11 @@ uber: ¿Por te-lé-fo-no? ¿Por APLICACIÓN?
 VIENTOS: Pero si usted se llama Uber…
 uber: ¡Uber me puso mi madre, treinta años antes que a ellos! ¡Base, base, tenemos un catorce!
 GUITARRISTA: El estéreo todavía traga casetes. Y no trae ninguno.
-pelea: uber | gana: teatro_gana | amigo: teatro_amigo | pierde: teatro_pierde
+pelea: uber | gana: teatro_gana | pierde: teatro_pierde
 
 # teatro_gana
 fondo: THEATER-0
 uber: Está bueno. Les cobro la dejada mínima, y porque me cayeron bien.
-sigue: teatro_listo
-
-# teatro_amigo
-fondo: THEATER-0
-NARRADOR: El demo suena en el taxi. Por la radio, toda la base pide que le suba.
-uber: ¡Atención, unidades! Hoy todos los viajes terminan en el teatro.
 sigue: teatro_listo
 
 # teatro_pierde
@@ -164,16 +152,11 @@ anasofi: Ay, no. Este camerino me lo prometió mi papi. Yo vine a grabarme, no a
 VOCALISTA: La función empieza en diez minutos.
 anasofi: ¡Estoy teniendo el peor día de mi vida! Nadie me da nunca nada exclusivo. ¡Ni una canción antes que a los demás!
 NARRADOR: Anasofi levanta el teléfono. Son dos peligros: lo que graba y a quién llama.
-pelea: anasofi | gana: teatro2_gana | amigo: teatro2_amigo | pierde: teatro2_pierde
+pelea: anasofi | gana: teatro2_gana | pierde: teatro2_pierde
 
 # teatro2_gana
 fondo: THEATER-1
 anasofi: Mi papi dice que no va a venir… que está oyendo el concierto en la fila tres.
-sigue: teatro2_listo
-
-# teatro2_amigo
-fondo: THEATER-1
-anasofi: ¿Un demo que nadie más tiene? O sea… ¿nadie, nadie? Okey. Me caen bien. No lo repitan.
 sigue: teatro2_listo
 
 # teatro2_pierde
@@ -201,17 +184,11 @@ BAJISTA: Después de esta función le pagamos, se lo juro.
 cobron: Todos juran. Nadie invita. Dieciséis años tocando puertas, y ni un pan me han ofrecido.
 cobron: Pago inmediato, o me llevo los amplificadores, las luces y el telón.
 LIDER: Sin amplificadores no hay función. Hay que negociar.
-pelea: cobron | gana: teatro3_gana | amigo: teatro3_amigo | pierde: teatro3_pierde
+pelea: cobron | gana: teatro3_gana | pierde: teatro3_pierde
 
 # teatro3_gana
 fondo: THEATER-2
 cobron: Queda reestructurada la deuda. En la próxima visita traigo audífonos.
-sigue: teatro3_listo
-
-# teatro3_amigo
-fondo: THEATER-2
-NARRADOR: El cobrón come en silencio. Luego arranca una hoja de la tabla y la dobla en forma de avioncito.
-cobron: El sistema perdió su expediente. Qué pena. Pasa muy seguido desde ahorita.
 sigue: teatro3_listo
 
 # teatro3_pierde

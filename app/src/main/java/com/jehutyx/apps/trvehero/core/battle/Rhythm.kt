@@ -5,14 +5,14 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
-/** How near the beat a touch was. @property hits how strong it makes a blow, and [lets] how much of one goes through it */
-enum class Timing(val hits: Float, val lets: Float) {
-    PERFECT(1.5f, 0f),
-    NEAR(1.2f, 0.5f),
-    MISS(1f, 1f),
+/** How near the beat a touch was. @property hits how strong it makes a blow, [criticals] how often it is a critical one, and [lets] how much of one goes through it */
+enum class Timing(val hits: Float, val lets: Float, val criticals: Float) {
+    PERFECT(1.5f, 0f, 0.25f),
+    NEAR(1.2f, 0.5f, 0.15f),
+    MISS(1f, 1f, 0.1f),
 
     /** For who plays without touching to the beat: part of each blow is always stopped. */
-    NONE(1f, 0.75f);
+    NONE(1f, 0.75f, 0.15f);
 
     companion object {
         const val PERFECT_MS = 50f

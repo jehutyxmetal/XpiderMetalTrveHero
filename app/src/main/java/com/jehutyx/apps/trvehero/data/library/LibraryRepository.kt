@@ -6,6 +6,7 @@ import android.database.ContentObserver
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import com.jehutyx.apps.trvehero.data.prefs.Languages
 import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.core.model.Track
 import com.jehutyx.apps.trvehero.data.prefs.GameSettingsRepository
@@ -110,7 +111,7 @@ class LibraryRepository @Inject constructor(@ApplicationContext private val cont
     }
 
     private fun known(name: String?, unknown: Int): String =
-        name?.takeIf { it.isNotBlank() && it != MediaStore.UNKNOWN_STRING } ?: context.getString(unknown)
+        name?.takeIf { it.isNotBlank() && it != MediaStore.UNKNOWN_STRING } ?: Languages.dressed(context).getString(unknown)
 
     private companion object {
         val SONGS: Uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI

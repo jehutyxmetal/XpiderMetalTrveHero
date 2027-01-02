@@ -1,5 +1,6 @@
 package com.jehutyx.apps.trvehero.ui.game
 
+import android.app.Activity
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,11 +13,13 @@ import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -29,6 +32,7 @@ import com.jehutyx.apps.trvehero.data.game.BackupRepository
 import com.jehutyx.apps.trvehero.data.game.Restored
 import com.jehutyx.apps.trvehero.data.game.Saved
 import com.jehutyx.apps.trvehero.data.game.SongHitsRepository
+import com.jehutyx.apps.trvehero.data.prefs.Languages
 import com.jehutyx.apps.trvehero.ui.components.Choice
 import com.jehutyx.apps.trvehero.ui.components.Hero
 import com.jehutyx.apps.trvehero.ui.components.Hint
@@ -76,15 +80,18 @@ class BackupViewModel @Inject constructor(private val backup: BackupRepository, 
     }
 }
 
-/** To take the rhythms of the songs out of the phone, and to bring them back. */
+/** To take all that the game keeps out of the phone, and to bring it back. */
 @Composable
 fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { it?.let(viewModel::save) }
     val opener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(viewModel::restore) }
+    val context = LocalContext.current
+    val language = (viewModel.phase as? BackupPhase.Back)?.restored?.game?.language
+    LaunchedEffect(language) { if (language != null) Languages.choose(context, language, onKept = { (context as? Activity)?.recreate() }) }
     val count = viewModel.count ?: return
     Page(stringResource(R.string.backup_title), onBack) {
         item { Hero("$count", Modifier.padding(top = 8.dp, bottom = 24.dp).neonCard(), unit = stringResource(R.string.backup_count)) }
-        item { Hint(stringResource(R.string.backup_what)) }
+        item { Column(Modifier, Arrangement.spacedBy(8.dp)) { for (text in listOf(R.string.backup_what, R.string.backup_how)) Hint(stringResource(text)) } }
         item {
             Column(Modifier.padding(vertical = 32.dp), Arrangement.spacedBy(12.dp)) {
                 Choice(stringResource(R.string.backup_save), isMain = true, icon = Icons.Outlined.Save) { saver.launch("trve-hero-${LocalDate.now()}.zip") }
@@ -109,11 +116,17 @@ private val BackupPhase.color: Color
 private fun BackupPhase.lines(): List<String> = when (this) {
     BackupPhase.Idle -> emptyList()
     BackupPhase.Working -> listOf(stringResource(R.string.backup_working))
-    is BackupPhase.Done -> listOf(if (saved == null) stringResource(R.string.backup_not_saved) else stringResource(R.string.backup_saved, saved.rhythms, saved.edited))
+    is BackupPhase.Done -> listOf(if (saved == null) stringResource(R.string.backup_not_saved) else stringResource(R.string.backup_saved, saved.careers, saved.records, saved.rhythms, saved.edited))
     is BackupPhase.Back -> buildList {
-        val nothing = restored.rhythms + restored.old + restored.edited + restored.kept == 0
+        val nothing = restored.rhythms + restored.old + restored.edited + restored.kept == 0 && restored.game == null
         if (restored.isDamaged) add(stringResource(if (nothing) R.string.backup_not_one else R.string.backup_damaged))
         if (!nothing || !restored.isDamaged) add(stringResource(R.string.backup_restored, restored.rhythms, restored.edited))
+        restored.game?.let { game ->
+            add(stringResource(R.string.backup_restored_game, game.careers, game.records))
+            if (game.same > 0) add(stringResource(R.string.backup_same, game.same))
+            if (game.away > 0) add(stringResource(R.string.backup_away, game.away))
+            add(stringResource(R.string.backup_calibrate))
+        }
         if (restored.kept > 0) add(stringResource(R.string.backup_kept, restored.kept))
         if (restored.old > 0) add(stringResource(R.string.backup_old, restored.old))
     }

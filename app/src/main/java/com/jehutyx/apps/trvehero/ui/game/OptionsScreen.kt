@@ -1,5 +1,6 @@
 package com.jehutyx.apps.trvehero.ui.game
 
+import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -52,6 +54,8 @@ import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.core.game.FuryStart
 import com.jehutyx.apps.trvehero.core.game.GameOptions
 import com.jehutyx.apps.trvehero.core.game.TapCalibration
+import com.jehutyx.apps.trvehero.data.prefs.Language
+import com.jehutyx.apps.trvehero.data.prefs.Languages
 import com.jehutyx.apps.trvehero.ui.components.Action
 import com.jehutyx.apps.trvehero.ui.components.ActionRow
 import com.jehutyx.apps.trvehero.ui.components.Choice
@@ -101,12 +105,29 @@ fun OptionsScreen(viewModel: OptionsViewModel, onOpenFolders: () -> Unit, onOpen
                 Toggle(stringResource(R.string.game_moves), stringResource(R.string.game_moves_desc), options.movesStage) { viewModel.change(options.copy(movesStage = it)) }
             }
         }
+        item { LanguageCard() }
         item { FailingCard(options, viewModel::change) }
         item { BattlesCard(options, viewModel::change) }
         item { SoundsCard(options, viewModel::change) }
         item { DelayCard(viewModel) }
     }
     if (isChangingButtons) GameOptionsSheet(options, viewModel::change) { isChangingButtons = false }
+}
+
+@get:StringRes
+private val Language.label: Int
+    get() = when (this) {
+        Language.PHONE -> R.string.language_phone
+        Language.SPANISH -> R.string.language_spanish
+        Language.ENGLISH -> R.string.language_english
+    }
+
+/** The screen begins again in the other language. */
+@Composable
+private fun LanguageCard() = Column(Modifier.padding(top = 24.dp).neonCard(), Arrangement.spacedBy(12.dp)) {
+    val context = LocalContext.current
+    Options(R.string.language, Language.entries, Languages.of(context), { it.label }) { Languages.choose(context, it, onKept = { (context as? Activity)?.recreate() }) }
+    Hint(stringResource(R.string.language_desc))
 }
 
 /** Whether a song ends when the crowd has had enough. */

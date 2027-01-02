@@ -5,6 +5,7 @@ import com.jehutyx.apps.trvehero.core.game.GameLevel
 import com.jehutyx.apps.trvehero.core.game.GameResult
 import com.jehutyx.apps.trvehero.core.game.Instrument
 import com.jehutyx.apps.trvehero.core.game.PlayStyle
+import com.jehutyx.apps.trvehero.core.game.Row
 import com.jehutyx.apps.trvehero.core.model.Track
 import com.jehutyx.apps.trvehero.data.db.GameRecordDao
 import com.jehutyx.apps.trvehero.data.db.GameRecordEntity
@@ -54,6 +55,14 @@ class GameRecordsRepository @Inject constructor(private val dao: GameRecordDao, 
         rows.filter { it.trackId == trackId }
             .mapNotNull { row -> parts[row.level]?.takeIf { it.instrument == instrument && it.frets == frets.on(instrument, it.level) && it.style == style.on(instrument) && it.isEdited == it.level in edited }?.let { it.level to row } }.toMap()
     }.distinctUntilChanged()
+
+    /** Keeps the best of each one and of what was here. Returns how many there were. */
+    suspend fun restore(rows: List<Row>): Int = rows.mapNotNull { row ->
+        GameRecordEntity(
+            row["trackId"]?.toLongOrNull() ?: return@mapNotNull null, row["level"] ?: return@mapNotNull null, row["score"]?.toLongOrNull() ?: return@mapNotNull null,
+            row["accuracy"]?.toFloatOrNull() ?: 0f, row["bestCombo"]?.toIntOrNull() ?: 0, row["playedAtMs"]?.toLongOrNull() ?: 0L
+        )
+    }.onEach { dao.save(it) }.size
 
     /** Returns whether it is the highest score of the song in this level. */
     suspend fun save(track: Track, instrument: Instrument, level: GameLevel, frets: Frets, style: PlayStyle, isEdited: Boolean, result: GameResult): Boolean {

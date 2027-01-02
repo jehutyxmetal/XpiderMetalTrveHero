@@ -7,11 +7,11 @@ capitulo: GARAGE-1 | empieza: garaje_concierto2
 capitulo: GARAGE-2 | empieza: garaje_concierto3
 
 personaje: vecino | nombre: The neighbor | figura: 19
-rival: vecino | vida: 230 | ataque: 24 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | premio: pan
+rival: vecino | vida: 230 | ataque: 24 | velocidad: 11 | turnos: 2
 personaje: chilaquil | nombre: El chilaquil | figura: 74
-rival: chilaquil | vida: 390 | ataque: 31 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: maiz
+rival: chilaquil | vida: 400 | ataque: 32 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: iker | nombre: Don Iker | figura: 85
-rival: iker | vida: 390 | ataque: 31 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: cafe
+rival: iker | vida: 400 | ataque: 32 | velocidad: 11 | turnos: 2 | cada: 3
 
 # ensayo
 fondo: GARAGE-0
@@ -25,21 +25,13 @@ VOCALISTA: Time for {banda}!
 vecino: I start work at five. Either you turn that off, or I will.
 vecino: In my day, bands at least gave you their demo.
 BAJISTA: I think this one means it.
-pelea: vecino | gana: silencio | amigo: invitado | pierde: desvelo
+pelea: vecino | gana: silencio | pierde: desvelo
 
 # silencio
 fondo: GARAGE-0
 vecino: All right, all right… Play. But let me understand the words.
 VOCALISTA: That I can't promise.
 LIDER: If we got through this, we can get through a concert.
-sigue: manana
-
-# invitado
-fondo: GARAGE-0
-vecino: Hey… that last one is not bad at all.
-VIENTOS: Will you stay for another one?
-vecino: One. And tomorrow I'm bringing my cousins.
-LIDER: We have a crowd already. Then tomorrow there is a concert.
 sigue: manana
 
 # desvelo
@@ -66,18 +58,12 @@ chilaquil: Grrrr!
 VOCALISTA: It's El chilaquil. They say he bit a patrol car, and the patrol car said sorry.
 BAJISTA: Look at his ribs. That dog hasn't had dinner.
 chilaquil: Woof! WOOF!
-pelea: chilaquil | gana: garaje2_gana | amigo: garaje2_amigo | pierde: garaje2_pierde
+pelea: chilaquil | gana: garaje2_gana | pierde: garaje2_pierde
 
 # garaje2_gana
 fondo: GARAGE-1
 NARRADOR: El chilaquil turns around three times, lies down and pretends to sleep. With one eye open.
 GUITARRISTA: I take that as a permit.
-sigue: garaje2_listo
-
-# garaje2_amigo
-fondo: GARAGE-1
-NARRADOR: El chilaquil eats the bread, eats the paper of the bread, and sits down in front of the stage.
-VIENTOS: He wags his tail on the beat. Better than we do.
 sigue: garaje2_listo
 
 # garaje2_pierde
@@ -101,16 +87,11 @@ NARRADOR: Forty minutes go by. He was almost famous three times, and he hasn't g
 iker: We had a demo, you know? On cassette. I lent it and it never came back. Nobody gives demos anymore.
 VOCALISTA: The crowd is waiting over there, and he is right in the middle.
 iker: What do you mean, you're leaving? I haven't got to the good part!
-pelea: iker | gana: garaje3_gana | amigo: garaje3_amigo | pierde: garaje3_pierde
+pelea: iker | gana: garaje3_gana | pierde: garaje3_pierde
 
 # garaje3_gana
 fondo: GARAGE-2
 iker: Well… I'll tell you later. I don't remember the ending anyway.
-sigue: garaje3_listo
-
-# garaje3_amigo
-fondo: GARAGE-2
-iker: For me? A demo? I know the man at the bar, El Incendio. He owes me a few… or I owe him.
 sigue: garaje3_listo
 
 # garaje3_pierde
@@ -133,11 +114,11 @@ capitulo: BAR-1 | empieza: bar_concierto2
 capitulo: BAR-2 | empieza: bar_concierto3
 
 personaje: vieneviene | nombre: Viene Viene | figura: 79
-rival: vieneviene | vida: 450 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: demo
+rival: vieneviene | vida: 500 | ataque: 38 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: kekas | nombre: La kekas | figura: 78
-rival: kekas | vida: 450 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: maiz
+rival: kekas | vida: 500 | ataque: 38 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: bryan | nombre: El Bryan | figura: 76
-rival: bryan | vida: 450 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: vela
+rival: bryan | vida: 500 | ataque: 38 | velocidad: 11 | turnos: 2 | cada: 3
 
 # bar_entrada
 fondo: BAR-0
@@ -149,16 +130,11 @@ vieneviene: Well, this place is taken. I have my bucket here.
 BATERISTA: And where do we put the gear?
 vieneviene: Fifty, in advance. Or something for my belly: I've been here since six.
 NARRADOR: Viene Viene shakes his rag. It cracks like a whip.
-pelea: vieneviene | gana: bar_gana | amigo: bar_amigo | pierde: bar_pierde
+pelea: vieneviene | gana: bar_gana | pierde: bar_pierde
 
 # bar_gana
 fondo: BAR-0
 vieneviene: That's it, that's it. Go on in. Come on, come on… mind the step!
-sigue: bar_listo
-
-# bar_amigo
-fondo: BAR-0
-vieneviene: With bread, anything you want. I'll look after your gear. And after you, too.
 sigue: bar_listo
 
 # bar_pierde
@@ -183,17 +159,11 @@ NARRADOR: Next to the oil there is an old tape player, open and empty.
 kekas: Twenty years with the same radio station. I don't even feel like adding flavor anymore.
 LIDER: We only want people to get through.
 kekas: And I want nobody to touch my line!
-pelea: kekas | gana: bar2_gana | amigo: bar2_amigo | pierde: bar2_pierde
+pelea: kekas | gana: bar2_gana | pierde: bar2_pierde
 
 # bar2_gana
 fondo: BAR-1
 kekas: Fine, I'll move one meter. One! And the cheese one comes with cheese, so don't ask.
-sigue: bar2_listo
-
-# bar2_amigo
-fondo: BAR-1
-NARRADOR: The player swallows the demo. For the first time in twenty years, the griddle has another rhythm.
-kekas: Go on, let the line dance its way in! Quesadillas sell better inside.
 sigue: bar2_listo
 
 # bar2_pierde
@@ -217,16 +187,11 @@ GUITARRISTA: Another one? At which window do they give out permits in this city?
 NARRADOR: El Bryan opens his knife. There is a bit of bread roll stuck to it.
 bryan: I was having dinner. My mom made the best bread on the block, and this one isn't even bread.
 VOCALISTA: He misses his mother's bread. And he has a knife. Easy now.
-pelea: bryan | gana: bar3_gana | amigo: bar3_amigo | pierde: bar3_pierde
+pelea: bryan | gana: bar3_gana | pierde: bar3_pierde
 
 # bar3_gana
 fondo: BAR-2
 bryan: Relax. It was the one for cutting fruit. Go on in, I'll watch the door.
-sigue: bar3_listo
-
-# bar3_amigo
-fondo: BAR-2
-bryan: It tastes just like hers… I'm not crying, it's the smoke. From today, {banda} is from the hood.
 sigue: bar3_listo
 
 # bar3_pierde
@@ -249,11 +214,11 @@ capitulo: CLUB-1 | empieza: club_concierto2
 capitulo: CLUB-2 | empieza: club_concierto3
 
 personaje: madre | nombre: La madre | figura: 83
-rival: madre | vida: 525 | ataque: 36 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: vela
+rival: madre | vida: 600 | ataque: 43 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: notas | nombre: Don notas | figura: 77
-rival: notas | vida: 525 | ataque: 36 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: copal
+rival: notas | vida: 600 | ataque: 43 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: motosimio | nombre: El motosimio | figura: 75
-rival: motosimio | vida: 525 | ataque: 36 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: cafe
+rival: motosimio | vida: 600 | ataque: 43 | velocidad: 11 | turnos: 2 | cada: 3
 
 # club_entrada
 fondo: CLUB-0
@@ -265,16 +230,11 @@ BATERISTA: We don't know how to do quiet.
 madre: I close my eyes and ask for only one thing: for somebody to come with bread for the children, and not with noise.
 LIDER: We didn't come to disrespect anybody.
 madre: Then a little purifying won't hurt you.
-pelea: madre | gana: club_gana | amigo: club_amigo | pierde: club_pierde
+pelea: madre | gana: club_gana | pierde: club_pierde
 
 # club_gana
 fondo: CLUB-0
 madre: Nothing comes out of you… Maybe there was nothing bad inside. Play, but during mass, not a single note.
-sigue: club_listo
-
-# club_amigo
-fondo: CLUB-0
-madre: The children are eating already. They ask if they can go and hear you. And I… will go to look after them.
 sigue: club_listo
 
 # club_pierde
@@ -296,17 +256,11 @@ VIENTOS: It sounds so good. A pity that he wants us out.
 notas: You shout. I make them cry. When did you ever make anybody cry?
 GUITARRISTA: Our neighbor used to cry.
 notas: Thirty years playing, and the young ones don't even leave me a recording of what they do. Then let the music talk!
-pelea: notas | gana: club2_gana | amigo: club2_amigo | pierde: club2_pierde
+pelea: notas | gana: club2_gana | pierde: club2_pierde
 
 # club2_gana
 fondo: CLUB-1
 notas: You beat me in volume. In feeling, let's call it a draw.
-sigue: club2_listo
-
-# club2_amigo
-fondo: CLUB-1
-notas: Let's hear this demo… Here, in the middle, it needs an accordion. Will you lend me the second chorus?
-VOCALISTA: You can have the third one, too.
 sigue: club2_listo
 
 # club2_pierde
@@ -329,17 +283,12 @@ motosimio: Nobody beats my exhaust! I took off the silencer, the filter and the 
 BAJISTA: The brakes?
 motosimio: They made a boring noise! I've been going around since yesterday. I haven't stopped even for a bit of bread.
 LIDER: There are people crossing the square. He has to be stopped now.
-pelea: motosimio | gana: club3_gana | amigo: club3_amigo | pierde: club3_pierde
+pelea: motosimio | gana: club3_gana | pierde: club3_pierde
 
 # club3_gana
 fondo: CLUB-2
 NARRADOR: The motorbike goes off with a groan. The whole square hears the silence, and claps.
 motosimio: Nobody ever clapped for me… and it was for being quiet.
-sigue: club3_listo
-
-# club3_amigo
-fondo: CLUB-2
-motosimio: And if I rev in the chorus? Once. In tune. I promise, with my mouth full.
 sigue: club3_listo
 
 # club3_pierde
@@ -362,11 +311,11 @@ capitulo: THEATER-1 | empieza: teatro_concierto2
 capitulo: THEATER-2 | empieza: teatro_concierto3
 
 personaje: uber | nombre: Uber | figura: 81
-rival: uber | vida: 595 | ataque: 39 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: cafe
+rival: uber | vida: 720 | ataque: 49 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: anasofi | nombre: Anasofi | figura: 80
-rival: anasofi | vida: 595 | ataque: 39 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: copal
+rival: anasofi | vida: 720 | ataque: 49 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: cobron | nombre: El cobrón | figura: 82
-rival: cobron | vida: 595 | ataque: 39 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: cafe
+rival: cobron | vida: 720 | ataque: 49 | velocidad: 11 | turnos: 2 | cada: 3
 
 # teatro_entrada
 fondo: THEATER-0
@@ -379,17 +328,11 @@ uber: By te-le-phone? With an APP?
 VIENTOS: But your name is Uber…
 uber: My mother named me Uber, thirty years before them! Base, base, we have a fourteen!
 GUITARRISTA: The stereo still takes cassettes. And there are none in here.
-pelea: uber | gana: teatro_gana | amigo: teatro_amigo | pierde: teatro_pierde
+pelea: uber | gana: teatro_gana | pierde: teatro_pierde
 
 # teatro_gana
 fondo: THEATER-0
 uber: All right. I'll charge you the minimum fare, and only because I like you.
-sigue: teatro_listo
-
-# teatro_amigo
-fondo: THEATER-0
-NARRADOR: The demo plays in the taxi. Over the radio, the whole base asks for it louder.
-uber: Attention, all units! Today every ride ends at the theater.
 sigue: teatro_listo
 
 # teatro_pierde
@@ -413,16 +356,11 @@ anasofi: Ugh, no. My daddy promised me this dressing room. I came to film myself
 VOCALISTA: The show begins in ten minutes.
 anasofi: I'm having the worst day of my life! Nobody ever gives me anything exclusive. Not even a song before everybody else!
 NARRADOR: Anasofi lifts her phone. That means two dangers: what it films, and who it calls.
-pelea: anasofi | gana: teatro2_gana | amigo: teatro2_amigo | pierde: teatro2_pierde
+pelea: anasofi | gana: teatro2_gana | pierde: teatro2_pierde
 
 # teatro2_gana
 fondo: THEATER-1
 anasofi: My daddy says he isn't coming… because he is at the concert, in row three.
-sigue: teatro2_listo
-
-# teatro2_amigo
-fondo: THEATER-1
-anasofi: A demo that nobody else has? Like… nobody, nobody? Okay. I like you. Don't repeat that.
 sigue: teatro2_listo
 
 # teatro2_pierde
@@ -446,17 +384,11 @@ BAJISTA: We'll pay you after this show, we swear.
 cobron: They all swear. Nobody offers. Sixteen years knocking on doors, and not even a piece of bread.
 cobron: Pay now, or I take the amplifiers, the lights and the curtain.
 LIDER: Without amplifiers there is no show. We have to negotiate.
-pelea: cobron | gana: teatro3_gana | amigo: teatro3_amigo | pierde: teatro3_pierde
+pelea: cobron | gana: teatro3_gana | pierde: teatro3_pierde
 
 # teatro3_gana
 fondo: THEATER-2
 cobron: The debt has been restructured. I'll bring headphones on the next visit.
-sigue: teatro3_listo
-
-# teatro3_amigo
-fondo: THEATER-2
-NARRADOR: El cobrón eats in silence. Then he tears a sheet off his clipboard and folds it into a paper plane.
-cobron: The system lost your file. What a shame. It happens a lot, starting now.
 sigue: teatro3_listo
 
 # teatro3_pierde
@@ -479,9 +411,9 @@ capitulo: ARENA-1 | empieza: arena_concierto2
 capitulo: ARENA-2 | empieza: arena_concierto3
 
 personaje: romina | nombre: Romina | figura: 84
-rival: romina | vida: 670 | ataque: 42 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: vela
+rival: romina | vida: 850 | ataque: 55 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: izquierda | nombre: A la izquierda | figura: 86
-rival: izquierda | vida: 670 | ataque: 42 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: maiz
+rival: izquierda | vida: 850 | ataque: 55 | velocidad: 11 | turnos: 2 | cada: 3
 
 # arena_entrada
 fondo: ARENA-0
@@ -493,18 +425,12 @@ romina: Did you hear that? They yelled at me! Send me hearts, I'm shaking.
 VOCALISTA: She is streaming all of this.
 romina: They say that I only complain. Then give me something good to premiere! A demo, anything. But no. Nobody thinks of Romina.
 romina: Followers! You know what to do!
-pelea: romina | gana: arena_gana | amigo: arena_amigo | pierde: arena_pierde
+pelea: romina | gana: arena_gana | pierde: arena_pierde
 
 # arena_gana
 fondo: ARENA-0
 romina: My battery died… Now who do I talk to? To you? In person?
 BATERISTA: It hurts at first. Then it goes away.
-sigue: arena_listo
-
-# arena_amigo
-fondo: ARENA-0
-romina: People, turn everything off and listen to this! Well, don't turn it off. But listen.
-NARRADOR: For once, all the comments say the same thing: "encore, encore".
 sigue: arena_listo
 
 # arena_pierde
@@ -545,17 +471,11 @@ izquierda: To the left. No, the other left. That is also a violation.
 izquierda: But I'm not a bad man. This can be fixed with a little bite. And I haven't had dinner.
 BAJISTA: A bite… of bread?
 NARRADOR: The officer stops to think. Nobody had ever offered it like that. Then he remembers who sent him, and takes out his club.
-pelea: izquierda | gana: arena3_gana | amigo: arena3_amigo | pierde: arena3_pierde
+pelea: izquierda | gana: arena3_gana | pierde: arena3_pierde
 
 # arena3_gana
 fondo: ARENA-2
 izquierda: I saw nothing, I heard nothing and I was never here. Will you sign a shirt for me?
-sigue: arena3_listo
-
-# arena3_amigo
-fondo: ARENA-2
-NARRADOR: The officer takes the most honest bite of his career. He leaves crumbs on the report, and it can't be read anymore.
-izquierda: Move along, move along. And make it loud.
 sigue: arena3_listo
 
 # arena3_pierde
@@ -579,9 +499,9 @@ capitulo: FESTIVAL-2 | empieza: festival_concierto3
 capitulo: FESTIVAL-2 | empieza: festival_jefe | cuando: despues
 
 personaje: inspector | nombre: The inspector | figura: 57
-rival: inspector | vida: 440 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | premio: copal
+rival: inspector | vida: 440 | ataque: 34 | velocidad: 11 | turnos: 2
 personaje: moreno | nombre: El Moreno | figura: 87
-rival: moreno | vida: 750 | ataque: 44 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: copal
+rival: moreno | vida: 900 | ataque: 60 | velocidad: 11 | turnos: 2 | cada: 3
 
 # festival_entrada
 fondo: FESTIVAL-0
@@ -604,17 +524,11 @@ BAJISTA: You warned us. You know the songs by now.
 inspector: I know the songs and I know the rules. And only one of them pays my rent.
 VOCALISTA: And which one do you hum?
 inspector: A hundred pages writing about your music, and not even a copy to take home… Enough! I proceed!
-pelea: inspector | gana: festival2_gana | amigo: festival2_amigo | pierde: festival2_pierde
+pelea: inspector | gana: festival2_gana | pierde: festival2_pierde
 
 # festival2_gana
 fondo: FESTIVAL-1
 inspector: My order got wet. A wet order is not valid. Article nine.
-sigue: festival2_listo
-
-# festival2_amigo
-fondo: FESTIVAL-1
-NARRADOR: The inspector puts the demo in his guayabera, on the side of the heart. Then he tears up page one hundred.
-inspector: I quit. Where do I clap?
 sigue: festival2_listo
 
 # festival2_pierde
@@ -649,7 +563,7 @@ GUITARRISTA: All of this… for a song?
 moreno: All of this for ORDER! Seals! Police! My microphone!
 NARRADOR: Behind {banda}, somebody in the crowd starts to clap the beat. Then another one. Then everybody.
 LIDER: One more. The last one.
-pelea: moreno | gana: final_gana | amigo: final_amigo | pierde: final_pierde
+pelea: moreno | gana: final_gana | pierde: final_pierde
 
 # final_gana
 fondo: FESTIVAL-2
@@ -657,14 +571,6 @@ NARRADOR: The biggest seal breaks in half. El Moreno looks for his speech, but n
 moreno: And now what do they do?
 VOCALISTA: Now comes the next one.
 NARRADOR: El Moreno is left standing among the people. Without meaning to, he nods on the beat.
-sigue: final_todos
-
-# final_amigo
-fondo: FESTIVAL-2
-NARRADOR: El Moreno turns the cassette over and over. It has his name on it, written by hand.
-moreno: My name doesn't rhyme with anything… And still, you tried.
-moreno: The closing is cancelled. Everything is cancelled. How does the chorus go?
-VIENTOS: It's easy. It's all shouting.
 sigue: final_todos
 
 # final_pierde

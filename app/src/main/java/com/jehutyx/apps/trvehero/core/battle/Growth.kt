@@ -6,7 +6,6 @@ import com.jehutyx.apps.trvehero.core.career.Post
 import com.jehutyx.apps.trvehero.core.story.Ending
 import kotlin.math.log10
 import kotlin.math.roundToInt
-import kotlin.random.Random
 
 /** What is learned in the battles. It is of the post and not of who is in it, not to lose it when somebody else comes. */
 object Level {
@@ -55,20 +54,22 @@ data class Strength(val stars: Int = 0, val evolutions: Map<Post, Evolution> = e
     }
 }
 
-/** What the band gets from a battle. @property gift null if there is none */
-data class Spoils(val experience: Map<Post, Int>, val gift: Gift? = null) {
+/** What is left of a battle. @property fallen those who were down at the end @property beers that somebody gives to the band, to raise them */
+data class Spoils(val experience: Map<Post, Int>, val fallen: Set<Post> = emptySet(), val beers: Int = 0) {
     companion object {
         private const val LOST = 0.3f
         private const val FALLEN = 0.5f
+        private const val BEERS_WON = 2
+        private const val BEERS_LOST = 1
 
-        /** Making friends is worth as much as winning. Who fell learns half, and when it is lost, all learn only a part. */
-        fun of(battle: Battle, chance: Random): Spoils? {
+        /** Who fell learns half, and when it is lost, all learn only a part. */
+        fun of(battle: Battle): Spoils? {
             val ending = battle.ending ?: return null
             val isLost = ending == Ending.LOST
             val worth = battle.rivals.sumOf { it.worth } * if (isLost) LOST else 1f
             return Spoils(
                 battle.band.associate { Post.entries[it.id] to (worth * if (it.isDown && !isLost) FALLEN else 1f).roundToInt() },
-                if (isLost) null else battle.rivals.firstNotNullOfOrNull { it.prize } ?: Gift.entries.random(chance)
+                battle.band.filter { it.isDown }.mapTo(HashSet()) { Post.entries[it.id] }, if (isLost) BEERS_LOST else BEERS_WON
             )
         }
     }

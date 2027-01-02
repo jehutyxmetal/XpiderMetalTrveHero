@@ -168,13 +168,13 @@ private class StagePlace(val size: Size, quality: StageQuality, val unit: Float,
     val sky = Rect(-size.width * 0.05f, 0f, size.width * 1.05f, size.height * if (isWide) 0.62f else 0.5f)
 
     /** From the farthest to the nearest. The ones in 8 bits have what they play at their side, and need other places. */
-    val spots = if (look.lineup != null) pixelSpots(isWide) else if (isWide) listOf(
+    val spots = (if (look.lineup != null) pixelSpots(isWide) else if (isWide) listOf(
         Spot(Post.DRUMMER, 0.39f, 0.40f, 0.30f, 0.72f), Spot(Post.SINGER, 0.615f, 0.43f, 0.33f, 0.87f),
         Spot(Post.GUITARIST, 0.285f, 0.53f, 0.44f, 1f), Spot(Post.BASSIST, 0.67f, 0.55f, 0.42f, 1f)
     ) else listOf(
         Spot(Post.DRUMMER, 0.325f, 0.295f, 0.115f, 0.72f), Spot(Post.SINGER, 0.735f, 0.325f, 0.135f, 0.87f),
         Spot(Post.GUITARIST, 0.14f, 0.40f, 0.17f, 1f), Spot(Post.BASSIST, 0.89f, 0.40f, 0.165f, 1f)
-    )
+    )).filter { it.who !in look.absent }
 
     val dotGap = unit * when (quality) {
         StageQuality.LOW -> 22f
@@ -434,7 +434,7 @@ private fun DrawScope.drawBand(place: StagePlace, tools: StageTools, now: StageM
         val at = Offset(size.width * spot.x, size.height * spot.floor)
         val half = (size.height * spot.height / PLAYER_HALVES).roundToInt().coerceAtLeast(1)
         val auraMs = if (now.isCalm) 0f else now.timeMs
-        val element = spot.who.element
+        val element = lineup?.of(spot.who)?.element ?: spot.who.element
         if (lineup != null) with(players) {
             drawPlayer(
                 lineup.of(spot.who), at.x, at.y, half, now.beat, now.energy, now.pulse, isLeft = spot.x > 0.5f, tools.spotLights[index],

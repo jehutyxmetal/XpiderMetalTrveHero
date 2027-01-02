@@ -1,7 +1,7 @@
 package com.jehutyx.apps.trvehero.data.prefs
 
 import android.content.Context
-import androidx.compose.foundation.layout.size
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -16,6 +16,8 @@ import com.jehutyx.apps.trvehero.core.game.Hold
 import com.jehutyx.apps.trvehero.core.game.Instrument
 import com.jehutyx.apps.trvehero.core.game.NoteStyle
 import com.jehutyx.apps.trvehero.core.game.PlayStyle
+import com.jehutyx.apps.trvehero.core.game.Row
+import com.jehutyx.apps.trvehero.core.game.SavedGame
 import com.jehutyx.apps.trvehero.core.game.StageQuality
 import com.jehutyx.apps.trvehero.core.game.TapArea
 import com.jehutyx.apps.trvehero.core.game.TapShape
@@ -26,6 +28,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.settings by preferencesDataStore("game_settings")
@@ -118,35 +121,65 @@ class GameSettingsRepository @Inject constructor(@ApplicationContext private val
 
     private fun Preferences.recent(): List<Long> = this[RECENT]?.split(',')?.mapNotNull(String::toLongOrNull).orEmpty()
 
+    /** The names of the bosses that were ever beaten, also by a band that is not here any more. */
+    val beaten: Flow<Set<String>> = context.settings.data.map { it[BEATEN].orEmpty() }.distinctUntilChanged()
+
+    suspend fun addBeaten(names: Set<String>) {
+        if (!beaten.first().containsAll(names)) context.settings.edit { it[BEATEN] = it[BEATEN].orEmpty() + names }
+    }
+
+    /** All of them as text, for the backup. */
+    suspend fun saved(): Row = context.settings.data.first().asMap().entries.filter { it.key.name in kept }.associate { (key, value) -> key.name to if (value is Set<*>) value.joinToString("\n") else "$value" }
+
+    /** Changes the ones that [saved] has. The songs that were played here stay before those, and no boss is forgotten. */
+    suspend fun restore(saved: Row) {
+        context.settings.edit { prefs ->
+            val recent = prefs.recent()
+            val beaten = prefs[BEATEN].orEmpty()
+            for ((name, value) in saved) kept[name]?.invoke(prefs, value)
+            prefs[RECENT] = (recent + prefs.recent()).distinct().take(MAX_RECENT).joinToString(",")
+            prefs[BEATEN] = prefs[BEATEN].orEmpty() + beaten
+        }
+    }
+
     private companion object {
-        val DELAY = intPreferencesKey("delay_ms")
-        val DELAY_BLUETOOTH = intPreferencesKey("delay_bluetooth_ms")
-        val INSTRUMENT = stringPreferencesKey("instrument")
-        val TAP_SHAPE = stringPreferencesKey("tap_shape")
-        val TAP_SIZE = stringPreferencesKey("tap_size")
-        val TAP_AREA = stringPreferencesKey("tap_area")
-        val BREAKS_NOTES = booleanPreferencesKey("breaks_notes")
-        val HOLD = stringPreferencesKey("hold")
-        val QUALITY = stringPreferencesKey("stage_quality")
-        val MOVES_STAGE = booleanPreferencesKey("moves_stage")
-        val STARTS_FURY = booleanPreferencesKey("starts_fury")
-        val FURY_START = stringPreferencesKey("fury_start")
-        val HAS_ROOSTER = booleanPreferencesKey("has_rooster")
-        val NOTES = stringPreferencesKey("note_style")
-        val HAS_SOUNDS = booleanPreferencesKey("has_sounds")
-        val COUNTS = booleanPreferencesKey("sound_count")
-        val CROWD_SOUNDS = booleanPreferencesKey("sound_crowd")
-        val CROWS = booleanPreferencesKey("sound_crow")
-        val DIPS = booleanPreferencesKey("sound_dip")
-        val ENDS_SONG = booleanPreferencesKey("ends_song")
-        val ENDS_GIG = booleanPreferencesKey("ends_gig")
-        val FRETS = stringPreferencesKey("frets")
-        val STYLE = stringPreferencesKey("play_style")
-        val BATTLE_BEAT = booleanPreferencesKey("battle_beat")
-        val BATTLE_MUSIC = booleanPreferencesKey("battle_music")
-        val VIBRATES = booleanPreferencesKey("sound_vibrato")
-        val RECENT = stringPreferencesKey("recent_songs")
-        val FOLDERS = stringSetPreferencesKey("music_folders")
+        /** How each setting is put back from its text, by its name. All of them are made here, for the backup to have them all. */
+        val kept = HashMap<String, (MutablePreferences, String) -> Unit>()
+
+        fun number(name: String) = intPreferencesKey(name).also { key -> kept[name] = { prefs, text -> text.toIntOrNull()?.let { prefs[key] = it } } }
+        fun switch(name: String) = booleanPreferencesKey(name).also { key -> kept[name] = { prefs, text -> text.toBooleanStrictOrNull()?.let { prefs[key] = it } } }
+        fun text(name: String) = stringPreferencesKey(name).also { key -> kept[name] = { prefs, text -> prefs[key] = text } }
+        fun texts(name: String) = stringSetPreferencesKey(name).also { key -> kept[name] = { prefs, text -> prefs[key] = text.lines().filterTo(HashSet()) { it.isNotEmpty() } } }
+
+        val DELAY = number("delay_ms")
+        val DELAY_BLUETOOTH = number("delay_bluetooth_ms")
+        val INSTRUMENT = text("instrument")
+        val TAP_SHAPE = text("tap_shape")
+        val TAP_SIZE = text("tap_size")
+        val TAP_AREA = text("tap_area")
+        val BREAKS_NOTES = switch("breaks_notes")
+        val HOLD = text("hold")
+        val QUALITY = text("stage_quality")
+        val MOVES_STAGE = switch("moves_stage")
+        val STARTS_FURY = switch("starts_fury")
+        val FURY_START = text("fury_start")
+        val HAS_ROOSTER = switch("has_rooster")
+        val NOTES = text("note_style")
+        val HAS_SOUNDS = switch("has_sounds")
+        val COUNTS = switch("sound_count")
+        val CROWD_SOUNDS = switch("sound_crowd")
+        val CROWS = switch("sound_crow")
+        val DIPS = switch("sound_dip")
+        val ENDS_SONG = switch("ends_song")
+        val ENDS_GIG = switch("ends_gig")
+        val FRETS = text("frets")
+        val STYLE = text("play_style")
+        val BATTLE_BEAT = switch("battle_beat")
+        val BATTLE_MUSIC = switch("battle_music")
+        val VIBRATES = switch("sound_vibrato")
+        val RECENT = text(SavedGame.RECENT)
+        val FOLDERS = texts("music_folders")
+        val BEATEN = texts("beaten_bosses")
         const val MAX_RECENT = 60
     }
 }

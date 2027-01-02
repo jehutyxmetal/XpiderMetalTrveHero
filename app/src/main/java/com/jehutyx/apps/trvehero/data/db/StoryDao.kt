@@ -27,6 +27,9 @@ interface StoryDao {
     @Query("SELECT * FROM stories WHERE bandId = (SELECT id FROM band ORDER BY openedAtMs DESC, id DESC LIMIT 1)")
     fun observe(): Flow<StoryEntity?>
 
+    @Query("SELECT * FROM stories")
+    fun observeAll(): Flow<List<StoryEntity>>
+
     @Query("SELECT EXISTS(SELECT 1 FROM stories WHERE bandId = :bandId)")
     suspend fun hasStory(bandId: Int): Boolean
 

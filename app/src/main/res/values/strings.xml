@@ -223,11 +223,11 @@
     <string name="editor_zoom_out">Zoom out</string>
     <string name="backup_title">Backup and restore</string>
     <string name="backup_count">songs with their rhythm saved</string>
-    <string name="backup_what">Each song is only analyzed the first time, and then opens at once. Save a backup to keep the rhythms, and the notes that you edited, outside the game. It has no music, records or band.</string>
+    <string name="backup_what">Keeps in a file your bands and careers, with their story, songs and picture; your records, the bosses you have beaten, the settings, the rhythms already analyzed and the notes that you edited. It has no music.</string>
     <string name="backup_save">Save a backup</string>
     <string name="backup_restore">Restore a backup</string>
     <string name="backup_working">Working…</string>
-    <string name="backup_saved">Saved. Rhythms: %1$d. Edited levels: %2$d</string>
+    <string name="backup_saved">Saved. Careers: %1$d. Records: %2$d. Rhythms: %3$d. Edited levels: %4$d</string>
     <string name="backup_not_saved">It could not be saved there</string>
     <string name="backup_restored">Restored. Rhythms: %1$d. Edited levels: %2$d</string>
     <string name="backup_kept">Already edited on this phone, not changed: %1$d</string>
@@ -323,7 +323,7 @@
     <string name="lineup">Members</string>
     <string name="lineup_classic">Classic</string>
     <string name="lineup_pixel">8-bit</string>
-    <string name="lineup_how">Touch a member to change their name, who they are and what they play.</string>
+    <string name="lineup_how">Touch a member to change their name, who they are, what they play and their element.</string>
     <string name="lineup_classic_desc">The band of the beginning in full color, with the guitars and drums of the shop.</string>
     <string name="lineup_said">%1$s: %2$s, %3$s, %4$s</string>
     <string name="lineup_who">Character</string>
@@ -538,60 +538,76 @@
     <string name="battle_turn">%1$s\'s turn</string>
     <string name="battle_against">Against %1$s</string>
     <string name="battle_fight">Fight</string>
-    <string name="battle_magic">Magic</string>
-    <string name="battle_gift">Offer a gift</string>
+    <string name="battle_magic">Vibes</string>
     <string name="battle_whom">To whom?</string>
-    <string name="battle_which">What do you offer?</string>
-    <string name="battle_no_energy">Not enough energy for magic.</string>
-    <string name="battle_gift_count">%1$d left</string>
+    <string name="battle_no_energy">Not enough Vibes</string>
     <string name="battle_strikes">%1$s attacks</string>
     <string name="battle_prepares">%1$s gets ready for its final attack</string>
     <string name="battle_ready">Getting ready for its final attack</string>
     <string name="battle_rampage">%1$s charges at everybody</string>
     <string name="battle_casts">%1$s uses %2$s</string>
-    <string name="battle_gives">%1$s offers: %2$s</string>
     <string name="battle_falls">%1$s falls.</string>
-    <string name="battle_loves">%1$s loves it!</string>
-    <string name="battle_likes">%1$s likes it, but there is something better.</string>
-    <string name="battle_is_friend">%1$s doesn\'t want to fight any more!</string>
     <string name="battle_guarded">Protection</string>
     <string name="battle_calmed">Calm</string>
     <string name="battle_delayed">Delay</string>
     <string name="battle_won">You won the battle!</string>
-    <string name="battle_friends">You made a friend!</string>
     <string name="battle_lost">The band fell</string>
     <string name="battle_life_said">life %1$d of %2$d</string>
-    <string name="battle_energy_said">energy %1$d of %2$d</string>
-    <string name="battle_sympathy_said">sympathy %1$d of %2$d</string>
+    <string name="battle_energy_said">Vibes %1$d of %2$d</string>
     <string-array name="magic_names">
+        <item>Flare</item>
+        <item>Embers</item>
+        <item>Burning blood</item>
+        <item>Spring</item>
+        <item>Quiet rain</item>
+        <item>Great wave</item>
+        <item>Stone wall</item>
+        <item>Roots</item>
+        <item>Quake</item>
+        <item>Gale</item>
+        <item>Air blades</item>
+        <item>Second wind</item>
+        <item>Vigil</item>
+        <item>Ray of light</item>
+        <item>Blessing</item>
+    </string-array>
+    <string-array name="magic_hints">
+        <item>A strong blow to a rival</item>
+        <item>Hurts a rival and leaves it burning</item>
+        <item>The band hits harder for a while</item>
+        <item>Heals one a lot</item>
+        <item>Heals all the band</item>
+        <item>Hurts all the rivals</item>
+        <item>Protects all the band</item>
+        <item>Heals one and protects them</item>
+        <item>Hurts all the rivals</item>
+        <item>Hurts the rivals and leaves them for last</item>
+        <item>Three cuts to a rival</item>
+        <item>Gives Vibes to the others</item>
+        <item>Raises one that fell, or heals all</item>
+        <item>A strong blow to a rival</item>
+        <item>The rivals hit half as hard for a while</item>
+    </string-array>
+    <string-array name="element_names">
         <item>Fire</item>
         <item>Water</item>
         <item>Earth</item>
         <item>Air</item>
         <item>Sacred</item>
     </string-array>
-    <string-array name="magic_hints">
-        <item>Fire: a strong blow to one. It takes %1$d of energy.</item>
-        <item>Water: heals one. It takes %1$d of energy.</item>
-        <item>Earth: protects the band. It takes %1$d of energy.</item>
-        <item>Air: hurts all the rivals and leaves them for last. It takes %1$d of energy.</item>
-        <item>Sacred: raises one that fell, or heals all. It takes %1$d of energy.</item>
+    <string-array name="fifth_names">
+        <item>Total eruption</item>
+        <item>Black flood</item>
+        <item>Mountain collapse</item>
+        <item>Hurricane of spikes</item>
+        <item>Judgment of the fifth sun</item>
     </string-array>
-    <string-array name="gift_names">
-        <item>Sweet bread</item>
-        <item>Demo tape</item>
-        <item>Spiced coffee</item>
-        <item>Candle</item>
-        <item>Corn</item>
-        <item>Copal</item>
-    </string-array>
-    <string-array name="gift_hints">
-        <item>For the rival to like you</item>
-        <item>For the rival to like you</item>
-        <item>Calms the rival: it hits half as hard</item>
-        <item>A spirit heals the band</item>
-        <item>A spirit protects the band</item>
-        <item>A spirit hurts the rivals</item>
+    <string-array name="fifth_hints">
+        <item>The most damage, and it leaves the rivals burning</item>
+        <item>Sweeps the rivals away and heals the band</item>
+        <item>Crushes the rivals and protects the band</item>
+        <item>Shreds the rivals, delays them and gives Vibes to the band</item>
+        <item>Punishes the rivals and raises those who fell</item>
     </string-array>
     <string name="battle_threatens">%1$s is about to strike</string>
     <string name="battle_touch">Touch the screen when the ring closes.</string>
@@ -608,23 +624,17 @@
     <string name="game_battle_music_desc">It keeps the beat of the blows.</string>
     <string name="strength">Strength of the band</string>
     <string name="strength_short">Strength</string>
-    <string name="strength_why">This is how each one fights in the story. The stars of the concerts give life, instruments that evolve give attack and magic, and battles raise the level of each post.</string>
+    <string name="strength_why">This is how each one fights in the story. The stars of the concerts give life, instruments that evolve give attack and Vibes, and battles raise the level of each post.</string>
     <string name="strength_level">Level %1$d</string>
     <string name="strength_life">Life %1$d</string>
     <string name="strength_attack">Attack %1$d</string>
-    <string name="strength_magic">Magic %1$d</string>
+    <string name="strength_magic">Vibes %1$d</string>
     <string name="strength_fans">Your fans: once in each battle, the crowd heals everybody %1$d%% of their life.</string>
     <string name="strength_no_fans">With %1$d fans, the crowd will be able to help once in each battle.</string>
-    <string name="shop_gifts">Gifts</string>
-    <string name="shop_gifts_why">For the battles of the story. They are spent when they are used.</string>
-    <string name="shop_gift_count">You have %1$d</string>
-    <string name="shop_gift_full">No room for more</string>
-    <string name="gig_gifts">Gifts from the crowd</string>
     <string name="battle_cheer">Crowd</string>
     <string name="battle_cheers">The crowd cheers for %1$s!</string>
     <string name="battle_learned">Experience: +%1$d</string>
     <string name="battle_level">Level %1$d! %2$s</string>
-    <string name="battle_prize">Gift: %1$s</string>
 
     <!-- The bosses, in the order of their drawings -->
     <string-array name="boss_names" translatable="false">
@@ -823,8 +833,112 @@
         <item>Clearing the concert</item>
         <item>Waves of propaganda</item>
     </string-array>
+    <string name="backup_how">When you restore, the bands on this phone stay and the ones in the backup are added; the settings do change. Copy your music to the phone first, for the game to recognize the songs.</string>
+    <string name="backup_restored_game">Settings restored. Careers added: %1$d. Records: %2$d</string>
+    <string name="backup_same">Careers that were already the same: %1$d</string>
+    <string name="backup_away">Songs that are not on this phone: %1$d. If you copy them, restore again to get their records back</string>
+    <string name="backup_calibrate">If this is another phone, calibrate the sound again in Options</string>
+    <string name="bosses_title">Bosses</string>
+    <string name="bosses_one">Biography</string>
+    <string name="bosses_beaten">bosses beaten</string>
+    <string name="bosses_hint">When you beat a boss in story mode, its biography stays here, even if you delete the career.</string>
+    <string name="bosses_unknown">Not beaten yet</string>
     <string name="boss_fight">Fight!</string>
     <string name="boss_speed">Speed %1$d</string>
     <string name="boss_weapon">Weapon: %1$s</string>
     <string name="boss_attacks">Final attacks</string>
+    <string name="battle_which_magic">Which Vibe?</string>
+    <string name="battle_cost">%1$d Vibes</string>
+    <string name="battle_element">%1$s · Vibes %2$d of %3$d</string>
+    <string name="battle_fury">Fury</string>
+    <string name="battle_absent">They miss the concert: %1$s</string>
+    <string name="shop_beers">Caguamas</string>
+    <string name="shop_beers_why">A big beer that raises somebody who fell in a battle, for them to play the concert. You also get some after each battle.</string>
+    <string name="beer">Caguama</string>
+    <plurals name="beer_count">
+        <item quantity="one">You have %1$d caguama</item>
+        <item quantity="other">You have %1$d caguamas</item>
+    </plurals>
+    <string name="beer_full">No room for more</string>
+    <string name="beer_none">You have no caguamas left: there are more in the shop</string>
+    <string name="beer_give">Give a caguama</string>
+    <string name="fallen">They fell in the battle and miss the concert</string>
+    <plurals name="battle_beers">
+        <item quantity="one">%1$d caguama for the band</item>
+        <item quantity="other">%1$d caguamas for the band</item>
+    </plurals>
+    <string name="battle_rise">Get on up!</string>
+    <string name="battle_rise_hint" formatted="false">Only this element can. In Fury, instead of using the fifth, it calls the lady of the tarot: touch to stop her wheel and, depending on the card, those who fell get up with 20, 50, 80 or 100% of their life</string>
+    <string name="battle_rises">%1$s: Get on up!</string>
+    <string name="battle_rises_touch">Touch the screen to stop the wheel of the tarot</string>
+    <string name="battle_rises_what">The wheel stops…</string>
+    <string name="battle_tap">TAP!</string>
+    <string name="battle_card_said">%1$s: those who fell get up with %2$d%% of their life</string>
+    <string-array name="card_names">
+        <item>The Moon</item>
+        <item>The Wheel</item>
+        <item>The Star</item>
+        <item>The Sun</item>
+    </string-array>
+    <string name="battle_watched">A busybody is watching the battle</string>
+    <string name="battle_watching">Watching</string>
+    <string name="battle_recruits">%1$s: “You\'re in this too!”</string>
+    <string name="battle_joins">%1$s is furious and joins against the band</string>
+    <string-array name="meddler_names">
+        <item>The gangster</item>
+        <item>The nosy lady</item>
+        <item>The curious cop</item>
+    </string-array>
+    <string name="battle_leaves">%1$s gets scared and runs away.</string>
+    <string name="battle_scared">Oh, no!</string>
+    <string name="battle_enraged">Fury!</string>
+    <string name="battle_left">Gone!</string>
+    <string name="battle_bones">Bonesetter</string>
+    <string name="battle_bones_hint">Only this element can. Once in each battle it calls the bonesetter, who heals all those that still stand</string>
+    <string name="battle_calls_bones">%1$s calls the bonesetter</string>
+    <string name="battle_bones_what">He sets a bone of %1$s and heals the band</string>
+    <string name="battle_crack">CRACK!</string>
+    <string name="battle_wrath">The fifth of %1$s!</string>
+    <string name="battle_wrath_what">Its four final attacks, one after the other!</string>
+    <string name="battle_touch_wrath">Four blows in a row: touch in time with each one</string>
+    <string name="battle_fifth">The fifth</string>
+    <string name="battle_fifth_ready">The fifth is ready! %1$s</string>
+    <string name="battle_fifth_said">the fifth at %1$d %%</string>
+    <string name="battle_uses_fifth">%1$s: %2$s!</string>
+    <string name="battle_critical">Critical!</string>
+    <string name="battle_burning">Burning</string>
+    <string name="battle_fervent">Fervor</string>
+    <string name="battle_energized">Vibes +%1$d</string>
+    <string name="lineup_element">Element</string>
+    <string name="lineup_element_why">Their Vibes in the battles of the story, and what surrounds them in the fury. The fifth fills up with the damage they take. Several can have the same one, but it is better to combine them.</string>
+    <string name="language">Language</string>
+    <string name="language_desc">Of the texts and of the story.</string>
+    <string name="language_phone">Phone</string>
+    <!-- Each one is always in its own language -->
+    <string name="language_spanish" translatable="false">Español</string>
+    <string name="language_english" translatable="false">English</string>
+    <string-array name="boss_weaknesses">
+        <item>Like every street dog, a bath scares it more than the police.</item>
+        <item>One pothole ends the wheelie.</item>
+        <item>He carries his mother\'s blessing, and his heart softens.</item>
+        <item>The wind takes his notes and empties the bellows.</item>
+        <item>It puts out her griddle.</item>
+        <item>It tears the rag from his hands.</item>
+        <item>She can\'t stand getting her designer sneakers dirty.</item>
+        <item>With the street under water, the taxi won\'t start.</item>
+        <item>Without papers there is no debt.</item>
+        <item>She fears the eternal fire more than the band.</item>
+        <item>There is no signal under the ground.</item>
+        <item>With so much to drink in him, he catches at once.</item>
+        <item>He has a lot to confess.</item>
+        <item>The wind carries his words away.</item>
+    </string-array>
+    <string name="boss_weakness">Weakness: %1$s</string>
+    <string name="battle_weak">Weak!</string>
+    <string name="battle_summon">Summon</string>
+    <string name="battle_summon_hint">Only this element can. Once in each battle it calls a boss that you have beaten</string>
+    <string name="battle_which_summon">Who do you summon?</string>
+    <string name="battle_which_attack">Which attack of %1$s?</string>
+    <string name="battle_summons">%1$s summons %2$s</string>
+    <string name="battle_now_summon">%1$s can be summoned now</string>
 </resources>

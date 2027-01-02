@@ -50,11 +50,7 @@ Una ficha por cada uno. Copia la ficha si hay más.
 | Ataque | 24 |
 | Velocidad | 11 |
 | Turnos por ronda | 2 |
-| Simpatía que necesita | 100 |
-| Regalo que más le gusta | `demo` |
-| Pista del regalo en el diálogo | «En mis tiempos las bandas al menos te regalaban su demo.» |
-| Regalo que deja al final | `pan` |
-| Debilidades **(por programar)** |  |
+| Debilidad |  |
 | Resistencias **(por programar)** |  |
 | Comandos que usa | `ATACAR`, `ARREMETER` |
 
@@ -81,15 +77,13 @@ Opcional. Si este lugar no tiene jefe, escribe «sin jefe» en la clave y borra 
 | Figura (número o `nueva`, y cómo se ve) | 85 |
 | Tamaño: normal, grande o enorme **(por programar)** |  |
 | Dificultad: fácil, media, difícil o brutal | difícil |
-| Vida | 390 |
-| Ataque | 31 |
+| Vida | 400 |
+| Ataque | 32 |
 | Velocidad | 11 |
 | Turnos por ronda | 2 |
-| ¿Se puede hacer amigo? Simpatía que necesita | sí, 100 |
-| Regalo que más le gusta | `demo`. Pista: «Ya nadie regala demos.» |
-| Debilidades **(por programar)** |  |
+| Debilidad | fuego |
 | Resistencias **(por programar)** |  |
-| Qué gana la banda al vencerlo | El regalo `cafe` y el paso al siguiente lugar |
+| Qué gana la banda al vencerlo | Dos caguamas, poder invocarlo y el paso al siguiente lugar |
 
 **Ataques.** Ya trae los cuatro, que usa por turnos. Están en su [ficha](LEEME.md#ficha-técnica-de-los-jefes).
 
@@ -105,11 +99,11 @@ capitulo: GARAGE-1 | empieza: garaje_concierto2
 capitulo: GARAGE-2 | empieza: garaje_concierto3
 
 personaje: vecino | nombre: El vecino | figura: 19
-rival: vecino | vida: 230 | ataque: 24 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | premio: pan
+rival: vecino | vida: 230 | ataque: 24 | velocidad: 11 | turnos: 2
 personaje: chilaquil | nombre: El chilaquil | figura: 74
-rival: chilaquil | vida: 390 | ataque: 31 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: maiz
+rival: chilaquil | vida: 400 | ataque: 32 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: iker | nombre: Don Iker | figura: 85
-rival: iker | vida: 390 | ataque: 31 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: cafe
+rival: iker | vida: 400 | ataque: 32 | velocidad: 11 | turnos: 2 | cada: 3
 ```
 
 ### Antes del concierto 1
@@ -127,21 +121,13 @@ VOCALISTA: ¡Hora de {banda}!
 vecino: Mañana entro a las cinco. O apagan eso, o lo apago yo.
 vecino: En mis tiempos las bandas al menos te regalaban su demo.
 BAJISTA: Creo que viene en serio.
-pelea: vecino | gana: silencio | amigo: invitado | pierde: desvelo
+pelea: vecino | gana: silencio | pierde: desvelo
 
 # silencio
 fondo: GARAGE-0
 vecino: Está bien, está bien… Toquen. Pero que se les entienda la letra.
 VOCALISTA: Eso no te lo puedo prometer.
 LIDER: Si aguantamos esto, aguantamos un concierto.
-sigue: manana
-
-# invitado
-fondo: GARAGE-0
-vecino: Oigan… eso último no está nada mal.
-VIENTOS: ¿Te quedas a oír otra?
-vecino: Una. Y mañana traigo a mis primos.
-LIDER: Ya tenemos público. Entonces mañana hay concierto.
 sigue: manana
 
 # desvelo
@@ -172,18 +158,12 @@ chilaquil: ¡Grrrr!
 VOCALISTA: Es El chilaquil. Dicen que mordió a una patrulla y que la patrulla pidió perdón.
 BAJISTA: Mírenle las costillas. Ese perro no ha cenado.
 chilaquil: ¡Guau! ¡GUAU!
-pelea: chilaquil | gana: garaje2_gana | amigo: garaje2_amigo | pierde: garaje2_pierde
+pelea: chilaquil | gana: garaje2_gana | pierde: garaje2_pierde
 
 # garaje2_gana
 fondo: GARAGE-1
 NARRADOR: El chilaquil da tres vueltas, se echa y se hace el dormido. Con un ojo abierto.
 GUITARRISTA: Lo tomo como un permiso.
-sigue: garaje2_listo
-
-# garaje2_amigo
-fondo: GARAGE-1
-NARRADOR: El chilaquil se come el pan, el papel del pan y se sienta frente al escenario.
-VIENTOS: Mueve la cola a tiempo. Más que nosotros.
 sigue: garaje2_listo
 
 # garaje2_pierde
@@ -211,16 +191,11 @@ NARRADOR: Pasan cuarenta minutos. Casi fue famoso tres veces y todavía no llega
 iker: Teníamos un demo, ¿eh? En casete. Lo presté y nunca volvió. Ya nadie regala demos.
 VOCALISTA: El público nos espera allá, y él está justo en medio.
 iker: ¿Cómo que se van? ¡Si no he llegado a lo bueno!
-pelea: iker | gana: garaje3_gana | amigo: garaje3_amigo | pierde: garaje3_pierde
+pelea: iker | gana: garaje3_gana | pierde: garaje3_pierde
 
 # garaje3_gana
 fondo: GARAGE-2
 iker: Bueno… se los cuento luego. De cualquier modo, no me acuerdo del final.
-sigue: garaje3_listo
-
-# garaje3_amigo
-fondo: GARAGE-2
-iker: ¿Para mí? ¿Un demo? Yo conozco al del bar El Incendio. Me debe varias… o yo a él.
 sigue: garaje3_listo
 
 # garaje3_pierde

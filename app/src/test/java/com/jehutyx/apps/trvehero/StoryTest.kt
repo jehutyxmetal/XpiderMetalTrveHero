@@ -1,10 +1,10 @@
 package com.jehutyx.apps.trvehero
 
 import com.jehutyx.apps.trvehero.core.battle.Boss
-import com.jehutyx.apps.trvehero.core.battle.Gift
 import com.jehutyx.apps.trvehero.core.battle.Rival
 import com.jehutyx.apps.trvehero.core.battle.Stats
 import com.jehutyx.apps.trvehero.core.career.Cast
+import com.jehutyx.apps.trvehero.core.career.Element
 import com.jehutyx.apps.trvehero.core.career.Gig
 import com.jehutyx.apps.trvehero.core.career.Post
 import com.jehutyx.apps.trvehero.core.career.Venue
@@ -28,12 +28,12 @@ class StoryTest {
         capitulo: GARAGE-0 | empieza: uno
         capitulo: BAR-0 | empieza: dos
         personaje: vecino | nombre: Don Chuy | figura: 19
-        rival: vecino | vida: 90 | ataque: 10 | velocidad: 8 | gusta: demo, pan
+        rival: vecino | vida: 90 | ataque: 10 | velocidad: 8
         # Uno
         fondo: GARAGE-0
         LÍDER: Hola: somos {banda}
         vecino: ¡No!
-        pelea: vecino | gana: dos | amigo: dos | pierde: tres
+        pelea: vecino | gana: dos | pierde: tres
         # dos
         fondo: BAR-0
         NARRADOR: Dos
@@ -65,6 +65,9 @@ class StoryTest {
         val bosses = script.scenes.values.flatMap { it.steps }.filterIsInstance<Step.Battle>().flatMap { it.rivals }.mapNotNull { Boss.of(script.guests.getValue(it).figure) }
         assertEquals(Boss.entries.toSet(), bosses.toSet())
         assertEquals(Boss.entries.size, bosses.size)
+        // Each boss brings its weakness, and every element is good against some
+        for ((id, rival) in script.rivals) assertEquals(Boss.of(script.guests.getValue(id).figure)?.weakness, rival.weakness)
+        assertEquals(Element.entries.toSet(), Boss.entries.map { it.weakness }.toSet())
         for (ending in Ending.entries) {
             var now = StoryProgress()
             val stars = HashMap<Gig, Int>()
@@ -94,6 +97,20 @@ class StoryTest {
     }
 
     @Test
+    fun onlyTheBossesThatWereBeatenCanBeSummoned() {
+        val script = ScriptReader.read(files.first().readText()).script
+        fun sceneOf(who: String) = script.scenes.values.first { (it.steps.last() as? Step.Battle)?.rivals == listOf(who) }.id
+        val lived = StoryProgress(endings = mapOf(sceneOf("vecino") to Ending.WON, sceneOf("kekas") to Ending.WON, sceneOf("iker") to Ending.LOST, sceneOf("bryan") to Ending.SKIPPED, sceneOf("chilaquil") to Ending.WON))
+        assertEquals(setOf(Boss.KEKAS, Boss.CHILAQUIL), lived.beaten(script).toSet())
+        assertEquals(emptyList<Boss>(), StoryProgress().beaten(script))
+        // It is not lost when it is kept
+        assertEquals(lived.beaten(script), StoryProgress.of(null, "", lived.endingsText).beaten(script))
+        assertEquals(Boss.entries.toSet(), script.bosses.map { it.first }.toSet())
+        assertEquals(Boss.entries.size, script.bosses.size)
+        assertEquals(Boss.entries.toSet(), StoryProgress(endings = script.scenes.keys.associateWith { Ending.WON }).beaten(script).toSet())
+    }
+
+    @Test
     fun whatIsWrittenIsRead() {
         val reading = ScriptReader.read(small)
         assertEquals(emptyList<String>(), reading.problems)
@@ -101,7 +118,7 @@ class StoryTest {
         // Only the first colon parts who speaks from what is said
         assertEquals(Step.Say(Speaker.Leader, "Hola: somos {banda}"), script.scenes.getValue("uno").steps.first())
         assertEquals(18, script.guests.getValue("vecino").figure)
-        assertEquals(Rival("vecino", Stats(90, 10, 0, 8), likes = setOf(Gift.DEMO, Gift.BREAD)), script.rivals.getValue("vecino"))
+        assertEquals(Rival("vecino", Stats(90, 10, 0, 8)), script.rivals.getValue("vecino"))
         assertEquals(listOf("vecino"), (script.scenes.getValue("uno").steps.last() as Step.Battle).rivals)
         assertEquals(Speaker.Player(Post.DRUMMER), (script.scenes.getValue("tres").steps.first() as Step.Say).who)
         assertEquals(Gig(Venue.BAR, 0), script.scenes.getValue("dos").place)
@@ -129,7 +146,6 @@ class StoryTest {
         assertWrong("figura: 19", "figura: 99", 3, "figura")
         assertWrong("fondo: BAR-0", "fondo: BAR-9", 11, "fondo")
         assertWrong("vida: 90", "vida: nada", 4, "vida")
-        assertWrong("gusta: demo", "gusta: vela", 4, "vela")
         assertWrong("figura: 19", "figura: ${Cast.ALL + 1}", 3, "figura")
         assertWrong("rival: vecino", "rival: vecina", 9, "rival «vecino»")
         assertWrong("capitulo: BAR-0", "capitulo: LUNA-0", 2, "concierto")
@@ -194,6 +210,8 @@ class StoryTest {
         for (gone in listOf(StoryPlace("GARAGE-0", "nada", 0), StoryPlace("GARAGE-0", "tres", 1), StoryPlace("BAR-0", "dos", 0)))
             assertEquals(StoryPlace("GARAGE-0", "uno", 0), kept.copy(place = gone).open(script, chapter).place)
         assertEquals(StoryProgress(), StoryProgress.of(null, "", "nada"))
+        // Before 0.6.0 a battle could end with a friend
+        assertEquals(mapOf("dos" to Ending.WON), StoryProgress.of(null, "", "uno:FRIENDS,dos:WON").endings)
     }
 
     @Test

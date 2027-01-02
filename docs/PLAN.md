@@ -100,7 +100,11 @@ Cada fase termina en algo que se puede instalar y comprobar.
   analizarla, aunque se esté midiendo otra.
 - Una canción se reconoce por su tamaño y un trozo del centro de su archivo, no por el número que le da Android ni por el título.
   Así vale en otro teléfono con el mismo archivo. Otra copia con otra calidad se analiza de nuevo.
-- «Respaldo y restauración», en Opciones, guarda un `.zip` con los ritmos y las notas editadas a mano. No lleva música, récords ni la banda.
+- «Respaldo y restauración», en Opciones, guarda un `.zip` con los ritmos, las notas editadas a mano, las bandas con su carrera, historia e imagen, los récords,
+  los jefes vencidos, la configuración y el idioma (`core/game/SavedGame.kt`). No lleva la música.
+- Las tablas se guardan con los nombres de sus columnas: una versión posterior puede leer los respaldos de antes, y las anteriores se saltan lo que no conocen.
+- Al restaurar, las carreras se agregan a las del teléfono, sin repetir las que están igual. De los récords queda el mejor, y la configuración se cambia.
+- Android da otros números a las canciones en otro teléfono: se buscan por título, duración y artista.
 - Al restaurar, un nivel que ya está editado en el teléfono no se cambia.
 - Si mejora la detección (`SongHits.VERSION`), los ritmos anteriores se analizan de nuevo; las notas editadas se conservan.
 
@@ -573,12 +577,40 @@ crear la banda y el primer concierto del Garaje, con texto y figuras provisional
   hayan perdido todas las anteriores. Sin magia ni ritmo no se gana a un jefe.
 - **Falta, si lo quieres:** figuras de magia para cada elemento, debilidades, fases del jefe final y que la historia recuerde los finales anteriores.
 
+### 27. Elementos, quintos, invocaciones y caguamas (hecha; falta jugarla en un teléfono real)
+
+Donde las fases anteriores dicen otra cosa, vale esta.
+
+- **Elementos:** se asignan al crear o editar la banda. Cada uno tiene tres Vibes (así se llama ahora la magia, y lo que gastan) y un quinto.
+- **El quinto:** se llena con el daño recibido. Lleno, el personaje está en estado «Furia», rodeado de su elemento, hasta que lo usa.
+- **Jefes:** cada uno tiene una debilidad y su propio quinto: sus cuatro ataques seguidos, que se pueden parar. Se llena al perder la mitad de la vida.
+- **Invocar:** solo el Sagrado, una vez por pelea. El jefe vencido baja del cielo con aureola y hace uno de sus cuatro ataques.
+- **Huesero:** solo la Tierra, una vez por pelea. Cura 30 % de la vida a los que siguen en pie mientras acomoda un hueso a quien está peor.
+- **«Levántate pa'rriba»:** solo el Fuego, en Furia y si alguien cayó, en lugar de usar el quinto. Llega la señora del tarot con sus cartas en una ruleta y el jugador la detiene con un tap. La carta dice con cuánta vida se levantan todos los caídos: La Luna 20 %, La Rueda 50 %, La Estrella 80 %, El Sol 100 %. Cada carta está dos veces en la ruleta y pasa en 65 ms, para que apuntarle al Sol tenga su riesgo. Con el lector de pantalla se detiene sola.
+- **El metiche:** en Garaje, Bar y Club, cuando un jefe tiene 30 % de vida o menos y ya actuó 6 veces, llega al azar un pandillero, una señora metiche o un policía curioso («Un metiche está observando la batalla»). En cada turno, el jefe puede pegarle (la mitad de las veces): pierde 35 % de su vida, se llena de furia (pega más fuerte tres rondas) y pelea contra la banda. Si la banda le pega antes, se asusta y se va, y eso gasta el turno. Son fuertes para que convenga correrlos: el pandillero tiene 24 % de la vida del jefe y 80 % de su ataque; la señora, 18 % y 56 %; el policía, 30 % y 64 %. Las magias no lo tocan mientras observa. Solo llega uno por pelea, y para ganar hay que vencerlo también.
+- **Golpes:** cada quien pega con su instrumento: los de cuerda como hacha, los pesados desde arriba y el micrófono como látigo (`PixelPlayers.drawBlow`).
+- **Caguamas:** quien cae en una pelea falta al concierto, y su instrumento no atrae fans, hasta que le den una. Cuestan 60 $, caben 9 y cada pelea deja dos
+  al ganar y una al perder. Si caen los cinco, el líder se levanta solo.
+- **Se quitaron** los regalos y hacerse amigos. Las carreras que ya existían cambian sus regalos por dos caguamas (base de datos 11).
+- **Pantalla:** porcentajes en lugar de barras, la Furia debajo de las Vibes, y acostado los comandos abajo y los personajes arriba.
+- **Efectos:** impactos, uno por elemento, espejo y acercamiento en el parry, y sonidos hechos por código (`core/game/BattleSounds.kt`).
+- **Idioma:** se elige en Opciones.
+- **Dificultad:** pegar sin ritmo ni Vibes no le gana a un jefe; usando bien los comandos se gana casi siempre. El huesero ayuda a quien no lleva el ritmo: de
+  ganar 6 o 7 de cada 10 pasa a cerca de 9. El Moreno bajó de 980 a 900 de vida.
+- **Lista cuando:** se oye y se siente bien en un teléfono real.
+
+### Biografías de los jefes (hecho)
+
+- «Jefes», en el inicio, muestra los catorce en el orden de la historia. Solo se abren los que ya se vencieron alguna vez, con cualquier banda; saltarse la pelea no cuenta.
+- Se recuerdan aunque se borre la carrera, y van en el respaldo.
+
 ### Por defecto, sin que lo hayas elegido
 
 - Perder no permite repetir la pelea, porque cambia la historia. Nunca cierra los conciertos.
 - En las peleas la banda siempre se ve en 8 bits, aunque sea la Clásica.
-- Los números, los nombres de los regalos y el papel de cada magia son provisionales.
-- Los espíritus de las ofrendas no llevan nombres de deidades wixárikas hasta que tú lo decidas.
+- Los números, los nombres de las Vibes y de los quintos, y el papel de cada una son provisionales.
+- Quien cayó puede volver a pelear sin caguama: solo se pierde los conciertos.
+- El huesero no levanta a los caídos.
 
 ## Riesgos
 

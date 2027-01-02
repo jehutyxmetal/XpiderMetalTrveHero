@@ -50,11 +50,7 @@ Una ficha por cada uno. Copia la ficha si hay más.
 | Ataque |  |
 | Velocidad |  |
 | Turnos por ronda |  |
-| Simpatía que necesita |  |
-| Regalo que más le gusta |  |
-| Pista del regalo en el diálogo |  |
-| Regalo que deja al final |  |
-| Debilidades **(por programar)** |  |
+| Debilidad |  |
 | Resistencias **(por programar)** |  |
 | Comandos que usa | `ATACAR`, `ARREMETER` |
 
@@ -81,15 +77,13 @@ Opcional. Si este lugar no tiene jefe, escribe «sin jefe» en la clave y borra 
 | Figura (número o `nueva`, y cómo se ve) | 76 |
 | Tamaño: normal, grande o enorme **(por programar)** |  |
 | Dificultad: fácil, media, difícil o brutal | difícil |
-| Vida | 450 |
-| Ataque | 34 |
+| Vida | 500 |
+| Ataque | 38 |
 | Velocidad | 11 |
 | Turnos por ronda | 2 |
-| ¿Se puede hacer amigo? Simpatía que necesita | sí, 100 |
-| Regalo que más le gusta | `pan`. Pista: «Mi jefa hacía el mejor pan de la cuadra» |
-| Debilidades **(por programar)** |  |
+| Debilidad | sagrado |
 | Resistencias **(por programar)** |  |
-| Qué gana la banda al vencerlo | El regalo `vela` y el paso al siguiente lugar |
+| Qué gana la banda al vencerlo | Dos caguamas, poder invocarlo y el paso al siguiente lugar |
 
 **Ataques.** Ya trae los cuatro, que usa por turnos. Están en su [ficha](LEEME.md#ficha-técnica-de-los-jefes).
 
@@ -105,11 +99,11 @@ capitulo: BAR-1 | empieza: bar_concierto2
 capitulo: BAR-2 | empieza: bar_concierto3
 
 personaje: vieneviene | nombre: Viene Viene | figura: 79
-rival: vieneviene | vida: 450 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: demo
+rival: vieneviene | vida: 500 | ataque: 38 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: kekas | nombre: La kekas | figura: 78
-rival: kekas | vida: 450 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: maiz
+rival: kekas | vida: 500 | ataque: 38 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: bryan | nombre: El Bryan | figura: 76
-rival: bryan | vida: 450 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: vela
+rival: bryan | vida: 500 | ataque: 38 | velocidad: 11 | turnos: 2 | cada: 3
 ```
 
 ### Antes del concierto 1
@@ -125,16 +119,11 @@ vieneviene: Pues este lugar está apartado. Tengo mi cubeta.
 BATERISTA: ¿Y dónde ponemos el equipo?
 vieneviene: Son cincuenta por adelantado. O algo para la panza, que llevo aquí desde las seis.
 NARRADOR: Viene Viene sacude la franela. Truena como un látigo.
-pelea: vieneviene | gana: bar_gana | amigo: bar_amigo | pierde: bar_pierde
+pelea: vieneviene | gana: bar_gana | pierde: bar_pierde
 
 # bar_gana
 fondo: BAR-0
 vieneviene: Ya estuvo, ya estuvo. Pásenle. ¡Viene, viene… con cuidado con el escalón!
-sigue: bar_listo
-
-# bar_amigo
-fondo: BAR-0
-vieneviene: Con pan, lo que quieran. Les cuido el equipo. Y a ustedes también.
 sigue: bar_listo
 
 # bar_pierde
@@ -163,17 +152,11 @@ NARRADOR: Junto al aceite hay una grabadora vieja, con la casetera abierta y vac
 kekas: Veinte años oyendo la misma estación. Ya ni ganas de echarle sabor.
 LIDER: Solo queremos que la gente pase.
 kekas: ¡Y yo quiero que no me muevan la fila!
-pelea: kekas | gana: bar2_gana | amigo: bar2_amigo | pierde: bar2_pierde
+pelea: kekas | gana: bar2_gana | pierde: bar2_pierde
 
 # bar2_gana
 fondo: BAR-1
 kekas: Bueno, me recorro un metro. ¡Uno! Y la de queso es con queso, no me pregunten.
-sigue: bar2_listo
-
-# bar2_amigo
-fondo: BAR-1
-NARRADOR: La grabadora se traga el demo. Por primera vez en veinte años, el comal lleva otro ritmo.
-kekas: ¡Ándenle, que la fila entre bailando! Las quesadillas se venden mejor adentro.
 sigue: bar2_listo
 
 # bar2_pierde
@@ -201,16 +184,11 @@ GUITARRISTA: ¿Otro más? ¿En qué ventanilla se piden los permisos en esta ciu
 NARRADOR: El Bryan abre su navaja. Trae pegado un pedazo de bolillo.
 bryan: Estaba cenando. Mi jefa hacía el mejor pan de la cuadra, y este ni a pan llega.
 VOCALISTA: Extraña el pan de su mamá. Y trae una navaja. Con calma.
-pelea: bryan | gana: bar3_gana | amigo: bar3_amigo | pierde: bar3_pierde
+pelea: bryan | gana: bar3_gana | pierde: bar3_pierde
 
 # bar3_gana
 fondo: BAR-2
 bryan: Tranquilos. Era de las de cortar fruta. Pásenle, yo cuido la puerta.
-sigue: bar3_listo
-
-# bar3_amigo
-fondo: BAR-2
-bryan: Sabe igualito… No estoy llorando, es el humo. Desde hoy, {banda} es del barrio.
 sigue: bar3_listo
 
 # bar3_pierde

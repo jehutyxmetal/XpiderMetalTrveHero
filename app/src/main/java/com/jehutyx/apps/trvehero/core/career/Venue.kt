@@ -51,9 +51,6 @@ object Rewards {
     private const val LOST_EACH_TIME = 0.25f
     private const val LEAST = 0.25f
 
-    /** How many gifts the people bring to a good concert, when it was better than before. */
-    fun gifts(stars: Int, before: Int): Int = if (stars <= before || stars < 3) 0 else if (stars == 5) 2 else 1
-
     private val GameLevel.worth: Float
         get() = when (this) {
             GameLevel.EASY -> 1f

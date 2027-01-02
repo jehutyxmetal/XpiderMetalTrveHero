@@ -25,6 +25,11 @@ internal class BossFigure(private val states: PixelSheet, private val attacks: P
     fun DrawScope.drawMoment(attack: Int, moment: Moment, x: Float, floor: Float, dot: Int, filter: ColorFilter? = null) =
         with(attacks) { draw(attack, moment.ordinal, x, floor, dot, filter = filter) }
 
+    private val heights = HashMap<BossState, Int>()
+
+    /** How tall it is in a state, in dots. */
+    fun heightOf(state: BossState): Int = heights.getOrPut(state) { states.heightOf(state.ordinal / IN_ROW, state.ordinal % IN_ROW) }
+
     companion object {
         private const val IN_ROW = 7
         val STATE = IntSize(112, 144)

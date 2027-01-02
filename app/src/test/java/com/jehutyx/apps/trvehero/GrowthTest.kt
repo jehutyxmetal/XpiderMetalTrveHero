@@ -5,9 +5,9 @@ import com.jehutyx.apps.trvehero.core.battle.Battle
 import com.jehutyx.apps.trvehero.core.battle.Command
 import com.jehutyx.apps.trvehero.core.battle.Effect
 import com.jehutyx.apps.trvehero.core.battle.Fighter
-import com.jehutyx.apps.trvehero.core.battle.Gift
+import com.jehutyx.apps.trvehero.core.battle.Boss
 import com.jehutyx.apps.trvehero.core.battle.Level
-import com.jehutyx.apps.trvehero.core.battle.Magic
+import com.jehutyx.apps.trvehero.core.battle.Meddler
 import com.jehutyx.apps.trvehero.core.battle.Rival
 import com.jehutyx.apps.trvehero.core.battle.Spoils
 import com.jehutyx.apps.trvehero.core.battle.Stats
@@ -15,10 +15,14 @@ import com.jehutyx.apps.trvehero.core.battle.Strength
 import com.jehutyx.apps.trvehero.core.battle.Timing
 import com.jehutyx.apps.trvehero.core.career.Band
 import com.jehutyx.apps.trvehero.core.career.BandColor
+import com.jehutyx.apps.trvehero.core.career.Element
 import com.jehutyx.apps.trvehero.core.career.Evolution
 import com.jehutyx.apps.trvehero.core.career.Logo
 import com.jehutyx.apps.trvehero.core.career.Post
 import com.jehutyx.apps.trvehero.core.career.Rewards
+import com.jehutyx.apps.trvehero.core.career.Gig
+import com.jehutyx.apps.trvehero.core.career.StageLook
+import com.jehutyx.apps.trvehero.core.career.Lineup
 import com.jehutyx.apps.trvehero.core.career.Venue
 import com.jehutyx.apps.trvehero.core.story.Ending
 import com.jehutyx.apps.trvehero.core.story.ScriptReader
@@ -32,7 +36,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GrowthTest {
-    private val rival = Rival("uno", Stats(life = 100, attack = 10, magic = 0, speed = 1), prize = Gift.CANDLE)
+    private val rival = Rival("uno", Stats(life = 100, attack = 10, magic = 0, speed = 1))
     private val band = Band("Uno", Logo.samples.first(), BandColor.RED, money = 100)
 
     @Test
@@ -63,8 +67,8 @@ class GrowthTest {
 
     @Test
     fun theCrowdHelpsOnce() {
-        assertFalse(Battle.begin(listOf(rival), Gift.first, Strength(fans = 9)).can(Command.Cheer))
-        val now = Battle.begin(listOf(rival), Gift.first, Strength(fans = 1_000)).let { it.copy(fighters = it.fighters.map { one -> if (one.id == 1) one.copy(life = 0) else if (one.isOurs) one.copy(life = 10) else one }) }
+        assertFalse(Battle.begin(listOf(rival), Strength(fans = 9)).can(Command.Cheer))
+        val now = Battle.begin(listOf(rival), Strength(fans = 1_000)).let { it.copy(fighters = it.fighters.map { one -> if (one.id == 1) one.copy(life = 0) else if (one.isOurs) one.copy(life = 10) else one }) }
         val played = now.play(Command.Cheer, Random(1))!!
         assertEquals(Act.Cheer, played.act)
         assertEquals(4, played.effects.count { it is Effect.Healed })
@@ -76,47 +80,72 @@ class GrowthTest {
     }
 
     @Test
-    fun friendsAreWorthAsMuchAsAVictory() {
-        val begun = Battle.begin(listOf(rival), Gift.first)
-        assertNull(Spoils.of(begun, Random(1)))
-        fun end(how: (Fighter) -> Fighter) = Spoils.of(begun.copy(fighters = begun.fighters.map(how)), Random(1))!!
+    fun whoFallsOrLosesLearnsLess() {
+        val begun = Battle.begin(listOf(rival))
+        assertNull(Spoils.of(begun))
+        fun end(how: (Fighter) -> Fighter) = Spoils.of(begun.copy(fighters = begun.fighters.map(how)))!!
         val won = end { if (it.isOurs) it else it.copy(life = 0) }
-        assertEquals(won, end { if (it.isOurs) it else it.copy(isFriend = true) })
-        assertEquals(Gift.CANDLE, won.gift)
+        assertEquals(emptySet<Post>() to 2, won.fallen to won.beers)
         val one = end { if (it.isOurs && it.id != 0) it else it.copy(life = 0) }
         assertTrue(one.experience.getValue(Post.GUITARIST) < one.experience.getValue(Post.SINGER))
         val lost = end { if (it.isOurs) it.copy(life = 0) else it }
-        assertNull(lost.gift)
+        assertEquals(setOf(Post.GUITARIST), one.fallen)
+        assertEquals(Post.entries.toSet() to 1, lost.fallen to lost.beers)
         assertTrue(lost.experience.values.all { it in 1 until won.experience.values.max() })
     }
 
     @Test
-    fun giftsAreBoughtWonAndSpent() {
-        val bought = band.buy(Gift.COPAL)
-        assertEquals(20L, bought.money)
-        assertEquals(2, bought.gifts[Gift.COPAL])
-        assertEquals(bought, bought.buy(Gift.BREAD))
-        val full = (1..20).fold(band.copy(money = 10_000)) { now, _ -> now.buy(Gift.BREAD) }
-        assertEquals(Gift.MOST, full.gifts[Gift.BREAD])
-        assertEquals(10_000L - 7 * Gift.BREAD.price, full.money)
-        val later = band.after(Spoils(mapOf(Post.SINGER to 70), Gift.CORN), left = mapOf(Gift.DEMO to 1, Gift.BREAD to 0))
-        assertEquals(mapOf(Gift.DEMO to 1, Gift.CORN to 1), later.gifts.filterValues { it > 0 })
-        assertEquals(70, later.experience[Post.SINGER])
-        assertEquals(mapOf(Gift.DEMO to 1, Gift.CORN to 1), Gift.of(Gift.textOf(later.gifts)))
-        assertEquals(emptyMap<Gift, Int>(), Gift.of(""))
-        assertEquals(mapOf(Gift.BREAD to 2), Gift.of("BREAD:2,NADA:3,DEMO:x"))
+    fun whoFellMissesTheConcertUntilABeer() {
+        val hurt = band.after(Spoils(mapOf(Post.SINGER to 70), setOf(Post.DRUMMER, Post.BASSIST), beers = 2))
+        assertEquals(70, hurt.experience[Post.SINGER])
+        assertEquals(Band.FIRST_BEERS + 2, hurt.beers)
+        val gig = Gig.all.first()
+        assertEquals(setOf(Post.DRUMMER, Post.BASSIST), StageLook(hurt, gig).absent)
+        // A song that is not in a concert has them all
+        assertEquals(emptySet<Post>(), StageLook(hurt).absent)
+        val one = hurt.raise(Post.DRUMMER)
+        assertEquals(setOf(Post.BASSIST) to Band.FIRST_BEERS + 1, one.fallen to one.beers)
+        // None is lost with who stands, and nothing can be done without them
+        assertEquals(one, one.raise(Post.DRUMMER))
+        assertEquals(setOf(Post.BASSIST), one.copy(beers = 0).raise(Post.BASSIST).fallen)
     }
 
     @Test
-    fun theSameConcertBringsNoMoreGifts() {
-        assertEquals(listOf(0, 1, 2, 0, 1), listOf(Rewards.gifts(2, 0), Rewards.gifts(3, 0), Rewards.gifts(5, 3), Rewards.gifts(5, 5), Rewards.gifts(4, 3)))
+    fun thereIsAlwaysSomebodyOnTheStage() {
+        val lost = band.after(Spoils(emptyMap(), Post.entries.toSet(), beers = 1))
+        assertEquals(Post.entries.toSet() - lost.lineup.leader, lost.fallen)
+        assertEquals(lost.fallen, lost.after(Spoils(emptyMap(), setOf(lost.lineup.leader), beers = 1)).fallen)
+        // The band in full color has nobody in the winds
+        val classic = band.copy(isClassic = true, fallen = Post.entries.toSet() - Post.WINDS)
+        assertTrue(Post.SINGER !in StageLook(classic, Gig.all.first()).absent)
     }
+
+    @Test
+    fun beersAreBoughtWhileTheyFit() {
+        val rich = (1..20).fold(band.copy(money = 10_000)) { now, _ -> now.buyBeer() }
+        assertEquals(Band.MOST_BEERS, rich.beers)
+        assertEquals(10_000L - (Band.MOST_BEERS - Band.FIRST_BEERS) * Band.BEER, rich.money)
+        val poor = band.copy(money = Band.BEER - 1L)
+        assertEquals(poor, poor.buyBeer())
+    }
+
+    @Test
+    fun theInstrumentOfWhoIsMissingBringsNobody() {
+        val tuned = Lineup().let { it.copy(members = it.members + (Post.BASSIST to it.of(Post.BASSIST).copy(evolution = Evolution.BONE))) }
+        assertEquals(tuned.bonus - Evolution.BONE.bonus, tuned.bonusWithout(setOf(Post.BASSIST)))
+    }
+
 
     // What is told to who writes the story, in docs/historia/LEEME.md
     private val usual = mapOf(
         Venue.GARAGE to Stats(230, 24, 0, 11, 2), Venue.BAR to Stats(265, 26, 0, 11, 2), Venue.CLUB to Stats(310, 28, 0, 11, 2),
         Venue.THEATER to Stats(350, 30, 0, 11, 2), Venue.ARENA to Stats(395, 32, 0, 11, 2), Venue.FESTIVAL to Stats(440, 34, 0, 11, 2)
     )
+
+    private val bosses = mapOf(
+        Venue.GARAGE to (400 to 32), Venue.BAR to (500 to 38), Venue.CLUB to (600 to 43),
+        Venue.THEATER to (720 to 49), Venue.ARENA to (850 to 55), Venue.FESTIVAL to (900 to 60)
+    ).mapValues { (_, numbers) -> Rival("", Stats(numbers.first, numbers.second, 0, 11, 2), powers = Boss.ATTACKS) }
 
     /** One that only does what is needed to get there, and fights once before each concert. */
     private fun strengthAt(venue: Venue): Strength {
@@ -125,28 +154,14 @@ class GrowthTest {
         return Strength(venue.stars, Post.entries.associateWith { Evolution.of(venue.stars) }, Post.entries.associateWith { learned }, fans)
     }
 
-    private fun wins(rival: Rival, strength: Strength, isWise: Boolean, times: Int = 500, touch: (Random) -> Timing): Float {
+    private fun wins(rival: Rival, strength: Strength, isWise: Boolean, times: Int = 500, elements: Map<Post, Element> = Post.entries.associateWith { it.element }, canMeddle: Boolean = false, chases: Boolean = true, touch: (Random) -> Timing): Float {
         return (1..times).count { seed ->
             val luck = Random(seed)
-            var now = Battle.begin(listOf(rival), emptyMap(), strength)
-            while (now.ending == null) now = if (now.turn!!.isOurs) now.play(if (isWise) now.wisely() else Command.Fight(now.targets.first()), luck, touch(luck))!!.after
+            var now = Battle.begin(listOf(rival), strength, elements, canMeddle = canMeddle)
+            while (now.ending == null) now = if (now.turn!!.isOurs) now.play(if (isWise) now.wisely(chases) else Command.Fight(now.targets.first()), luck, touch(luck))!!.after
             else now.threaten(luck)!!.let { now.playRival(luck, it, List(it.blows) { touch(luck) })!!.after }
             now.ending == Ending.WON
         } / times.toFloat()
-    }
-
-    private fun Battle.wisely(): Command {
-        val weakest = band.filter { it.isUp }.minBy { it.life.toFloat() / it.stats.life }
-        return when {
-            can(Command.Cheer) && band.count { it.isUp && it.life < it.stats.life * 0.6f } >= 3 -> Command.Cheer
-            !canCast -> Command.Fight(targets.first())
-            magic == Magic.FIRE -> Command.Cast(targets.first())
-            magic == Magic.WATER && weakest.life < weakest.stats.life * 0.6f -> Command.Cast(weakest.id)
-            magic == Magic.EARTH && turn!!.guarded <= round -> Command.Cast()
-            magic == Magic.AIR -> Command.Cast()
-            magic == Magic.SACRED && magicTargets.isNotEmpty() -> Command.Cast(magicTargets.first())
-            else -> Command.Fight(targets.first())
-        }
     }
 
     private val off: (Random) -> Timing = { Timing.MISS }
@@ -159,14 +174,14 @@ class GrowthTest {
         for ((venue, stats) in usual) {
             val strength = strengthAt(venue)
             val rival = Rival("", stats)
-            val boss = Rival("", stats.copy(life = stats.life * 17 / 10, attack = stats.attack * 13 / 10), final = "x")
+            val boss = bosses.getValue(venue)
             val careless = wins(rival, strength, isWise = false, touch = off)
             val wise = wins(rival, strength, isWise = true, touch = learning)
-            val bossCareless = wins(boss, strength, isWise = false, touch = off)
-            val bossLearning = wins(boss, strength, isWise = false, touch = learning)
-            val bossWise = wins(boss, strength, isWise = true, touch = learning)
-            val bossWiseOff = wins(boss, strength, isWise = true, touch = off)
-            val bossUntouched = wins(boss, strength, isWise = true) { Timing.NONE }
+            val bossCareless = wins(boss, strength, canMeddle = Meddler.comesTo(venue), isWise = false, touch = off)
+            val bossLearning = wins(boss, strength, canMeddle = Meddler.comesTo(venue), isWise = false, touch = learning)
+            val bossWise = wins(boss, strength, canMeddle = Meddler.comesTo(venue), isWise = true, touch = learning)
+            val bossWiseOff = wins(boss, strength, canMeddle = Meddler.comesTo(venue), isWise = true, touch = off)
+            val bossUntouched = wins(boss, strength, canMeddle = Meddler.comesTo(venue), isWise = true) { Timing.NONE }
             println("$venue level ${strength.level(Post.SINGER)}: careless $careless wise $wise, boss: careless $bossCareless learning $bossLearning wise $bossWise, wise off the beat $bossWiseOff, wise without touches $bossUntouched")
             checks += {
                 assertTrue("$venue", careless in 0.05f..0.75f && wise > 0.95f)
@@ -174,6 +189,18 @@ class GrowthTest {
             }
         }
         checks.forEach { it() }
+    }
+
+    @Test
+    fun makingWhoLooksLeaveIsWorthATurn() {
+        val one = { element: Element -> Post.entries.associateWith { element } }
+        val usually = Post.entries.associateWith { it.element }
+        val chances = listOf(Triple("fire", one(Element.FIRE), learning), Triple("sacred", one(Element.SACRED), learning), Triple("usual, off the beat", usually, off)).map { (name, elements, touch) ->
+            fun rate(chases: Boolean) = wins(bosses.getValue(Venue.CLUB), strengthAt(Venue.CLUB), isWise = true, times = 1_500, elements = elements, canMeddle = true, chases = chases, touch = touch)
+            Triple(name, rate(chases = true), rate(chases = false))
+        }
+        println("leaves or stays: $chances")
+        assertEquals(emptyList<Any>(), chances.filter { (_, leaves, stays) -> leaves <= stays })
     }
 
     @Test
@@ -198,14 +225,28 @@ class GrowthTest {
                 val stars = maxOf(venue.stars, chapter.gig.number)
                 val fans = Venue.entries.filter { it < venue }.sumOf { it.fans * 9L }
                 val strength = Strength(stars, Post.entries.associateWith { Evolution.of(stars) }, Post.entries.associateWith { learned.toInt() }, fans)
-                val careless = wins(rival, strength, isWise = false, touch = off, times = 200)
-                val wise = wins(rival, strength, isWise = true, touch = learning, times = 200)
+                val careless = wins(rival, strength, isWise = false, canMeddle = Meddler.comesTo(venue), touch = off, times = 200)
+                val wise = wins(rival, strength, isWise = true, canMeddle = Meddler.comesTo(venue), touch = learning, times = 200)
                 println("$share ${chapter.key} ${rival.id} level ${strength.level(Post.SINGER)}: careless $careless wise $wise")
                 if (wise < LEAST_WISE || careless > 0.75f) wrong += "${rival.id} $share: careless $careless, wise $wise"
                 learned += rival.worth * share
             }
         }
         assertEquals(emptyList<String>(), wrong)
+    }
+
+    /** Whatever the player chooses, the bosses can be beaten, also without gifts. Without somebody who heals it is hard at the end. */
+    @Test
+    fun aBandOfASingleElementCanAlsoWin() {
+        val chances = listOf(Venue.GARAGE, Venue.FESTIVAL).flatMap { venue ->
+            val boss = bosses.getValue(venue)
+            Element.entries.map { element ->
+                // With the best of both ways: for who hits with little, making who looks leave isn't always worth it
+                "$venue $element" to listOf(true, false).maxOf { wins(boss, strengthAt(venue), isWise = true, canMeddle = Meddler.comesTo(venue), chases = it, times = 1_000, elements = Post.entries.associateWith { element }, touch = learning) }
+            }
+        }
+        println(chances)
+        assertEquals(emptyList<Any>(), chances.filter { it.second < if ("GARAGE" in it.first) 0.3f else 0.05f })
     }
 
     private companion object {

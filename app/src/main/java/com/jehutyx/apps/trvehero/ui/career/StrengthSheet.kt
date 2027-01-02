@@ -27,6 +27,7 @@ import com.jehutyx.apps.trvehero.ui.components.Hint
 import com.jehutyx.apps.trvehero.ui.components.SegmentBar
 import com.jehutyx.apps.trvehero.ui.components.Sheet
 import com.jehutyx.apps.trvehero.ui.components.neonPanel
+import com.jehutyx.apps.trvehero.ui.game.said
 import com.jehutyx.apps.trvehero.ui.theme.Neon
 import kotlin.math.roundToInt
 
@@ -51,7 +52,7 @@ private fun MemberStrength(band: Band, post: Post, strength: Strength) = Column(
         Text(member.name, Modifier.weight(1f), color = Neon.Text, style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.strength_level, strength.level(post)), color = Neon.Solar, style = MaterialTheme.typography.labelLarge)
     }
-    Hint("${post.said()} · ${member.tool.said(member.evolution)}")
+    Hint("${post.said()} · ${member.tool.said(member.evolution)} · ${member.element.said()}")
     SegmentBar({ Level.progress(band.experience[post] ?: 0) }, blocks = 20, color = Neon.Solar)
     FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) {
         Text(stringResource(R.string.strength_life, stats.life), color = Neon.Green, style = MaterialTheme.typography.labelLarge)

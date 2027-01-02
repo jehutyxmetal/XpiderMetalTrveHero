@@ -68,6 +68,7 @@ import com.jehutyx.apps.trvehero.data.career.SongPreparer
 import com.jehutyx.apps.trvehero.data.library.LibraryRepository
 import com.jehutyx.apps.trvehero.data.library.SongRequests
 import com.jehutyx.apps.trvehero.data.prefs.GameSettingsRepository
+import com.jehutyx.apps.trvehero.data.prefs.Languages
 import com.jehutyx.apps.trvehero.ui.career.BandScreen
 import com.jehutyx.apps.trvehero.ui.career.CareerScreen
 import com.jehutyx.apps.trvehero.ui.career.CareersScreen
@@ -86,6 +87,8 @@ import com.jehutyx.apps.trvehero.ui.game.GameScreen
 import com.jehutyx.apps.trvehero.ui.game.GameViewModel
 import com.jehutyx.apps.trvehero.ui.game.OptionsScreen
 import com.jehutyx.apps.trvehero.ui.game.Wordmark
+import com.jehutyx.apps.trvehero.ui.story.BossScreen
+import com.jehutyx.apps.trvehero.ui.story.BossesScreen
 import com.jehutyx.apps.trvehero.ui.story.StoryScreen
 import com.jehutyx.apps.trvehero.ui.story.StoryViewModel
 import com.jehutyx.apps.trvehero.ui.theme.LocalBackstage
@@ -103,10 +106,14 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var settings: GameSettingsRepository
     @Inject lateinit var preparer: SongPreparer
 
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(Languages.dressed(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Otherwise it was already taken, before the activity was made again
         if (savedInstanceState == null) requests.take(intent)
+        // What the songs without an artist say may be in another language now
+        else library.refresh()
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         setContent {
@@ -166,7 +173,7 @@ private fun Screens(requests: SongRequests, preparer: SongPreparer, onExit: () -
 @Composable
 private fun Destinations(navigation: NavHostController, open: (String) -> Unit, onExit: () -> Unit) {
     NavHost(navigation, startDestination = GAME) {
-        composable(GAME) { GameScreen(hiltViewModel(), onExit = onExit, onOpenOptions = { open(OPTIONS) }, onOpenRecords = { open(RECORDS) }, onOpenCareer = { open(CAREER) }, onEdit = { track, instrument, level -> open("$EDITOR/${track.id}/${instrument.name}/${level.name}") }) }
+        composable(GAME) { GameScreen(hiltViewModel(), onExit = onExit, onOpenOptions = { open(OPTIONS) }, onOpenRecords = { open(RECORDS) }, onOpenBosses = { open(BOSSES) }, onOpenCareer = { open(CAREER) }, onEdit = { track, instrument, level -> open("$EDITOR/${track.id}/${instrument.name}/${level.name}") }) }
         composable("$EDITOR/{${EditorViewModel.TRACK}}/{${EditorViewModel.INSTRUMENT}}/{${EditorViewModel.LEVEL}}") {
             EditorScreen(
                 hiltViewModel(),
@@ -175,7 +182,7 @@ private fun Destinations(navigation: NavHostController, open: (String) -> Unit, 
             )
         }
         composable("$TEST/{${GameViewModel.TRACK}}/{${GameViewModel.INSTRUMENT}}/{${GameViewModel.LEVEL}}/{${GameViewModel.FROM}}") {
-            GameScreen(hiltViewModel(), onExit = { if (navigation.currentDestination?.route?.startsWith(TEST) == true) navigation.popBackStack() }, onOpenOptions = {}, onOpenRecords = {}, onOpenCareer = {}, onEdit = { _, _, _ -> })
+            GameScreen(hiltViewModel(), onExit = { if (navigation.currentDestination?.route?.startsWith(TEST) == true) navigation.popBackStack() }, onOpenOptions = {}, onOpenRecords = {}, onOpenBosses = {}, onOpenCareer = {}, onEdit = { _, _, _ -> })
         }
         composable(CAREER) {
             CareerScreen(hiltViewModel(), { open("$GIG/${it.key}") }, onOpenShop = { open(SHOP) }, onOpenBand = { open(BAND) }, onOpenCareers = { open(CAREERS) }, onOpenStory = { gig -> open(if (gig == null) STORY else "$STORY?${StoryViewModel.GIG}=${gig.key}") }, onBack = { navigation.popBackStack(CAREER, inclusive = true) })
@@ -202,10 +209,12 @@ private fun Destinations(navigation: NavHostController, open: (String) -> Unit, 
             GigScreen(hiltViewModel(), onPlay = { gig, level -> open("$STAGE/${gig.key}/${level.name}") }, onBack = { navigation.popBackStack(CAREER, inclusive = false) })
         }
         composable("$STAGE/{${GameViewModel.GIG}}/{${GameViewModel.LEVEL}}") {
-            GameScreen(hiltViewModel(), onExit = { navigation.popBackStack(CAREER, inclusive = false) }, onOpenOptions = {}, onOpenRecords = {}, onOpenCareer = {}, onEdit = { _, _, _ -> })
+            GameScreen(hiltViewModel(), onExit = { navigation.popBackStack(CAREER, inclusive = false) }, onOpenOptions = {}, onOpenRecords = {}, onOpenBosses = {}, onOpenCareer = {}, onEdit = { _, _, _ -> })
         }
         composable(OPTIONS) { OptionsScreen(hiltViewModel(), onOpenFolders = { open(FOLDERS) }, onOpenBackup = { open(BACKUP) }, onBack = { navigation.popBackStack(OPTIONS, inclusive = true) }) }
         composable(RECORDS) { GameRecordsScreen(hiltViewModel(), onBack = { navigation.popBackStack(RECORDS, inclusive = true) }) }
+        composable(BOSSES) { BossesScreen(hiltViewModel(), onOpen = { open("$BOSS/${it.name}") }, onBack = { navigation.popBackStack(BOSSES, inclusive = true) }) }
+        composable("$BOSS/{$BOSS}") { BossScreen(hiltViewModel(), it.arguments?.getString(BOSS), onBack = { navigation.popBackStack(BOSSES, inclusive = false) }) }
         composable(FOLDERS) { FoldersScreen(hiltViewModel(), onBack = { navigation.popBackStack(FOLDERS, inclusive = true) }) }
         composable(BACKUP) { BackupScreen(hiltViewModel(), onBack = { navigation.popBackStack(BACKUP, inclusive = true) }) }
     }
@@ -247,6 +256,8 @@ private fun Context.openAppSettings() =
 private const val GAME = "game"
 private const val OPTIONS = "options"
 private const val RECORDS = "records"
+private const val BOSSES = "bosses"
+private const val BOSS = "boss"
 private const val FOLDERS = "folders"
 private const val BACKUP = "backup"
 private const val CAREER = "career"

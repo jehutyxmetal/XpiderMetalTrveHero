@@ -50,11 +50,7 @@ Una ficha por cada uno. Copia la ficha si hay más.
 | Ataque | 34 |
 | Velocidad | 11 |
 | Turnos por ronda | 2 |
-| Simpatía que necesita | 100 |
-| Regalo que más le gusta | `demo` |
-| Pista del regalo en el diálogo | «Ni una copia para mi casa…» |
-| Regalo que deja al final | `copal` |
-| Debilidades **(por programar)** |  |
+| Debilidad |  |
 | Resistencias **(por programar)** |  |
 | Comandos que usa | `ATACAR`, `ARREMETER` |
 
@@ -81,13 +77,11 @@ Aparece después del último concierto del Festival.
 | Figura (número o `nueva`, y cómo se ve) | 87 |
 | Tamaño: normal, grande o enorme **(por programar)** |  |
 | Dificultad: fácil, media, difícil o brutal | brutal |
-| Vida | 750 |
-| Ataque | 44 |
+| Vida | 900 |
+| Ataque | 60 |
 | Velocidad | 11 |
 | Turnos por ronda | 2 |
-| ¿Se puede hacer amigo? Simpatía que necesita | sí, 100 |
-| Regalo que más le gusta | `demo`. Pista: «Ni un demo me ha llegado a la oficina.» |
-| Debilidades **(por programar)** |  |
+| Debilidad | aire |
 | Resistencias **(por programar)** |  |
 | Qué gana la banda al vencerlo | Nadie vuelve a clausurar un concierto |
 
@@ -113,9 +107,9 @@ capitulo: FESTIVAL-2 | empieza: festival_concierto3
 capitulo: FESTIVAL-2 | empieza: festival_jefe | cuando: despues
 
 personaje: inspector | nombre: El inspector | figura: 57
-rival: inspector | vida: 440 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | premio: copal
+rival: inspector | vida: 440 | ataque: 34 | velocidad: 11 | turnos: 2
 personaje: moreno | nombre: El Moreno | figura: 87
-rival: moreno | vida: 750 | ataque: 44 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: copal
+rival: moreno | vida: 900 | ataque: 60 | velocidad: 11 | turnos: 2 | cada: 3
 ```
 
 ### Antes del concierto 1
@@ -146,17 +140,11 @@ BAJISTA: Usted nos avisó. Usted ya se sabe las canciones.
 inspector: Me sé las canciones y me sé el reglamento. Y solo uno de los dos me paga la renta.
 VOCALISTA: ¿Y cuál tararea?
 inspector: Cien fojas escribiendo sobre su música, y ni una copia para mi casa… ¡Basta! ¡Procedo!
-pelea: inspector | gana: festival2_gana | amigo: festival2_amigo | pierde: festival2_pierde
+pelea: inspector | gana: festival2_gana | pierde: festival2_pierde
 
 # festival2_gana
 fondo: FESTIVAL-1
 inspector: Se me mojó la orden. Una orden mojada no vale. Artículo nueve.
-sigue: festival2_listo
-
-# festival2_amigo
-fondo: FESTIVAL-1
-NARRADOR: El inspector guarda el demo en la guayabera, del lado del corazón. Luego rompe la foja cien.
-inspector: Renuncio. ¿Dónde se aplaude?
 sigue: festival2_listo
 
 # festival2_pierde
@@ -199,7 +187,7 @@ GUITARRISTA: Todo esto… ¿por una canción?
 moreno: ¡Todo esto por el ORDEN! ¡Sellos! ¡Fuerza pública! ¡Mi micrófono!
 NARRADOR: Detrás de {banda}, alguien del público empieza a marcar el ritmo con las palmas. Luego otro. Luego todos.
 LIDER: Una más. La última.
-pelea: moreno | gana: final_gana | amigo: final_amigo | pierde: final_pierde
+pelea: moreno | gana: final_gana | pierde: final_pierde
 
 # final_gana
 fondo: FESTIVAL-2
@@ -207,14 +195,6 @@ NARRADOR: El sello más grande se rompe a la mitad. El Moreno busca su discurso,
 moreno: ¿Y ahora qué hacen?
 VOCALISTA: Ahora viene la otra.
 NARRADOR: El Moreno se queda de pie en medio de la gente. Sin querer, mueve la cabeza a tiempo.
-sigue: final_todos
-
-# final_amigo
-fondo: FESTIVAL-2
-NARRADOR: El Moreno le da vueltas al casete. Tiene su nombre, escrito a mano.
-moreno: No rima con nada, mi nombre… Y aun así lo intentaron.
-moreno: Queda sin efecto la clausura. Queda sin efecto todo. ¿Cómo va el coro?
-VIENTOS: Es fácil. Es puro grito.
 sigue: final_todos
 
 # final_pierde

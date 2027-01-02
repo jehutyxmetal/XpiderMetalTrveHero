@@ -50,11 +50,7 @@ Una ficha por cada uno. Copia la ficha si hay más.
 | Ataque |  |
 | Velocidad |  |
 | Turnos por ronda |  |
-| Simpatía que necesita |  |
-| Regalo que más le gusta |  |
-| Pista del regalo en el diálogo |  |
-| Regalo que deja al final |  |
-| Debilidades **(por programar)** |  |
+| Debilidad |  |
 | Resistencias **(por programar)** |  |
 | Comandos que usa | `ATACAR`, `ARREMETER` |
 
@@ -81,15 +77,13 @@ Opcional. Si este lugar no tiene jefe, escribe «sin jefe» en la clave y borra 
 | Figura (número o `nueva`, y cómo se ve) | 75 |
 | Tamaño: normal, grande o enorme **(por programar)** |  |
 | Dificultad: fácil, media, difícil o brutal | difícil |
-| Vida | 525 |
-| Ataque | 36 |
+| Vida | 600 |
+| Ataque | 43 |
 | Velocidad | 11 |
 | Turnos por ronda | 2 |
-| ¿Se puede hacer amigo? Simpatía que necesita | sí, 100 |
-| Regalo que más le gusta | `pan`. Pista: «No he parado ni por un pan.» |
-| Debilidades **(por programar)** |  |
+| Debilidad | tierra |
 | Resistencias **(por programar)** |  |
-| Qué gana la banda al vencerlo | El regalo `cafe` y el paso al siguiente lugar |
+| Qué gana la banda al vencerlo | Dos caguamas, poder invocarlo y el paso al siguiente lugar |
 
 **Ataques.** Ya trae los cuatro, que usa por turnos. Están en su [ficha](LEEME.md#ficha-técnica-de-los-jefes).
 
@@ -105,11 +99,11 @@ capitulo: CLUB-1 | empieza: club_concierto2
 capitulo: CLUB-2 | empieza: club_concierto3
 
 personaje: madre | nombre: La madre | figura: 83
-rival: madre | vida: 525 | ataque: 36 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: vela
+rival: madre | vida: 600 | ataque: 43 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: notas | nombre: Don notas | figura: 77
-rival: notas | vida: 525 | ataque: 36 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: copal
+rival: notas | vida: 600 | ataque: 43 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: motosimio | nombre: El motosimio | figura: 75
-rival: motosimio | vida: 525 | ataque: 36 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: cafe
+rival: motosimio | vida: 600 | ataque: 43 | velocidad: 11 | turnos: 2 | cada: 3
 ```
 
 ### Antes del concierto 1
@@ -125,16 +119,11 @@ BATERISTA: Bajito no nos sale.
 madre: Yo cierro los ojos y solo pido una cosa: que alguien llegue con pan para los niños, y no con escándalo.
 LIDER: No venimos a faltarle al respeto a nadie.
 madre: Entonces no les va a doler una purificadita.
-pelea: madre | gana: club_gana | amigo: club_amigo | pierde: club_pierde
+pelea: madre | gana: club_gana | pierde: club_pierde
 
 # club_gana
 fondo: CLUB-0
 madre: No se les sale nada… Será que no traían nada malo. Toquen, pero a la hora de misa, ni una nota.
-sigue: club_listo
-
-# club_amigo
-fondo: CLUB-0
-madre: Los niños ya están comiendo. Dicen que si pueden ir a oírlos. Y yo… voy a cuidarlos.
 sigue: club_listo
 
 # club_pierde
@@ -160,17 +149,11 @@ VIENTOS: Qué bien suena. Lástima que nos quiera correr.
 notas: Ustedes gritan. Yo hago llorar. ¿Cuándo han hecho llorar a alguien?
 GUITARRISTA: Nuestro vecino lloraba.
 notas: Treinta años tocando, y los jóvenes ni me dejan una grabación de lo que hacen. ¡Pues que hable la música!
-pelea: notas | gana: club2_gana | amigo: club2_amigo | pierde: club2_pierde
+pelea: notas | gana: club2_gana | pierde: club2_pierde
 
 # club2_gana
 fondo: CLUB-1
 notas: Me ganaron en volumen. En sentimiento lo dejamos en empate.
-sigue: club2_listo
-
-# club2_amigo
-fondo: CLUB-1
-notas: A ver este demo… Aquí, en medio, falta un acordeón. ¿Me prestan el segundo coro?
-VOCALISTA: Le prestamos hasta el tercero.
 sigue: club2_listo
 
 # club2_pierde
@@ -197,17 +180,12 @@ motosimio: ¡Nadie le gana a mi escape! ¡Le quité el silenciador, el filtro y 
 BAJISTA: ¿Los frenos?
 motosimio: ¡Hacían ruido del aburrido! Llevo dando vueltas desde ayer. No he parado ni por un pan.
 LIDER: Hay gente cruzando la plaza. Hay que pararlo ya.
-pelea: motosimio | gana: club3_gana | amigo: club3_amigo | pierde: club3_pierde
+pelea: motosimio | gana: club3_gana | pierde: club3_pierde
 
 # club3_gana
 fondo: CLUB-2
 NARRADOR: La moto se apaga con un pujido. La plaza entera oye el silencio y le aplaude.
 motosimio: Nunca me habían aplaudido… y fue por callarme.
-sigue: club3_listo
-
-# club3_amigo
-fondo: CLUB-2
-motosimio: ¿Y si acelero en el coro? Una vez. Afinado. Lo prometo, con la boca llena.
 sigue: club3_listo
 
 # club3_pierde

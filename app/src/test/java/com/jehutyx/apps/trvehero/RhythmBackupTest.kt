@@ -4,6 +4,8 @@ import com.jehutyx.apps.trvehero.core.game.Drum
 import com.jehutyx.apps.trvehero.core.game.EditedLevel
 import com.jehutyx.apps.trvehero.core.game.RhythmBackup
 import com.jehutyx.apps.trvehero.core.game.RhythmName
+import com.jehutyx.apps.trvehero.core.game.SavedCareer
+import com.jehutyx.apps.trvehero.core.game.SavedGame
 import com.jehutyx.apps.trvehero.core.game.SongHits
 import com.jehutyx.apps.trvehero.core.game.SoundHit
 import java.io.ByteArrayOutputStream
@@ -27,18 +29,32 @@ class RhythmBackupTest {
     // More than 64 KB, with letters that are not English
     private val edited = EditedLevel("Años de Hielo", "Mörk", 215_000, "DRUMS", "HARD", List(9_000) { "${it * 20},1,0" }.joinToString(";"))
 
+    private val game = SavedGame(
+        mapOf("hold" to "TAP", "recent_songs" to "7,8", "beaten_bosses" to "KEKAS\nUBER"),
+        listOf(
+            SavedCareer(mapOf("id" to "1", "name" to "Años de Hielo", "image" to "123.png"), listOf(mapOf("bandId" to "1", "gig" to "GARAGE-0", "songs" to "7")), mapOf("bandId" to "1", "endings" to "a:WON")),
+            SavedCareer(mapOf("id" to "4", "name" to "Otra"), emptyList(), null)
+        ),
+        listOf(mapOf("trackId" to "8", "level" to "HARD", "score" to "900")), listOf(mapOf("id" to "7", "title" to "Uno", "artist" to "A", "durationMs" to "1000"))
+    )
+    private val picture = ByteArray(300) { (it * 7).toByte() }
+
     private fun SongHits.bytes() = ByteArrayOutputStream().also(::write).toByteArray()
 
-    private fun backup(content: ByteArray = song.bytes()): ByteArray {
+    private fun backup(content: ByteArray = song.bytes(), pictureName: String = "123.png"): ByteArray {
+        val drawn = folder.root.resolve(pictureName).apply { writeBytes(picture) }
         val file = folder.root.resolve("$name").apply { writeBytes(content) }
-        return ByteArrayOutputStream().also { RhythmBackup.write(it, listOf(file), listOf(edited)) }.toByteArray()
+        return ByteArrayOutputStream().also { RhythmBackup.write(it, listOf(file), listOf(edited), game, listOf(drawn)) }.toByteArray()
     }
 
     private class Found {
         val rhythms = ArrayList<Pair<RhythmName, SongHits?>>()
         val edited = ArrayList<EditedLevel>()
 
-        fun read(bytes: ByteArray) = RhythmBackup.read(bytes.inputStream(), { name, hits -> rhythms += name to hits }, edited::add)
+        var game: SavedGame? = null
+        val pictures = HashMap<String, ByteArray>()
+
+        fun read(bytes: ByteArray) = RhythmBackup.read(bytes.inputStream(), { name, hits -> rhythms += name to hits }, edited::add, { game = it }, pictures::put)
     }
 
     @Test
@@ -47,6 +63,8 @@ class RhythmBackupTest {
         assertEquals(listOf(edited), found.edited)
         assertEquals(name, found.rhythms.single().first)
         assertArrayEquals(song.bytes(), found.rhythms.single().second!!.bytes())
+        assertEquals(game, found.game)
+        assertArrayEquals(picture, found.pictures.getValue("123.png"))
     }
 
     @Test
@@ -63,8 +81,17 @@ class RhythmBackupTest {
         // A cut one gives nothing that is not whole
         val whole = backup()
         val found = Found()
-        assertThrows(IOException::class.java) { found.read(whole.copyOf(whole.size * 3 / 4)) }
+        // In the middle of the rhythm, which is the last one
+        val cut = String(whole, Charsets.ISO_8859_1).indexOf("$name") + 100
+        assertThrows(IOException::class.java) { found.read(whole.copyOf(cut)) }
         assertTrue(found.rhythms.isEmpty())
+        // And what was before is not lost
+        assertEquals(game, found.game)
+    }
+
+    @Test
+    fun aPictureGoesOnlyWhereTheyAre() {
+        for (name in listOf("other.png", "1.txt")) assertTrue(Found().apply { read(backup(pictureName = name)) }.pictures.isEmpty())
     }
 
     @Test
