@@ -108,9 +108,10 @@ internal class PixelPlayers(private val cast: ImageBitmap, private val tools: Im
      * @param isLeft whether what they play goes to the left
      * @param fury how strong it is, from 0 to 1. With it what they play is the sacred one, and [element] surrounds them
      * @param isLeader with a crown
+     * @param edge what the instrument is full of
      */
-    fun DrawScope.drawPlayer(member: Member, x: Float, floor: Float, half: Int, beat: Float, energy: Float, pulse: Float = 0f, isLeft: Boolean = false, filter: ColorFilter? = null, fury: Float = 0f, element: Element = Element.FIRE, timeMs: Float = 0f, isLeader: Boolean = false) {
-        if (fury > 0.5f && member.evolution != Evolution.CELESTIAL) return drawPlayer(member.copy(evolution = Evolution.CELESTIAL), x, floor, half, beat, energy, pulse, isLeft, filter, fury, element, timeMs, isLeader)
+    fun DrawScope.drawPlayer(member: Member, x: Float, floor: Float, half: Int, beat: Float, energy: Float, pulse: Float = 0f, isLeft: Boolean = false, filter: ColorFilter? = null, fury: Float = 0f, element: Element = Element.FIRE, timeMs: Float = 0f, isLeader: Boolean = false, edge: Edge? = null) {
+        if (fury > 0.5f && member.evolution != Evolution.CELESTIAL) return drawPlayer(member.copy(evolution = Evolution.CELESTIAL), x, floor, half, beat, energy, pulse, isLeft, filter, fury, element, timeMs, isLeader, edge)
         val hold = member.tool.hold
         // Twice in each beat, or once if the song is calm
         val isSecond = (beat * if (energy > 0.35f) 2f else 1f).toInt() % 2 != 0
@@ -134,11 +135,11 @@ internal class PixelPlayers(private val cast: ImageBitmap, private val tools: Im
                     scale(half * (40f + 8f * pulse) / LIGHT, half * (34f + 8f * pulse) / LIGHT, Offset.Zero)
                 }) { drawCircle(light, LIGHT, Offset.Zero) }
             }
-            if (hold.isBehind) drawTool(member, hold, half, 0, 1f, filter)
+            if (hold.isBehind) drawTool(member, hold, half, 0, 1f, filter, edge)
             val column = if (isSinging && energy > 0.5f && (beat / 2).toInt() % 2 != 0) ARMS_UP else PLAY
             // The nod is of the body: the feet go a little under the floor
             drawCell(who, cell, column, row, hold.shift * half, nod + half * 2 - jump, half.toFloat(), if (isSinging && timeMs > 0f && fury in 0.3f..0.7f) Change else filter)
-            if (!hold.isBehind) drawTool(member, hold, half, nod / 2 - if (member.tool.hasSticks) 0 else jump, if (member.tool == Tool.ACCORDION && isSecond) 0.84f else 1f, filter)
+            if (!hold.isBehind) drawTool(member, hold, half, nod / 2 - if (member.tool.hasSticks) 0 else jump, if (member.tool == Tool.ACCORDION && isSecond) 0.84f else 1f, filter, edge)
             // The feathers are already a crown
             if (isLeader && !isWarrior) drawCrown(hold.shift * half, nod + half * 2 - jump - (Tall[member.who] + 1) * half, half)
             hold.hands.forEachIndexed { index, hand ->
@@ -158,8 +159,9 @@ internal class PixelPlayers(private val cast: ImageBitmap, private val tools: Im
      * Who hits with what it plays: a guitar is an axe, the drums fall on the others, and a microphone is a whip.
      *
      * @param part until 1 it runs with it up and brings it down. It lands at 1, and goes on a bit after it
+     * @param edge what the instrument is full of
      */
-    fun DrawScope.drawBlow(member: Member, x: Float, floor: Float, half: Int, part: Float, isLeft: Boolean = false, filter: ColorFilter? = null) {
+    fun DrawScope.drawBlow(member: Member, x: Float, floor: Float, half: Int, part: Float, isLeft: Boolean = false, filter: ColorFilter? = null, edge: Edge? = null) {
         val tool = member.tool
         val grip = tool.grip
         val isUp = part < SWINGS_AT
@@ -186,7 +188,7 @@ internal class PixelPlayers(private val cast: ImageBitmap, private val tools: Im
                 translate(handX.roundToInt().toFloat(), handY.roundToInt().toFloat())
                 // In steps, as what is drawn by hand
                 rotate((turn / 7.5f).roundToInt() * 7.5f - rest, Offset.Zero)
-            }) { drawCell(tools, TOOL, member.evolution.ordinal, tool.ordinal, (TOOL.width / 2 - grip.gripX) * dot, (TOOL.height - grip.gripY) * dot, dot.toFloat(), filter, alpha) }
+            }) { drawEdged(edge.takeIf { alpha == 1f }, member, (TOOL.width / 2 - grip.gripX) * dot, (TOOL.height - grip.gripY) * dot, dot, filter ?: if (alpha < 1f) edge?.let { Edges.washOf(it) } else null, alpha) }
             val isFalling = swing > 0f && after < 0.12f
             when {
                 tool == Tool.MICROPHONE -> {
@@ -236,15 +238,30 @@ internal class PixelPlayers(private val cast: ImageBitmap, private val tools: Im
     fun DrawScope.drawTool(tool: Tool, evolution: Evolution, x: Float, floor: Float, dot: Int, filter: ColorFilter? = null) =
         drawCell(tools, TOOL, evolution.ordinal, tool.ordinal, x.roundToInt(), floor.roundToInt(), dot.toFloat(), filter)
 
-    private fun DrawScope.drawTool(member: Member, hold: Hold, half: Int, lift: Int, wide: Float, filter: ColorFilter?) {
+    private fun DrawScope.drawTool(member: Member, hold: Hold, half: Int, lift: Int, wide: Float, filter: ColorFilter?, edge: Edge?) {
         // The ones with a bell already go down
         val isUpsideDown = member.tool == Tool.FLUTE && member.evolution != Evolution.NORDIC
         // Whole, for all of its dots to be the same
-        val dot = (half * hold.size).roundToInt().coerceAtLeast(1).toFloat()
+        val dot = (half * hold.size).roundToInt().coerceAtLeast(1)
         // Its last rows are the lowest part, also when it is turned around
-        val floor = hold.floor * half + lift - if (isUpsideDown) (FLUTE_TALL * dot).roundToInt() else 0
+        val floor = hold.floor * half + lift - if (isUpsideDown) FLUTE_TALL * dot else 0
         withTransform({ scale(wide, if (isUpsideDown) -1f else 1f, Offset(hold.x * half.toFloat(), floor.toFloat())) }) {
-            drawCell(tools, TOOL, member.evolution.ordinal, member.tool.ordinal, hold.x * half, floor, dot, filter)
+            drawEdged(edge, member, hold.x * half, floor, dot, filter)
+        }
+    }
+
+    /** What somebody plays, with the element that it is full of. */
+    private fun DrawScope.drawEdged(edge: Edge?, member: Member, x: Int, floor: Int, dot: Int, filter: ColorFilter?, alpha: Float = 1f) {
+        fun put(right: Int, down: Int, filter: ColorFilter?) = drawCell(tools, TOOL, member.evolution.ordinal, member.tool.ordinal, x + right, floor + down, dot.toFloat(), filter, alpha)
+        if (edge == null) return put(0, 0, filter)
+        val middle = Offset(x.toFloat(), floor - TOOL.height * dot / 2f)
+        val wide = TOOL.width * dot * 0.8f
+        val tall = TOOL.height * dot * 0.85f
+        with(Edges) {
+            drawOutline(edge, middle, wide, tall, dot) { right, down, color -> put(right, down, color) }
+            put(0, 0, filter)
+            if (filter == null) put(0, 0, washOf(edge))
+            drawBits(edge, middle, wide, tall, dot)
         }
     }
 

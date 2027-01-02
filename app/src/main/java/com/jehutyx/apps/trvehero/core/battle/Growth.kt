@@ -37,9 +37,9 @@ data class Strength(val stars: Int = 0, val evolutions: Map<Post, Evolution> = e
 
     fun of(post: Post): Stats {
         val learned = level(post) - 1
-        val blow = (1f + 0.03f * learned) * (1f + TOOLS[(evolutions[post] ?: Evolution.COMMON).ordinal])
+        val blow = (1f + BLOW * learned) * (1f + TOOLS[(evolutions[post] ?: Evolution.COMMON).ordinal])
         return Stats.of(post).run {
-            copy(life = (life * (1f + 0.01f * stars) * (1f + 0.02f * learned)).roundToInt(), attack = (attack * blow).roundToInt(), magic = (magic * blow).roundToInt())
+            copy(energy = energy + learned, life = (life * (1f + 0.01f * stars) * (1f + LIFE * learned)).roundToInt(), attack = (attack * blow).roundToInt(), magic = (magic * blow).roundToInt())
         }
     }
 
@@ -49,27 +49,34 @@ data class Strength(val stars: Int = 0, val evolutions: Map<Post, Evolution> = e
     companion object {
         const val FEWEST_FANS = 10L
 
+        /** What each level adds to the life, and to the attack and the magic. And one more of energy. */
+        private const val LIFE = 0.035f
+        private const val BLOW = 0.03f
+
         /** What each evolution adds. */
         private val TOOLS = floatArrayOf(0f, 0.08f, 0.16f, 0.25f, 0.35f)
     }
 }
 
-/** What is left of a battle. @property fallen those who were down at the end @property beers that somebody gives to the band, to raise them */
-data class Spoils(val experience: Map<Post, Int>, val fallen: Set<Post> = emptySet(), val beers: Int = 0) {
+/** What is left of a battle. @property fallen those who were down at the end @property beers that somebody gives to the band, to raise them @property item that the rivals left @property used those of the band that are gone @property worn how the band goes on, after a fight of the streets. Null if it was another one, which changes nothing */
+data class Spoils(val experience: Map<Post, Int>, val fallen: Set<Post> = emptySet(), val beers: Int = 0, val money: Int = 0, val item: Item? = null, val used: Map<Item, Int> = emptyMap(), val worn: Map<Post, Worn>? = null) {
     companion object {
         private const val LOST = 0.3f
         private const val FALLEN = 0.5f
         private const val BEERS_WON = 2
         private const val BEERS_LOST = 1
 
-        /** Who fell learns half, and when it is lost, all learn only a part. */
-        fun of(battle: Battle): Spoils? {
+        /** Who fell learns half, and when it is lost, all learn only a part. @param prize only for who wins */
+        fun of(battle: Battle, prize: Prize = Prize()): Spoils? {
             val ending = battle.ending ?: return null
             val isLost = ending == Ending.LOST
-            val worth = battle.rivals.sumOf { it.worth } * if (isLost) LOST else 1f
+            val worth = battle.rivals.sumOf { it.worth } * (if (isLost) LOST else 1f)
             return Spoils(
                 battle.band.associate { Post.entries[it.id] to (worth * if (it.isDown && !isLost) FALLEN else 1f).roundToInt() },
-                battle.band.filter { it.isDown }.mapTo(HashSet()) { Post.entries[it.id] }, if (isLost) BEERS_LOST else BEERS_WON
+                if (prize.isStreet || prize.isRematch) emptySet() else battle.band.filter { it.isDown }.mapTo(HashSet()) { Post.entries[it.id] },
+                beers = if (prize.isStreet || prize.isRematch) 0 else if (isLost) BEERS_LOST else BEERS_WON, money = if (isLost) 0 else prize.money, item = prize.item.takeIf { !isLost }, used = battle.used,
+                // Who loses wakes up rested
+                worn = if (!prize.isStreet) null else if (isLost) emptyMap() else Worn.of(battle)
             )
         }
     }

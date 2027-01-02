@@ -599,6 +599,120 @@ Donde las fases anteriores dicen otra cosa, vale esta.
   ganar 6 o 7 de cada 10 pasa a cerca de 9. El Moreno bajó de 980 a 900 de vida.
 - **Lista cuando:** se oye y se siente bien en un teléfono real.
 
+### 28. El mapa, la calle y los niveles (hecha; falta jugarla en un teléfono real)
+
+- **El mapa es el centro de la carrera.** Al entrar a Carrera se abre el pueblo. Desde sus botones se llega a los conciertos, la tienda, la fuerza de la
+  banda, su edición y las demás carreras.
+- **Conciertos en el mapa.** Cada concierto tiene su escenario en el barrio de su lugar. Al terminarlo se va a otro punto. La flecha dice dónde sigue la
+  gira. Los barrios se abren con estrellas, como antes. Después de cada concierto la banda recupera toda su vida y sus Vibes.
+- **NPC.** Los de ! rojo buscan pelea, de 1 a 4 a la vez, y dan experiencia, dinero y a veces un objeto. Son suaves, para subir de nivel. Nadie pelea frente
+  a una puerta, un puesto o un escenario. Las carreras sin historia no los tienen.
+- **Quesadillas.** Un puesto por barrio devuelve la vida y las Vibes. En la calle lo que se pierde se conserva entre peleas; contra los jefes se empieza al 100 %.
+- **Niveles estilo RPG.** Hasta el 20. Cada uno da vida (3.5 %), ataque y poder (3 %) y una Vibe más, y deja como nuevo a quien sube. Una canción completa con
+  70 % de aciertos o más también enseña: 20, 30, 40 o 50 según la dificultad, en un concierto o suelta.
+- **Peleas.** Entrada animada, pose y tonada de victoria, y regreso al mapa. Cada elemento puede imbuir su arma. Los NPC miden lo mismo que la banda y solo los
+  jefes son más grandes. Los datos de la banda están en el panel de acciones.
+- **Jefes y tienda.** Los jefes dan dinero y un objeto especial al azar. La tienda es más barata.
+- **Bajo.** Es otro instrumento. Por eso todas las canciones se analizan de nuevo una vez.
+
+### 29 a 33. Aprendizaje, habilidades y fans (hechas; falta jugarlas en un teléfono real)
+
+Lo que elegiste:
+
+- Las Vibes las aprende toda la banda a la vez, y el quinto al vencer a Don Iker, al final del Garaje.
+- Solo se aprende si se gana. Las carreras empezadas conservan lo que les toca por los jefes que ya vencieron.
+- Cada fan ayuda una vez, y se renuevan después de cada concierto. Hay una ayuda nueva por lugar.
+- Contra los enemigos del mapa: distraen, pegan primero, entran a la pelea y ahuyentan.
+- Los fans se distinguen por la playera de la banda.
+- Comando «Habilidades»: tres por instrumento, y cada escenario enseña nuevas.
+
+#### 29. Aprender las Vibes y el quinto
+
+| Al vencer a | Lugar | Cada quien aprende |
+| --- | --- | --- |
+| (desde el inicio) | | Su primera Vibe |
+| El chilaquil | Garaje, concierto 2 | La segunda |
+| Don Iker | Garaje, concierto 3 | El quinto |
+| El Bryan | Bar, concierto 3 | La tercera |
+| El motosimio | Club, concierto 3 | Imbuir su arma |
+
+- Primeras Vibes: Llamarada, Manantial, Muralla, Navajas de aire y Rayo de luz. Así la banda empieza con daño, cura y defensa.
+- Cada jefe enseña lo suyo. Perder con uno no impide aprender de los siguientes. Saltarse la pelea tampoco enseña.
+- Se aprende por elemento: si cambias el de alguien, sabe lo equivalente del nuevo.
+- Antes de aprender el quinto, la furia no se junta ni se muestra. El tarot también espera, porque gasta el quinto. El huesero y las invocaciones siguen igual.
+- Al aprender hay un momento propio, con el nombre y lo que hace cada Vibe. En Fuerza se ve lo aprendido y qué jefe enseña lo que falta.
+- No se guarda nada nuevo: sale de los jefes vencidos en esa carrera.
+
+#### 30. Revancha
+
+- Un jefe que ganó o que se saltó se queda en el mapa, en el barrio de su lugar, a tamaño de jefe y sin perseguir a nadie. Te acercas y eliges pelear.
+- La historia y los conciertos siguen mientras tanto. Ganar da lo que enseña, su premio y su biografía, pero no cambia lo que ya se contó.
+- Se puede repetir hasta ganar, empieza al 100 %, y no deja a nadie fuera del concierto. Por eso tampoco da caguamas.
+
+#### 31. Habilidades del instrumento
+
+- «Habilidades» es un comando más de la pelea: Pelear, Habilidades, Vibes y Objetos. Cada instrumento tiene tres, y cambian si cambias de instrumento.
+- No gastan Vibes: cada una descansa unas rondas después de usarse. Usan el ataque, no el poder, y van al ritmo como los demás golpes.
+- No tienen elemento, salvo con el arma imbuida: entonces también encuentran la debilidad.
+- Se aprenden al tocar los tres conciertos de un lugar, aunque se haya perdido contra sus jefes:
+
+| Lugar | Aprenden |
+| --- | --- |
+| Garaje | Cuerdas, percusión y voz, la 1.ª |
+| Bar | Bajos y vientos, la 1.ª; cuerdas, la 2.ª |
+| Club | Percusión, voz y bajos, la 2.ª |
+| Teatro | Vientos, la 2.ª; cuerdas y percusión, la 3.ª |
+| Arena | Voz, bajos y vientos, la 3.ª |
+| Festival | Toda la banda las domina: descansan una ronda menos |
+
+| Instrumento | 1.ª (descansa 2 rondas) | 2.ª (3 rondas) | 3.ª (4 rondas) |
+| --- | --- | --- | --- |
+| Guitarra | Riff demoledor: golpe fuerte a un rival | Palm mute: un rival pega menos | Solo endemoniado: cinco golpes seguidos a un rival |
+| Violín | Arco afilado: corte con más críticos | Trémolo: manda a un rival al final de la ronda | Danza macabra: golpea a todos y cura a quien toca |
+| Arpa | Lluvia de cuerdas: golpes ligeros a todos | Arrullo: duerme a un rival por un turno | Arpegio celestial: cura a toda la banda |
+| Bajo | Slap: golpe que baja la defensa de un rival | Línea firme: la banda recibe menos daño | Frecuencia infernal: golpea a todos y les baja la defensa |
+| Acordeón | Fuellazo: golpe que retrasa a un rival | Redova: la banda actúa primero en la ronda siguiente | Zapateado: dos golpes a todos |
+| Órgano | Acorde fúnebre: golpe fuerte que baja el ataque | Coral: cura poco a poco a la banda | Tocata infernal: el golpe más fuerte a todos |
+| Flauta | Soplo cortante: dos golpes rápidos a un rival | Hipnosis: un rival golpea a otro; si está solo, pierde fuerza | Canto del viento: cura y da Vibes a la banda |
+| Trompeta | Trompetazo: golpe que puede aturdir | Toque de ataque: la banda pega más fuerte | Fanfarria: golpea a todos y sube los críticos de la banda |
+| Batería | Doble bombo: tres golpes a un rival | Redoble: el siguiente golpe de cada quien es crítico | Blast beat: muchos golpes repartidos entre todos |
+| Botes de pintura | Botazo: golpe a un rival y rebote a otro | Escándalo: los rivales atacan a quien toca, que recibe menos daño | Cascarazo: golpea a todos y los aturde un poco |
+| Xilófono | Baquetazo: golpe que pega más si el rival ya está debilitado | Campanitas: las habilidades de los demás dejan de descansar | Danza de huesos: seis golpes al azar |
+| Micrófono | Grito gutural: golpea a todos y baja su ataque | Coro del público: la banda recupera vida y Vibes | Muro de la muerte: toda la banda golpea junta |
+
+- La 1.ª ataca, la 2.ª apoya o estorba, y la 3.ª es la más fuerte. Así ningún instrumento sale sobrando.
+- Los jefes no se duermen, no se aturden ni se confunden: en ellos eso solo baja su ataque un turno.
+- Campanitas iba a quitar los males, pero a la banda casi no le caen: por eso ahora deja listas las habilidades de los demás.
+- Cada una lleva su efecto y su sonido, con el golpe que ya tiene su instrumento. La evolución del instrumento las hace más fuertes, igual que su ataque.
+
+#### 32. Fans en el mapa
+
+| Ayuda | Desde | Llega más o menos en |
+| --- | --- | --- |
+| Te reconocen: saludan con el nombre de la banda | 1 fan | Garaje |
+| Regalan un objeto | 25 fans | Bar |
+| Dan experiencia a toda la banda | 150 fans | Club |
+| Distraen a quien te persigue | 150 fans | Club |
+| Pegan primero: los rivales empiezan con menos vida | 600 fans | Teatro |
+| Entran a la pelea | 2 500 fans | Arena |
+| Ahuyentan a enemigos que andan solos | 6 000 fans | Arena y Festival |
+
+- Parte de la gente tranquila del mapa pasa a ser fan: de 1 por barrio al principio a 4 con miles de fans. Los animales no.
+- Llevan la playera con el color de la banda y una marca pequeña al pecho. El logo completo no se distingue a ese tamaño. Quien trae ayuda brilla, y deja de brillar al darla.
+- Cada fan trae una sola ayuda. Las usadas se guardan, para que salir del mapa no las renueve, y vuelven al terminar un concierto.
+- Los regalos son objetos comunes, y rara vez uno especial. La experiencia es menor que la de una pelea en la calle.
+- Distraer y ahuyentar no dan experiencia ni dinero.
+- Las carreras sin historia solo tienen el saludo: sin peleas, lo demás no sirve.
+
+#### 33. Fans en la pelea, y equilibrio
+
+- El fan que entra mide lo mismo que la banda, se para junto a ella y golpea solo a un rival al azar, desde la primera ronda y una vez en cada una. El juego avisa «¡Un fan ataca por su cuenta!». No se le dan órdenes, no recibe golpes y no quita lugar en el panel.
+- Solo en la calle, nunca contra jefes. Ahí ya ayudan con sus gritos, como hoy.
+- Los jefes del Garaje y del Bar se ajustan a una banda con menos Vibes, y los tests repiten la historia ganando, y también perdiendo cada pelea que enseña.
+- Español e inglés, de pie y en horizontal, y respaldo de lo nuevo.
+
+Orden: 29 y 30 van juntas, porque sin revancha quien pierde se queda sin aprender. Luego 31, que es independiente de los fans, y al final 32 y 33.
+
 ### Biografías de los jefes (hecho)
 
 - «Jefes», en el inicio, muestra los catorce en el orden de la historia. Solo se abren los que ya se vencieron alguna vez, con cualquier banda; saltarse la pelea no cuenta.
@@ -606,7 +720,7 @@ Donde las fases anteriores dicen otra cosa, vale esta.
 
 ### Por defecto, sin que lo hayas elegido
 
-- Perder no permite repetir la pelea, porque cambia la historia. Nunca cierra los conciertos.
+- Perder no permite repetir la pelea, porque cambia la historia. Nunca cierra los conciertos. La fase 30 agrega la revancha desde el mapa.
 - En las peleas la banda siempre se ve en 8 bits, aunque sea la Clásica.
 - Los números, los nombres de las Vibes y de los quintos, y el papel de cada una son provisionales.
 - Quien cayó puede volver a pelear sin caguama: solo se pierde los conciertos.

@@ -1,9 +1,14 @@
 package com.jehutyx.apps.trvehero.data.career
 
+import com.jehutyx.apps.trvehero.core.game.GameLevel
+import com.jehutyx.apps.trvehero.core.battle.Lesson
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.withTransaction
+import com.jehutyx.apps.trvehero.core.battle.Item
 import com.jehutyx.apps.trvehero.core.battle.Spoils
+import com.jehutyx.apps.trvehero.core.battle.Worn
+import com.jehutyx.apps.trvehero.core.map.Stops
 import com.jehutyx.apps.trvehero.core.career.Band
 import com.jehutyx.apps.trvehero.core.career.BandColor
 import com.jehutyx.apps.trvehero.core.career.Difficulty
@@ -268,6 +273,31 @@ class CareerRepository @Inject constructor(
     /** Call it only once for each battle. */
     suspend fun finishBattle(spoils: Spoils) = withContext(NonCancellable) { change { it.after(spoils) } }
 
+    /**
+     * After each whole song, in a concert or not. Null if this career has no fights to learn for.
+     *
+     * @param isGig whether those who fell are missing in it, and learn nothing
+     */
+    suspend fun learn(accuracy: Float, level: GameLevel, isGig: Boolean): Lesson? = withContext(NonCancellable) {
+        val story = told.current.first()
+        database.withTransaction {
+            val band = dao.band()?.toBand()?.takeIf { it.id == story?.bandId } ?: return@withTransaction null
+            val spoils = Spoils(Post.entries.filter { !isGig || it !in band.fallen }.associateWith { Lesson.of(accuracy, level) })
+            if (spoils.experience.values.all { it == 0 }) return@withTransaction Lesson(0)
+            change { it.after(spoils) }
+            Lesson(Lesson.of(accuracy, level), band.levelsUp(spoils))
+        }
+    }
+
+    /** Somebody in the map did something for it. */
+    suspend fun saveHelp(slots: Collection<Int>, gift: Spoils? = null) = withContext(NonCancellable) { change { it.helpedBy(slots, gift) } }
+
+    /** Where its leader stopped in the map. */
+    suspend fun saveSpot(spot: String) = withContext(NonCancellable) { change { it.copy(spot = spot) } }
+
+    /** How it goes out of a fight that it left, or rested when it is empty. */
+    suspend fun saveWorn(worn: Map<Post, Worn>) = withContext(NonCancellable) { change { it.copy(worn = worn) } }
+
     suspend fun use(gear: Gear) = change { it.use(gear) }
 
     private suspend fun change(how: (Band) -> Band) = database.withTransaction {
@@ -356,7 +386,7 @@ class CareerRepository @Inject constructor(
         if (bandRow != null) dao.putGig(row.copy(stars = maxOf(row.stars, stars), score = maxOf(row.score, run.score)))
         if (band == null) return@withTransaction GigEnd(stars, row.stars, reward, run.timesOut)
         val lineup = band.lineup.after(stars)
-        dao.putBand(band.copy(money = band.money + reward.money, fans = band.fans + reward.fans, lineup = lineup).toEntity(bandRow.openedAtMs))
+        dao.putBand(band.rested(run.gig, Random.Default).copy(money = band.money + reward.money, fans = band.fans + reward.fans, lineup = lineup).toEntity(bandRow.openedAtMs))
         GigEnd(
             stars, row.stars, reward, run.timesOut,
             evolved = Tool.entries.filter { lineup.best(it) > band.lineup.best(it) }.map { it to lineup.best(it) },
@@ -373,7 +403,7 @@ class CareerRepository @Inject constructor(
             Gear.first + gears(owned), (Gear.first + gears(used)).associateBy { it.kind }, image, imageCredit, picksSongs, hasStarted, 
             // The bands of before had no names: always the same ones, until they are kept
             Lineup.of(members, won).named(Random(id)), isClassic, SongLength.of(maxMinutes),
-            beers, fallen.split(',').mapNotNullTo(HashSet()) { name -> Post.entries.find { it.name == name } }, experience.split(',').mapNotNull { one -> Post.entries.find { it.name == one.substringBefore(':') }?.let { post -> one.substringAfter(':').toIntOrNull()?.let { post to it } } }.toMap(), id
+            beers, fallen.split(',').mapNotNullTo(HashSet()) { name -> Post.entries.find { it.name == name } }, experience.split(',').mapNotNull { one -> Post.entries.find { it.name == one.substringBefore(':') }?.let { post -> one.substringAfter(':').toIntOrNull()?.let { post to it } } }.toMap(), Item.of(items), spot, Worn.of(worn), Stops.of(stops), helped.split(',').mapNotNullTo(HashSet(), String::toIntOrNull), id
         )
     }
 
@@ -382,7 +412,8 @@ class CareerRepository @Inject constructor(
         owned = owned.joinToString(",") { it.name }, used = used.values.joinToString(",") { it.name },
         image = image, imageCredit = imageCredit, picksSongs = picksSongs, hasStarted = hasStarted,
         members = lineup.membersText, won = lineup.wonText, isClassic = isClassic, maxMinutes = songLength.minutes, openedAtMs = openedAtMs,
-        beers = beers, fallen = fallen.joinToString(",") { it.name }, experience = experience.entries.joinToString(",") { "${it.key}:${it.value}" }
+        beers = beers, fallen = fallen.joinToString(",") { it.name }, experience = experience.entries.joinToString(",") { "${it.key}:${it.value}" },
+        items = Item.textOf(items), spot = spot, worn = Worn.textOf(worn), stops = Stops.textOf(stops), helped = helped.joinToString(",")
     )
 
     private companion object {

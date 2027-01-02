@@ -2,7 +2,9 @@ package com.jehutyx.apps.trvehero.data.game
 
 import android.content.Context
 import android.net.Uri
+import com.jehutyx.apps.trvehero.core.game.BassFinder
 import com.jehutyx.apps.trvehero.core.game.DrumFinder
+import com.jehutyx.apps.trvehero.core.game.Drum
 import com.jehutyx.apps.trvehero.core.game.HitFinder
 import com.jehutyx.apps.trvehero.core.game.RhythmName
 import com.jehutyx.apps.trvehero.core.game.SongHits
@@ -94,6 +96,7 @@ class SongHitsRepository @Inject constructor(@ApplicationContext private val con
             var finder: HitFinder? = null
             var drums: DrumFinder? = null
             var wave: WaveFinder? = null
+            var bass: BassFinder? = null
             var mono = FloatArray(0)
             // What is different at each side
             var side = FloatArray(0)
@@ -111,6 +114,7 @@ class SongHitsRepository @Inject constructor(@ApplicationContext private val con
                     val rate = decoder.sampleRate.toFloat() / joined
                     drums = DrumFinder(rate, piece.timeUs / 1000f)
                     wave = WaveFinder(rate, piece.timeUs / 1000f)
+                    bass = BassFinder(rate, piece.timeUs / 1000f)
                     HitFinder(rate, piece.timeUs / 1000f).also { finder = it }
                 }
                 val samples = piece.count / channels
@@ -132,11 +136,13 @@ class SongHitsRepository @Inject constructor(@ApplicationContext private val con
                 }
                 current.add(mono, size)
                 wave?.add(mono, size)
+                bass?.add(mono, size)
                 drums?.add(mono, size, side.takeIf { channels >= 2 })
                 if (durationMs > 0L) onProgress((piece.timeUs / 1000f / durationMs).coerceIn(0f, 1f))
             }
             val hits = finder?.finish() ?: throw IOException("No sound")
             coroutineContext.ensureActive()
-            SongHits(track.durationMs, hits, drums?.finish().orEmpty(), finder?.beats.orEmpty(), wave?.finish() ?: ByteArray(0))
+            val struck = drums?.finish().orEmpty()
+            SongHits(track.durationMs, hits, struck, finder?.beats.orEmpty(), wave?.finish() ?: ByteArray(0), bass?.finish(struck[Drum.KICK].orEmpty()).orEmpty())
         }
 }

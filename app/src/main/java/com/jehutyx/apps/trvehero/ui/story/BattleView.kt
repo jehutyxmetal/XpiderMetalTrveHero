@@ -1,10 +1,16 @@
 package com.jehutyx.apps.trvehero.ui.story
 
+import androidx.compose.foundation.background
+import com.jehutyx.apps.trvehero.core.battle.Stats
+import com.jehutyx.apps.trvehero.ui.components.SegmentBar
+import com.jehutyx.apps.trvehero.core.battle.Strength
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Favorite
 import com.jehutyx.apps.trvehero.core.career.Band
+import com.jehutyx.apps.trvehero.core.battle.Item
 import com.jehutyx.apps.trvehero.core.battle.Level
 import com.jehutyx.apps.trvehero.core.battle.Spoils
 import androidx.compose.material.icons.outlined.Groups
@@ -20,6 +26,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.key
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -61,6 +68,7 @@ import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Backpack
 import androidx.compose.material.icons.outlined.LocalCafe
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Shield
@@ -125,6 +133,7 @@ import com.jehutyx.apps.trvehero.core.battle.Played
 import com.jehutyx.apps.trvehero.core.career.Element
 import com.jehutyx.apps.trvehero.core.career.Post
 import com.jehutyx.apps.trvehero.core.story.Ending
+import com.jehutyx.apps.trvehero.core.util.withThousands
 import com.jehutyx.apps.trvehero.ui.components.Action
 import com.jehutyx.apps.trvehero.ui.components.ActionRow
 import com.jehutyx.apps.trvehero.ui.components.Choice
@@ -134,6 +143,7 @@ import com.jehutyx.apps.trvehero.ui.components.SmallButton
 import com.jehutyx.apps.trvehero.ui.components.SmallerText
 import com.jehutyx.apps.trvehero.ui.components.neonCard
 import com.jehutyx.apps.trvehero.ui.game.Auras
+import com.jehutyx.apps.trvehero.ui.game.Edge
 import com.jehutyx.apps.trvehero.ui.game.color
 import com.jehutyx.apps.trvehero.ui.game.dimmed
 import com.jehutyx.apps.trvehero.ui.game.icon
@@ -143,12 +153,23 @@ import com.jehutyx.apps.trvehero.ui.theme.Neon
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.GpsFixed
+import androidx.compose.material.icons.filled.HeartBroken
+import androidx.compose.material.icons.filled.Spa
+import androidx.compose.material.icons.outlined.GraphicEq
+import com.jehutyx.apps.trvehero.core.battle.Fan
+import com.jehutyx.apps.trvehero.core.battle.Skill
 
 /** What is asked before a command is ready. */
 private sealed interface Menu {
     data object Commands : Menu
     data object Magics : Menu
+    data object Skills : Menu
     data object Summons : Menu
+    data object Items : Menu
     class Attacks(val boss: Boss) : Menu
     class Targets(val all: List<Int>, val before: Menu, val command: (Int) -> Command) : Menu
 }
@@ -160,13 +181,19 @@ internal fun BattleView(run: BattleRun, state: StoryState, names: Map<String, St
     // A new turn begins with the commands
     var menu by remember(run, run.count, run.isWaiting) { mutableStateOf<Menu>(Menu.Commands) }
     val meddlers = stringArrayResource(R.array.meddler_names)
-    val nameOf: (Int) -> String = { id -> if (id < Battle.BAND) state.band.lineup.of(Post.entries[id]).name else battle.rival(id).let { rival -> rival.meddler?.let { meddlers[it.ordinal] } ?: names[rival.id].orEmpty() } }
+    val foes = stringArrayResource(R.array.foe_names)
+    val fanName = stringResource(R.string.battle_fan)
+    val nameOf: (Int) -> String = { id -> if (id == Fan.ID) fanName else if (id < Battle.BAND) state.band.lineup.of(Post.entries[id]).name else battle.rival(id).let { rival -> rival.meddler?.let { meddlers[it.ordinal] } ?: rival.foe?.let { foes[it.ordinal] } ?: names[rival.id].orEmpty() } }
     fun choose(command: Command) = run.choose(command)
     /** Nothing is asked when there is only one answer. */
     fun aim(all: List<Int>, command: (Int) -> Command) {
         if (all.size == 1) choose(command(all.single())) else menu = Menu.Targets(all, menu, command)
     }
     val targets = menu as? Menu.Targets
+    // What its boss teaches is told once all the rest was read
+    val teaching = remember(run) { state.teachingOf(run.battle) }
+    var isTaught by remember(run) { mutableStateOf(false) }
+    fun end(ending: Ending) = if (teaching != null && ending == Ending.WON) isTaught = true else onEnd(ending)
     // Where the feet of each one are, to run to whom it hits
     val spots = remember(run) { Spots() }
     val isListened = isListened()
@@ -179,8 +206,9 @@ internal fun BattleView(run: BattleRun, state: StoryState, names: Map<String, St
         if (!moves || !run.hasLanded) return@LaunchedEffect
         val isGreat = act == Act.Final || act == Act.Wrath || act is Act.Fifth || act is Act.Summon
         val isCritical = run.played?.effects.orEmpty().any { it is Effect.Hurt && it.isCritical }
-        if (!isGreat && !isCritical && act != Act.Rampage && act != Act.Recruit) return@LaunchedEffect
-        tremor.snapTo(if (isGreat) 1f else if (isCritical || act == Act.Recruit) 0.6f else 0.4f)
+        val isLoud = act is Act.Performance && act.skill.isBlow && act.skill.step == Skill.EACH - 1
+        if (!isGreat && !isCritical && !isLoud && act != Act.Rampage && act != Act.Recruit) return@LaunchedEffect
+        tremor.snapTo(if (isGreat) 1f else if (isCritical || isLoud || act == Act.Recruit) 0.6f else 0.4f)
         tremor.animateTo(0f, tween(if (isGreat) 900 else 400, easing = LinearEasing))
     }
     LaunchedEffect(run.hits) {
@@ -215,12 +243,15 @@ internal fun BattleView(run: BattleRun, state: StoryState, names: Map<String, St
         }
         val line: @Composable (List<Post>, Modifier) -> Unit = { posts, place ->
             // Who hits goes over all the others, for its instrument to be seen
-            val hits = run.played?.let { if (it.counter != null) it.counter else it.who.takeIf { _ -> it.act == Act.Strike } } ?: run.mirror
+            val hits = run.played?.let { if (it.counter != null) it.counter else it.who.takeIf { _ -> it.act == Act.Strike || it.act is Act.Performance } } ?: run.mirror
             Column(place.zIndex(if (posts.any { it.ordinal == hits }) 1f else 0f)) {
                 // Who is alone stands between those of the other lines
-                val rest = (Formation.maxOf { it.size } - posts.size) / 2f
+                // And who helps the band is beside them
+                val fan = battle.fan?.takeIf { !isWide || Post.SINGER in posts }
+                val rest = (Formation.maxOf { it.size } - posts.size - if (fan != null) 1 else 0) / 2f
                 if (isWide && rest > 0f) Spacer(Modifier.weight(rest))
                 for (post in posts) fighter(battle[post.ordinal], Modifier.weight(1f).fillMaxWidth().zIndex(if (post.ordinal == hits) 1f else 0f))
+                if (fan != null) FanView(fan, run, state, spots, fanName, Modifier.weight(1f).fillMaxWidth().zIndex(if (run.played?.who == Fan.ID) 1f else 0f))
                 if (isWide && rest > 0f) Spacer(Modifier.weight(rest))
             }
         }
@@ -228,8 +259,10 @@ internal fun BattleView(run: BattleRun, state: StoryState, names: Map<String, St
             // Beside each other when there is more width than height
             // Who came to look takes less room than a boss, and is before it
             val (small, great) = (battle.others + listOfNotNull(battle.onlooker ?: battle.leaver?.takeIf { run.isLeaving })).partition { battle.rival(it.id).meddler != null }
-            if (isWide) Row(place, verticalAlignment = Alignment.Bottom) { for (one in small + great) key(one.id) { fighter(one, Modifier.weight(if (one in small) 0.8f else 1f).heightIn(max = if (one in small) 190.dp else 300.dp).fillMaxHeight()) } }
-            else Column(place, Arrangement.Center) { for (one in great + small) key(one.id) { fighter(one, Modifier.weight(if (one in small) 0.7f else 1f, fill = false).heightIn(max = if (state.bossOf(battle, one.id) != null) 300.dp else if (one in small) 200.dp else 210.dp).fillMaxWidth()) } }
+            // Three or four of the streets stand in two lines
+            if (isWide && great.size > 2) Row(place) { for (pair in great.chunked(2)) Column(Modifier.weight(1f)) { for (one in pair) key(one.id) { fighter(one, Modifier.weight(1f).fillMaxWidth()) } } }
+            else if (isWide) Row(place, verticalAlignment = Alignment.Bottom) { for (one in small + great) key(one.id) { fighter(one, Modifier.weight(if (one in small) 0.8f else 1f).heightIn(max = if (one in small) 190.dp else 400.dp).fillMaxHeight()) } }
+            else Column(place, Arrangement.Center) { for (one in great + small) key(one.id) { fighter(one, Modifier.weight(if (one in small) 0.7f else 1f, fill = false).heightIn(max = if (state.bossOf(battle, one.id) != null) 400.dp else if (one in small) 200.dp else 210.dp).fillMaxWidth()) } }
         }
         // What is told and its name or question, one over the other or beside it
         val halves: @Composable (Float, @Composable () -> Unit, @Composable () -> Unit) -> Unit = { share, first, second ->
@@ -246,51 +279,73 @@ internal fun BattleView(run: BattleRun, state: StoryState, names: Map<String, St
             val strip = Modifier.height(122.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.35f))
             Column(if (isWide) place.padding(start = 16.dp, end = 16.dp, bottom = 8.dp) else place.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
                 // As tall as it has been with the commands, or the ones that fight would jump in each turn
-                val measured = if (menu == Menu.Magics || menu == Menu.Summons || menu is Menu.Attacks) Modifier else Modifier.onSizeChanged { if (it.height > tallest) tallest = it.height }
+                val measured = if (menu == Menu.Magics || menu == Menu.Skills || menu == Menu.Summons || menu == Menu.Items || menu is Menu.Attacks) Modifier else Modifier.onSizeChanged { if (it.height > tallest) tallest = it.height }
                 val known = Modifier.onGloballyPositioned { spots.card = it.boundsInRoot() }
                 Column(if (isWide) strip.then(known).neonCard() else known.heightIn(min = with(LocalDensity.current) { tallest.toDp() }.coerceAtLeast(168.dp)).then(measured).neonCard(), Arrangement.spacedBy(8.dp)) {
                     val ending = battle.ending
                     val played = run.played
                     val aim = run.aim
-                    when {
-                        aim != null -> halves(1.6f, { Touching(aim, battle[aim.who].let { !it.isOurs && it.isFull }, nameOf) }, { run.judged?.let { Text(stringResource(it.label), color = it.color, style = MaterialTheme.typography.titleLarge) } })
-                        played != null -> Told(played, run.hasLanded, if (played.who < Battle.BAND) "" else state.bossOf(battle, played.who)?.let { finals[it.ordinal * Boss.ATTACKS + played.power] } ?: battle.rival(played.who).final.orEmpty(), nameOf, halves)
-                        run.spinningMs != null -> halves(1.6f, { Title(stringResource(R.string.battle_rises, nameOf(battle.turn!!.id)), Neon.Turquoise) }, { Text(stringResource(R.string.battle_rises_touch), color = Neon.Solar) })
-                        run.isNoticing -> halves(1f, { Title(stringResource(R.string.battle_watched), Neon.Solar) }, { battle.onlooker?.let { Text(nameOf(it.id), color = Neon.Text, style = MaterialTheme.typography.titleMedium) } })
-                        ending != null -> {
-                            val said = if (ending == Ending.LOST) R.string.battle_lost else R.string.battle_won
-                            val next: @Composable () -> Unit = { Choice(stringResource(R.string.story_next), isMain = true, icon = Icons.Outlined.PlayArrow) { onEnd(ending) } }
-                            val left: @Composable () -> Unit = {
-                                run.spoils?.let { Won(it, state.band) }
-                                if (ending == Ending.WON) for (one in battle.others) state.bossOf(battle, one.id)?.let { Text(stringResource(R.string.battle_now_summon, nameOf(one.id)), color = Element.SACRED.color) }
+                    val rest: @Composable () -> Unit = {
+                        when {
+                            aim != null -> halves(1.6f, { Touching(aim, battle[aim.who].let { !it.isOurs && it.isFull }, nameOf) }, { run.judged?.let { Text(stringResource(it.label), color = it.color, style = MaterialTheme.typography.titleLarge) } })
+                            played != null -> Told(played, run.hasLanded, if (played.who < Battle.BAND) "" else state.bossOf(battle, played.who)?.let { finals[it.ordinal * Boss.ATTACKS + played.power] } ?: battle.rival(played.who).final.orEmpty(), nameOf, halves)
+                            run.spinningMs != null -> halves(1.6f, { Title(stringResource(R.string.battle_rises, nameOf(battle.turn!!.id)), Neon.Turquoise) }, { Text(stringResource(R.string.battle_rises_touch), color = Neon.Solar) })
+                            run.isNoticing -> halves(1f, { Title(stringResource(R.string.battle_watched), Neon.Solar) }, { battle.onlooker?.let { Text(nameOf(it.id), color = Neon.Text, style = MaterialTheme.typography.titleMedium) } })
+                            ending != null -> {
+                                val said = if (ending == Ending.LOST) R.string.battle_lost else R.string.battle_won
+                                val next: @Composable () -> Unit = { if (!isTaught) Choice(stringResource(R.string.story_next), isMain = true, icon = Icons.Outlined.PlayArrow) { end(ending) } }
+                                val left: @Composable () -> Unit = {
+                                    run.spoils?.let { Won(it, state.band) }
+                                    if (ending == Ending.WON) for (one in battle.others) state.bossOf(battle, one.id)?.let { Text(stringResource(R.string.battle_now_summon, nameOf(one.id)), color = Element.SACRED.color) }
+                                }
+                                val title: @Composable () -> Unit = { Title(stringResource(said), if (ending == Ending.LOST) Neon.Marigold else Neon.Solar) }
+                                if (isWide) halves(0.6f, { title(); next() }, left) else {
+                                    title()
+                                    left()
+                                    next()
+                                }
                             }
-                            val title: @Composable () -> Unit = { Title(stringResource(said), if (ending == Ending.LOST) Neon.Marigold else Neon.Solar) }
-                            if (isWide) halves(0.6f, { title(); next() }, left) else {
-                                title()
-                                left()
-                                next()
+                            !run.isWaiting -> halves(1f, { Title(stringResource(R.string.battle_against, battle.others.joinToString(", ") { nameOf(it.id) }), Neon.Solar) }, {
+                                if (run.count == 0 && run.isAmbush) Text(stringResource(R.string.battle_fan_ambush), color = Neon.Green)
+                                if (run.count == 0 && battle.fan != null) Text(stringResource(R.string.battle_fan_joins), color = Neon.Green)
+                            })
+                            else -> when (val now = menu) {
+                                Menu.Commands -> Commands(battle, nameOf(battle.turn!!.id), halves, onFight = { aim(battle.strikable) { Command.Fight(it) } }, onSkill = { menu = Menu.Skills }, onMagic = { menu = Menu.Magics }, onFifth = { choose(Command.Fifth) }, onCheer = { choose(Command.Cheer) }, onSummon = { menu = Menu.Summons }, onBones = { choose(Command.Bones) }, onRise = { choose(Command.Rise()) }, onItems = { menu = Menu.Items })
+                                Menu.Magics -> halves(0.36f, { Asked(stringResource(R.string.battle_which_magic)) { menu = Menu.Commands } }) {
+                                    Magics(battle, isWide) { magic -> battle.targetsOf(magic.reach).let { whom -> if (whom.isEmpty()) choose(Command.Cast(magic)) else aim(whom) { Command.Cast(magic, it) } } }
+                                }
+                                Menu.Skills -> halves(0.36f, { Asked(stringResource(R.string.battle_which_skill)) { menu = Menu.Commands } }) {
+                                    Skills(battle, isWide) { skill -> battle.targetsOf(skill.reach).let { whom -> if (whom.isEmpty()) choose(Command.Perform(skill)) else aim(whom) { Command.Perform(skill, it) } } }
+                                }
+                                Menu.Items -> halves(0.36f, { Asked(stringResource(R.string.battle_which_item)) { menu = Menu.Commands } }) {
+                                    Items(battle, isWide) { item -> battle.targetsOf(item.reach).let { whom -> if (whom.isEmpty()) choose(Command.Use(item)) else aim(whom) { Command.Use(item, it) } } }
+                                }
+                                Menu.Summons -> halves(0.36f, { Asked(stringResource(R.string.battle_which_summon)) { menu = Menu.Commands } }) {
+                                    Summons(battle.summons, isWide) { menu = Menu.Attacks(it) }
+                                }
+                                is Menu.Attacks -> halves(0.36f, { Asked(stringResource(R.string.battle_which_attack, stringArrayResource(R.array.boss_names)[now.boss.ordinal])) { menu = Menu.Summons } }) {
+                                    Attacks(now.boss, isWide) { choose(Command.Summon(now.boss, it)) }
+                                }
+                                is Menu.Targets -> halves(0.5f, { Asked(stringResource(R.string.battle_whom)) { menu = now.before } }) {
+                                    Whom(now.all.map { it to nameOf(it) }) { choose(now.command(it)) }
+                                }
                             }
                         }
-                        !run.isWaiting -> Title(stringResource(R.string.battle_against, battle.others.joinToString(", ") { nameOf(it.id) }), Neon.Solar)
-                        else -> when (val now = menu) {
-                            Menu.Commands -> Commands(battle, nameOf(battle.turn!!.id), halves, onFight = { aim(battle.strikable) { Command.Fight(it) } }, onMagic = { menu = Menu.Magics }, onFifth = { choose(Command.Fifth) }, onCheer = { choose(Command.Cheer) }, onSummon = { menu = Menu.Summons }, onBones = { choose(Command.Bones) }, onRise = { choose(Command.Rise()) })
-                            Menu.Magics -> halves(0.36f, { Asked(stringResource(R.string.battle_which_magic)) { menu = Menu.Commands } }) {
-                                Magics(battle, isWide) { magic -> battle.targetsOf(magic.reach).let { whom -> if (whom.isEmpty()) choose(Command.Cast(magic)) else aim(whom) { Command.Cast(magic, it) } } }
-                            }
-                            Menu.Summons -> halves(0.36f, { Asked(stringResource(R.string.battle_which_summon)) { menu = Menu.Commands } }) {
-                                Summons(battle.summons, isWide) { menu = Menu.Attacks(it) }
-                            }
-                            is Menu.Attacks -> halves(0.36f, { Asked(stringResource(R.string.battle_which_attack, stringArrayResource(R.array.boss_names)[now.boss.ordinal])) { menu = Menu.Summons } }) {
-                                Attacks(now.boss, isWide) { choose(Command.Summon(now.boss, it)) }
-                            }
-                            is Menu.Targets -> halves(0.5f, { Asked(stringResource(R.string.battle_whom)) { menu = now.before } }) {
-                                Whom(now.all.map { it to nameOf(it) }) { choose(now.command(it)) }
-                            }
-                        }
+                    }
+                    // Once it is over, what was learned needs the room, and also what can be chosen
+                    val isChoosing = run.isWaiting && (menu == Menu.Magics || menu == Menu.Skills || menu == Menu.Items || menu == Menu.Summons || menu is Menu.Attacks)
+                    if (ending != null || isChoosing) rest()
+                    else if (isWide) Row(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp), Alignment.CenterVertically) {
+                        Party(run, targets, nameOf, Modifier.weight(1f)) { id -> targets?.let { choose(it.command(id)) } }
+                        Column(Modifier.weight(1.5f).fillMaxHeight()) { rest() }
+                    } else {
+                        Party(run, targets, nameOf, Modifier.fillMaxWidth()) { id -> targets?.let { choose(it.command(id)) } }
+                        rest()
                     }
                 }
             }
         }
+        if (run.isCelebrating) Confetti(Modifier.fillMaxSize().zIndex(2f))
         Impact(run, state, spots, Modifier.fillMaxSize().zIndex(2f).seenThrough(lens))
         BossEffects(run, state, spots, Modifier.fillMaxSize().zIndex(2.5f).seenThrough(lens))
         HitEffects(run, state, spots, Modifier.fillMaxSize().zIndex(2.7f).seenThrough(lens))
@@ -300,19 +355,24 @@ internal fun BattleView(run: BattleRun, state: StoryState, names: Map<String, St
         Summoned(run, spots, Modifier.fillMaxSize().zIndex(2.9f).behindCard(spots))
         Wrath(run, state, spots, Modifier.fillMaxSize().zIndex(2.6f).behindCard(spots))
         BeatRings(run, spots, Modifier.fillMaxSize().zIndex(3f))
+        if (teaching != null && isTaught) Taught(stringResource(R.string.taught_from, battle.others.joinToString(", ") { nameOf(it.id) }), lessonsOf(state.band, teaching), stringResource(R.string.taught_fifth).takeIf { teaching.step == null }, Modifier.zIndex(5f)) { onEnd(Ending.WON) }
         if (isWide) Column(Modifier.fillMaxSize()) {
             // The buttons of the corners are over it
             Row(Modifier.weight(1f).fillMaxWidth().seenThrough(lens).then(shaken).padding(start = 72.dp, end = 48.dp, top = 4.dp, bottom = 4.dp)) {
-                for (posts in Formation) line(posts, Modifier.weight(1f).fillMaxHeight())
-                rivals(Modifier.weight(if (battle.fighters.size + (if (battle.onlooker != null || run.isLeaving) 1 else 0) > Battle.BAND + 1) 1.75f else 1.5f).fillMaxHeight())
+                for (posts in Formation) line(posts, Modifier.weight(0.62f).fillMaxHeight())
+                // Between both, for the blows to have some way to go
+                Spacer(Modifier.weight(0.6f))
+                rivals(Modifier.weight(if (battle.others.size > 2) 2.3f else if (battle.fighters.size + (if (battle.onlooker != null || run.isLeaving) 1 else 0) > Battle.BAND + 1) 2.1f else 1.8f).fillMaxHeight())
             }
             panel(Modifier)
         } else Column(Modifier.fillMaxSize().widthIn(max = 640.dp)) {
             Row(Modifier.weight(1f).fillMaxWidth().seenThrough(lens).then(shaken).padding(start = 12.dp, end = 4.dp, bottom = 2.dp)) {
-                line(Post.entries, Modifier.weight(0.95f).fillMaxHeight())
+                line(Post.entries, Modifier.weight(0.6f).fillMaxHeight())
                 // Between both, for the blows to have some way to go
-                Spacer(Modifier.weight(0.2f))
-                rivals(Modifier.weight(1f).fillMaxHeight())
+                // A boss takes more of it
+                val hasBoss = battle.others.any { state.bossOf(battle, it.id) != null }
+                Spacer(Modifier.weight(if (hasBoss) 0.2f else 0.55f))
+                rivals(Modifier.weight(if (hasBoss) 1.45f else 1f).fillMaxHeight())
             }
             panel(Modifier.heightIn(max = all * 0.5f))
         }
@@ -333,7 +393,7 @@ private fun Asked(text: String, onBack: () -> Unit) = Row(Modifier.fillMaxWidth(
 }
 
 @Composable
-private fun Commands(battle: Battle, name: String, halves: @Composable (Float, @Composable () -> Unit, @Composable () -> Unit) -> Unit, onFight: () -> Unit, onMagic: () -> Unit, onFifth: () -> Unit, onCheer: () -> Unit, onSummon: () -> Unit, onBones: () -> Unit, onRise: () -> Unit) {
+private fun Commands(battle: Battle, name: String, halves: @Composable (Float, @Composable () -> Unit, @Composable () -> Unit) -> Unit, onFight: () -> Unit, onSkill: () -> Unit, onMagic: () -> Unit, onFifth: () -> Unit, onCheer: () -> Unit, onSummon: () -> Unit, onBones: () -> Unit, onRise: () -> Unit, onItems: () -> Unit) {
     val turn = battle.turn ?: return
     val element = turn.element ?: return
     val actions = listOfNotNull(
@@ -342,19 +402,22 @@ private fun Commands(battle: Battle, name: String, halves: @Composable (Float, @
         // Or this instead of it, when somebody fell
         if (battle.can(Command.Rise())) Action(Icons.Outlined.Style, stringResource(R.string.battle_rise), Element.FIRE.color, onClick = onRise) else null,
         Action(Icons.Outlined.SportsMma, stringResource(R.string.battle_fight), Neon.Crimson, onClick = onFight),
+        // Only for who has learned some
+        if (battle.skills.isNotEmpty()) Action(SkillIcon, stringResource(R.string.battle_skills), Neon.Solar, onClick = onSkill) else null,
         Action(Icons.Outlined.AutoAwesome, stringResource(R.string.battle_magic), Neon.Turquoise, onClick = onMagic),
         // Only once, and only for who has somebody to call
         if (battle.can(Command.Cheer)) Action(Icons.Outlined.Groups, stringResource(R.string.battle_cheer), Neon.Peyote, onClick = onCheer) else null,
         // Only once too, and only for who is sacred
         if (battle.canSummon) Action(Element.SACRED.icon, stringResource(R.string.battle_summon), Element.SACRED.color, onClick = onSummon) else null,
         // And only for who is of the earth
-        if (battle.can(Command.Bones)) Action(Icons.Outlined.Healing, stringResource(R.string.battle_bones), Element.EARTH.color, onClick = onBones) else null
+        if (battle.can(Command.Bones)) Action(Icons.Outlined.Healing, stringResource(R.string.battle_bones), Element.EARTH.color, onClick = onBones) else null,
+        if (battle.items.isNotEmpty()) Action(Icons.Outlined.Backpack, stringResource(R.string.battle_items), Neon.Solar, onClick = onItems) else null
     )
     val told: @Composable () -> Unit = {
         Title(stringResource(R.string.battle_turn, name), Neon.Solar)
         Hint(
             if (turn.isFull) stringResource(R.string.battle_fifth_ready, stringArrayResource(R.array.fifth_names)[element.ordinal])
-            else stringResource(R.string.battle_element, element.said(), turn.energy, Battle.ENERGY)
+            else stringResource(R.string.battle_element, element.said(), turn.energy, turn.stats.energy)
         )
     }
     // In two rows when they don't fit in one
@@ -380,10 +443,10 @@ private fun Summons(all: List<Boss>, isLow: Boolean, onPick: (Boss) -> Unit) = L
     }
 }
 
-/** What can be chosen: one under the other, or beside it in the strip, where they slide when they don't fit. */
+/** What can be chosen: [across] in each line, one under the other, or beside it in the strip, where they slide when they don't fit. */
 @Composable
-private fun Offers(count: Int, isLow: Boolean, offer: @Composable (Int, Modifier) -> Unit) {
-    if (!isLow) for (index in 0 until count) offer(index, Modifier.fillMaxWidth())
+private fun Offers(count: Int, isLow: Boolean, across: Int = 1, offer: @Composable (Int, Modifier) -> Unit) {
+    if (!isLow) for (row in (0 until count).chunked(across)) Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) { for (index in row) offer(index, Modifier.weight(1f).fillMaxHeight()) }
     else BoxWithConstraints {
         val wide = ((maxWidth - 8.dp * (count - 1)) / count).coerceAtLeast(140.dp * LocalDensity.current.fontScale)
         Row(Modifier.horizontalScroll(rememberScrollState()).height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) { for (index in 0 until count) offer(index, Modifier.width(wide).fillMaxHeight()) }
@@ -403,17 +466,46 @@ private fun Attacks(boss: Boss, isLow: Boolean, onPick: (Int) -> Unit) {
     }
 }
 
-/** The three of the element of who has the turn. */
+/** The four of the element of who has the turn. */
 @Composable
 private fun Magics(battle: Battle, isLow: Boolean, onPick: (Magic) -> Unit) {
     val names = stringArrayResource(R.array.magic_names)
     val hints = stringArrayResource(R.array.magic_hints)
     val magics = battle.magics
-    Offers(magics.size, isLow) { index, place ->
+    Offers(magics.size, isLow, across = 2) { index, place ->
         val magic = magics[index]
         val isEnough = battle.hasEnergyFor(magic)
         val cost = stringResource(R.string.battle_cost, magic.cost)
-        Offer(names[magic.ordinal], cost, cost, if (isEnough) hints[magic.ordinal] else stringResource(R.string.battle_no_energy), magic.element.color, place, isEnough, isLow) { onPick(magic) }
+        Offer(names[magic.ordinal], cost, cost, if (isEnough) hints[magic.ordinal] else stringResource(R.string.battle_no_energy), magic.element.color, place, isEnough, isLow = true) { onPick(magic) }
+    }
+}
+
+/** Those of what it plays, and how long the ones that were used still rest. */
+@Composable
+private fun Skills(battle: Battle, isLow: Boolean, onPick: (Skill) -> Unit) {
+    val names = stringArrayResource(R.array.skill_names)
+    val hints = stringArrayResource(R.array.skill_hints)
+    val skills = battle.skills
+    Offers(skills.size, isLow) { index, place ->
+        val skill = skills[index]
+        val rest = battle.restOf(skill)
+        val detail = if (rest == 0) stringResource(R.string.battle_skill_ready) else pluralStringResource(R.plurals.battle_rest, rest, rest)
+        Offer(names[skill.ordinal], detail, if (rest == 0) detail else "${stringResource(R.string.battle_skill_rests)}: $detail", hints[skill.ordinal], if (rest == 0) Neon.Solar else Neon.QuietText, place, rest == 0, isLow = isLow) { onPick(skill) }
+    }
+}
+
+/** What is left in the bag. */
+@Composable
+private fun Items(battle: Battle, isLow: Boolean, onPick: (Item) -> Unit) {
+    val names = stringArrayResource(R.array.item_names)
+    val hints = stringArrayResource(R.array.item_hints)
+    // First those that are of use now
+    val items = battle.items.entries.sortedWith(compareBy({ !battle.canUse(it.key) }, { it.key }))
+    // Many of them, one under the other, would leave no room for those who fight
+    val isRow = isLow || items.size > 2
+    Offers(items.size, isRow) { index, place ->
+        val (item, count) = items[index]
+        Offer(names[item.ordinal], "×$count", pluralStringResource(R.plurals.item_count, count, count), hints[item.ordinal], if (item.isSpecial) Neon.Solar else Neon.Green, place, battle.canUse(item), isRow) { onPick(item) }
     }
 }
 
@@ -434,17 +526,52 @@ private fun Offer(name: String, detail: String, said: String, hint: String, colo
     }
 }
 
+/** How each one goes to the next level, and what those who get there gain. */
+@Composable
+private fun Learned(band: Band, later: Band, higher: Set<Post>) {
+    val part = remember { Animatable(0f) }
+    val moves = LocalMoves.current
+    LaunchedEffect(Unit) { if (moves) part.animateTo(1f, tween(1_800, delayMillis = 600, easing = LinearEasing)) else part.snapTo(1f) }
+    val before = Strength(0, band.lineup, band.experience, band.fans)
+    val after = Strength(0, later.lineup, later.experience, later.fans)
+    for (row in Post.entries.chunked(3)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+        for (post in row) Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+            fun learned() = (band.experience[post] ?: 0).let { it + (((later.experience[post] ?: 0) - it) * part.value).roundToInt() }
+            val level by remember { derivedStateOf { Level.of(learned()) } }
+            val isUp = level > before.level(post)
+            Text(band.lineup.of(post).name.substringBefore(' '), color = Neon.Text, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.strength_level, level), color = if (isUp) Neon.Green else Neon.Solar, style = MaterialTheme.typography.labelLarge)
+            SegmentBar({ Level.progress(learned()) }, blocks = 10, color = if (isUp) Neon.Green else Neon.Solar)
+            // Its place is kept since the beginning
+            if (post in higher) Text(gained(before.of(post), after.of(post)), Modifier.alpha(if (isUp) 1f else 0f), Neon.Green, style = MaterialTheme.typography.bodySmall)
+        }
+        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
+/** Only what is more than before. */
+@Composable
+private fun gained(before: Stats, after: Stats): String = listOf(
+    R.string.gain_life to after.life - before.life, R.string.gain_attack to after.attack - before.attack, R.string.gain_power to after.magic - before.magic, R.string.gain_energy to after.energy - before.energy
+).filter { it.second > 0 }.map { (text, more) -> stringResource(text, more) }.joinToString(" · ")
+
 /** What the battle left. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Won(spoils: Spoils, band: Band) {
-    Text(stringResource(R.string.battle_learned, spoils.experience.values.max()), color = Neon.Text)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(stringResource(R.string.battle_learned, spoils.experience.values.max()), color = Neon.Text)
+        if (spoils.money > 0) Text(stringResource(R.string.battle_money, spoils.money.toLong().withThousands()), color = Neon.Green, style = MaterialTheme.typography.titleMedium)
+    }
+    spoils.item?.let { item -> Text(stringResource(if (item.isSpecial) R.string.battle_special else R.string.battle_item, stringArrayResource(R.array.item_names)[item.ordinal]), color = Neon.Solar) }
     // Those who are a level higher now
     val later = band.after(spoils)
-    val higher = Post.entries.filter { Level.of(later.experience[it] ?: 0) > Level.of(band.experience[it] ?: 0) }.groupBy { Level.of(later.experience[it] ?: 0) }
-    for ((level, posts) in higher) Text(stringResource(R.string.battle_level, level, posts.joinToString(", ") { band.lineup.of(it).name.substringBefore(' ') }), color = Neon.Green)
+    val higher = band.levelsUp(spoils).keys
+    Learned(band, later, higher)
+    if (higher.isNotEmpty()) Text(stringResource(R.string.battle_level_up), color = Neon.Green)
     // Also those who were already waiting for a beer
     val fallen = later.fallen
-    if (fallen.isNotEmpty()) Text(stringResource(R.string.battle_absent, fallen.sorted().joinToString(", ") { band.lineup.of(it).name.substringBefore(' ') }), color = Neon.Marigold)
+    if (spoils.fallen.isNotEmpty()) Text(stringResource(R.string.battle_absent, fallen.sorted().joinToString(", ") { band.lineup.of(it).name.substringBefore(' ') }), color = Neon.Marigold)
     if (spoils.beers > 0) Text(pluralStringResource(R.plurals.battle_beers, spoils.beers, spoils.beers), color = Neon.Solar)
 }
 
@@ -476,17 +603,19 @@ private val Judged.color: Color get() = if (timing == Timing.PERFECT) Neon.Green
 private fun Told(played: Played, hasLanded: Boolean, final: String, nameOf: (Int) -> String, halves: @Composable (Float, @Composable () -> Unit, @Composable () -> Unit) -> Unit) {
     val who = nameOf(played.who)
     val act = when (val act = played.act) {
-        Act.Strike -> stringResource(R.string.battle_strikes, who)
+        Act.Strike -> if (played.who == Fan.ID) stringResource(R.string.battle_fan_hits) else stringResource(R.string.battle_strikes, who)
         Act.Rampage -> stringResource(R.string.battle_rampage, who)
         Act.Prepare -> stringResource(R.string.battle_prepares, who)
         Act.Final -> "$who: $final"
         Act.Wrath -> stringResource(R.string.battle_wrath, who)
         Act.Cheer -> stringResource(R.string.battle_cheers, who)
         is Act.Spell -> stringResource(R.string.battle_casts, who, stringArrayResource(R.array.magic_names)[act.magic.ordinal])
+        is Act.Performance -> stringResource(R.string.battle_casts, who, stringArrayResource(R.array.skill_names)[act.skill.ordinal])
         is Act.Fifth -> stringResource(R.string.battle_uses_fifth, who, stringArrayResource(R.array.fifth_names)[act.element.ordinal])
         is Act.Bones -> stringResource(R.string.battle_calls_bones, who)
         is Act.Rise -> stringResource(R.string.battle_rises, who)
         Act.Recruit -> stringResource(R.string.battle_recruits, who)
+        is Act.Use -> stringResource(R.string.battle_uses, who, stringArrayResource(R.array.item_names)[act.item.ordinal])
         is Act.Summon -> stringResource(R.string.battle_summons, who, stringArrayResource(R.array.boss_names)[act.boss.ordinal])
     }
     halves(1.6f, {
@@ -518,6 +647,16 @@ private fun Followed(played: Played, nameOf: (Int) -> String) {
     if (all.isNotEmpty()) Text(all.joinToString(" "), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
 }
 
+/** Who helps the band, without orders and without anybody hitting it. */
+@Composable
+private fun FanView(fan: Fan, run: BattleRun, state: StoryState, spots: Spots, name: String, modifier: Modifier) {
+    val one = remember(fan) { Fighter(Fan.ID, Stats(life = 1, attack = 1, magic = 1, speed = 1)) }
+    Box(modifier.padding(6.dp).clearAndSetSemantics { contentDescription = name }.onGloballyPositioned { at ->
+        spots[one.id] = at.positionInRoot() + Offset(at.size.width / 2f, at.size.height.toFloat())
+        spots.rooms[one.id] = at.size.toSize()
+    }, Alignment.BottomCenter) { Figure(one, run, state, spots) }
+}
+
 /** Somebody that fights, with its name and what it has left. @param onPick when it can be chosen */
 @Composable
 private fun FighterView(one: Fighter, run: BattleRun, state: StoryState, spots: Spots, name: String, onPick: (() -> Unit)?, isWide: Boolean, modifier: Modifier) {
@@ -537,13 +676,17 @@ private fun FighterView(one: Fighter, run: BattleRun, state: StoryState, spots: 
     val isAngry = one.isUp && !one.isOurs && battle.rival(one.id).meddler != null && one.fervent >= battle.round
     val isBurning = one.isUp && one.burning >= battle.round
     val isFervent = one.isUp && one.fervent >= battle.round
+    val edge = one.edge(battle.round)
     val weakness = if (one.isOurs) null else battle.rival(one.id).weakness
     val said = if (isWatching || isLeaving) listOf(name, stringResource(if (isLeaving) R.string.battle_left else R.string.battle_watching)).joinToString(", ") else listOfNotNull(
         name, stringResource(R.string.battle_life_said, one.life, one.stats.life),
-        if (one.isOurs) stringResource(R.string.battle_energy_said, one.energy, Battle.ENERGY) else null, if (one.isOurs || battle.rival(one.id).hasFifth) stringResource(R.string.battle_fifth_said, one.fifth) else null,
+        if (one.isOurs) stringResource(R.string.battle_energy_said, one.energy, one.stats.energy) else null, if (if (one.isOurs) battle.known.hasFifth else battle.rival(one.id).hasFifth) stringResource(R.string.battle_fifth_said, one.fifth) else null,
         if (isGuarded) stringResource(R.string.battle_guarded) else null, if (isCalm) stringResource(R.string.battle_calmed) else null,
-        if (isFurious || isAngry) stringResource(R.string.battle_fury) else null, if (isBurning) stringResource(R.string.battle_burning) else null, if (isFervent) stringResource(R.string.battle_fervent) else null,
-        if (one.isReady && one.isUp) stringResource(R.string.battle_ready) else null, weakness?.let { stringResource(R.string.boss_weakness, it.said()) }
+        if (isFurious || isAngry) stringResource(R.string.battle_fury) else null, if (isBurning) stringResource(R.string.battle_burning) else null, if (isFervent) stringResource(R.string.battle_fervent) else null, edge?.let { stringResource(R.string.battle_edged, it.said()) },
+        if (one.isReady && one.isUp) stringResource(R.string.battle_ready) else null,
+        if (one.isUp && one.exposed >= battle.round) stringResource(R.string.battle_exposed) else null, if (one.isUp && one.skips > 0) stringResource(R.string.battle_stunned) else null, if (one.isUp && (one.isSharp || one.keen >= battle.round)) stringResource(R.string.battle_sharp) else null,
+        if (one.isUp && one.mending >= battle.round) stringResource(R.string.battle_mending) else null, if (one.isUp && one.loud >= battle.round) stringResource(R.string.battle_loud) else null, if (one.isUp && one.quick >= battle.round) stringResource(R.string.battle_quick) else null,
+        weakness?.let { stringResource(R.string.boss_weakness, it.said()) }
     ).joinToString(", ")
     val shape = RoundedCornerShape(12.dp)
     // Over the others while it goes to them
@@ -563,24 +706,23 @@ private fun FighterView(one: Fighter, run: BattleRun, state: StoryState, spots: 
             Figure(one, run, state, spots)
             // Who runs to hit leaves it behind
             val act = run.played?.act
-            if (isTurn && battle.ending == null && act != Act.Strike && act != Act.Rampage && act != Act.Recruit && run.mirror == null) TurnHand(state.bossOf(battle, one.id) != null, Modifier.fillMaxSize())
+            if (isTurn && battle.ending == null && act != Act.Strike && act != Act.Rampage && act != Act.Recruit && run.mirror == null) TurnHand(state.bossOf(battle, one.id) != null, { spots.bandDot(one.id) }, Modifier.fillMaxSize())
             Floating(run, one.id)
         }
     }
+    // In a line there is more room beside them than under them
+    val isBoss = state.bossOf(battle, one.id) != null
+    val isBeside = isWide && isBoss || battle.others.size > if (isWide) 2 else 1
     val known: @Composable (Modifier, Alignment.Horizontal) -> Unit = { where, side ->
         Column(where, horizontalAlignment = side) {
             // The places are small
             SmallerText(1.25f) {
+                // Over its name, for it to be whole
+                Marks(one, battle)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (isGuarded) Mark(Icons.Outlined.Shield, Neon.Green)
-                    if ((one.isReady || !one.isOurs && one.isFull) && one.isUp) Mark(Icons.Filled.Bolt, Neon.Crimson)
-                    if (isCalm) Mark(Icons.Outlined.LocalCafe, Neon.Marigold)
-                    if (isBurning) Mark(Icons.Filled.Whatshot, Element.FIRE.color)
-                    if (isFervent && !isAngry) Mark(Icons.AutoMirrored.Filled.TrendingUp, Neon.Crimson)
-                    // The surname doesn't fit
-                    Text(if (one.isOurs) name.substringBefore(' ') else name, Modifier.weight(1f, fill = false), if (isTurn) Neon.Solar else Neon.Text, style = MaterialTheme.typography.titleSmall.onStage(), textAlign = if (one.isOurs) null else TextAlign.Center, maxLines = if (one.isOurs) 1 else 2, overflow = TextOverflow.Ellipsis)
+                    Text(name, Modifier.weight(1f, fill = false), if (isTurn) Neon.Solar else Neon.Text, style = MaterialTheme.typography.titleSmall.onStage(), textAlign = if (isBeside) TextAlign.End else TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     // What hurts it the most
-                    if (weakness != null) Icon(weakness.icon, null, Modifier.padding(start = 4.dp).size(18.dp), weakness.color)
+                    if (weakness != null && !isBeside) Icon(weakness.icon, null, Modifier.padding(start = 4.dp).size(18.dp), weakness.color)
                 }
                 if (isWatching || isLeaving) return@SmallerText Text(stringResource(if (isLeaving) R.string.battle_left else R.string.battle_watching), color = Neon.Solar, style = MaterialTheme.typography.labelLarge.onStage().copy(letterSpacing = 0.sp), maxLines = 1)
                 val share = one.life.toFloat() / one.stats.life
@@ -588,21 +730,71 @@ private fun FighterView(one: Fighter, run: BattleRun, state: StoryState, spots: 
                 // In the same line, for it not to get smaller when it gets angry
                 Row(Modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                     Share(Icons.Filled.Favorite, if (one.isUp) (share * 100).roundToInt().coerceAtLeast(1) else 0, if (share > 0.25f) Neon.Green else Neon.Crimson, isBig = true)
+                    if (weakness != null && isBeside) Icon(weakness.icon, null, Modifier.padding(start = 4.dp).size(18.dp), weakness.color)
                     if (isAngry) Share(Icons.Filled.LocalFireDepartment, 0, Neon.Solar, name = stringResource(R.string.battle_fury).uppercase())
                 }
-                if (one.isOurs) Share(Icons.Filled.AutoAwesome, one.energy * 100 / Battle.ENERGY, Neon.Turquoise)
                 // It is a state when it is full
-                if (one.isOurs || battle.rival(one.id).hasFifth) Share(Icons.Filled.LocalFireDepartment, one.fifth * 100 / Battle.FULL, if (isFurious) Neon.Solar else Neon.Marigold, name = if (isFurious) stringResource(R.string.battle_fury).uppercase() else null)
+                if (battle.ending == null && battle.rival(one.id).hasFifth) Share(Icons.Filled.LocalFireDepartment, one.fifth * 100 / Battle.FULL, if (isFurious) Neon.Solar else Neon.Marigold, name = if (isFurious) stringResource(R.string.battle_fury).uppercase() else null)
             }
         }
     }
-    // In a line there is more room beside them than under them
-    if (one.isOurs) Row(place, Arrangement.spacedBy(4.dp), Alignment.Bottom) {
-        known(Modifier.weight(if (isWide) 1.05f else 0.85f).padding(bottom = 6.dp), Alignment.Start)
-        figure(Modifier.weight(1.1f).fillMaxHeight())
+    // What the band has left is with the commands: here there is only who fights
+    if (one.isOurs) Box(place) {
+        figure(Modifier.fillMaxSize())
+        Marks(one, battle, Modifier.align(Alignment.TopCenter))
+    } else if (isBeside) Row(place, Arrangement.spacedBy(4.dp), Alignment.Bottom) {
+        // What is drawn can go out of its place
+        figure(Modifier.weight(if (isBoss) 1.9f else 0.72f).fillMaxHeight())
+        known(Modifier.weight(1.12f).padding(end = 4.dp, bottom = 6.dp), Alignment.End)
     } else Column(place, horizontalAlignment = Alignment.CenterHorizontally) {
         figure(Modifier.weight(1f).fillMaxWidth())
         known(Modifier, Alignment.CenterHorizontally)
+    }
+}
+
+/** What it is under, for a while. */
+@Composable
+private fun Marks(one: Fighter, battle: Battle, modifier: Modifier = Modifier) {
+    if (!one.isUp) return
+    val round = battle.round
+    val isAngry = !one.isOurs && battle.rival(one.id).meddler != null && one.fervent >= round
+    val marks = listOfNotNull(
+        (Icons.Outlined.Shield to Neon.Green).takeIf { one.guarded >= round }, (Icons.Filled.Bolt to Neon.Crimson).takeIf { one.isReady || !one.isOurs && one.isFull },
+        (Icons.Outlined.LocalCafe to Neon.Marigold).takeIf { one.calmed >= round }, (Icons.Filled.Whatshot to Element.FIRE.color).takeIf { one.burning >= round },
+        (Icons.AutoMirrored.Filled.TrendingUp to Neon.Crimson).takeIf { one.fervent >= round && !isAngry },
+        (Icons.Filled.HeartBroken to Neon.Crimson).takeIf { one.exposed >= round }, (Icons.Filled.Bedtime to Neon.Turquoise).takeIf { one.skips > 0 }, (Icons.Filled.GpsFixed to Neon.Solar).takeIf { one.isSharp || one.keen >= round },
+        (Icons.Filled.Spa to Neon.Green).takeIf { one.mending >= round }, (Icons.AutoMirrored.Filled.VolumeUp to Neon.Marigold).takeIf { one.loud >= round }, (Icons.Filled.FastForward to Neon.Turquoise).takeIf { one.quick >= round }
+    )
+    if (marks.isNotEmpty()) Row(modifier) { for ((icon, color) in marks) Mark(icon, color) }
+}
+
+/** All the band beside each other, with the life, the Vibes and the fury of each one. They can be chosen here too. What is heard of them is in their figures. */
+@Composable
+private fun Party(run: BattleRun, targets: Menu.Targets?, nameOf: (Int) -> String, modifier: Modifier, onPick: (Int) -> Unit) = Row(modifier.clearAndSetSemantics { }, Arrangement.spacedBy(4.dp)) {
+    val battle = run.battle
+    val shape = RoundedCornerShape(8.dp)
+    val turn = run.played?.who ?: battle.turn?.id
+    for (one in battle.band) {
+        val canPick = targets != null && one.id in targets.all
+        val isFurious = one.isUp && one.isFull
+        Column(
+            Modifier.weight(1f).clip(shape).then(if (turn == one.id) Modifier.background(Neon.Solar.copy(alpha = 0.16f)) else Modifier)
+                .then(if (canPick) Modifier.border(2.dp, Neon.Solar, shape).clickable { onPick(one.id) } else Modifier).padding(horizontal = 3.dp, vertical = 4.dp).alpha(if (one.isUp) 1f else 0.6f)
+        ) {
+            SmallerText(1.1f) {
+                // The surname doesn't fit
+                Text(nameOf(one.id).substringBefore(' '), color = if (turn == one.id) Neon.Solar else Neon.Text, style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val life = one.life.toFloat() / one.stats.life
+                // Somebody with a bit of life left doesn't have none
+                Share(Icons.Filled.Favorite, if (one.isUp) (life * 100).roundToInt().coerceAtLeast(1) else 0, if (life > 0.25f) Neon.Green else Neon.Crimson)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Share(Icons.Filled.AutoAwesome, one.energy * 100 / one.stats.energy, Neon.Turquoise)
+                    one.edge(battle.round)?.let { Icon(it.icon, null, Modifier.padding(start = 2.dp).size(13.dp), it.color) }
+                }
+                // It is a state when it is full
+                if (battle.known.hasFifth) Share(Icons.Filled.LocalFireDepartment, one.fifth * 100 / Battle.FULL, if (isFurious) Neon.Solar else Neon.Marigold, name = if (isFurious) stringResource(R.string.battle_fury).uppercase() else null)
+            }
+        }
     }
 }
 
@@ -638,22 +830,29 @@ private fun Figure(one: Fighter, run: BattleRun, state: StoryState, spots: Spots
     val isAngry = one.isUp && !one.isOurs && one.fervent >= run.battle.round && run.battle.rival(one.id).meddler != null
     val isFurious = one.isUp && one.isOurs && one.isFull && !isHit || isAngry && (!isHit || isEnraged)
     val aura = played?.element()?.takeIf { mine.isNotEmpty() || isActing } ?: (one.element ?: Element.FIRE).takeIf { isFurious }
-    val isBlow = isActing && (played.act == Act.Strike || played.act == Act.Rampage || played.act == Act.Recruit)
+    val isBlow = isActing && played.act.isRun
     val isAnswering = hasLanded && played?.counter == one.id
+    // It is seen until the blow ends, also when that was its last round
+    val edge = if (!one.isOurs) null else one.edge(run.battle.round) ?: played?.edge?.takeIf { isActing || isAnswering }
+    val isEdging = isActing && hasLanded && (played.act as? Act.Spell)?.magic?.isEdge == true
     // From 0 to 1 in each turn, and again when it lands
     val time = remember(run.count, hasLanded) { Animatable(if (moves && played != null) 0f else 1f) }
     LaunchedEffect(run.count, hasLanded) {
         if (!moves || played == null) return@LaunchedEffect
         time.snapTo(0f)
-        time.animateTo(1f, tween(if (played.act == Act.Final || played.act == Act.Wrath || played.act == Act.Prepare || played.act is Act.Fifth || played.act is Act.Summon || played.act is Act.Bones || played.act is Act.Rise) (if (hasLanded) played.act.landMs else played.act.actMs).toInt() else if (hasLanded) 1_000 else 450, easing = LinearEasing))
+        time.animateTo(1f, tween(if (played.act == Act.Final || played.act == Act.Wrath || played.act == Act.Prepare || played.act is Act.Fifth || played.act is Act.Summon || played.act is Act.Bones || played.act is Act.Rise) (if (hasLanded) played.act.landMs else played.act.actMs).toInt() else if (hasLanded) 1_000 else if (played.act is Act.Performance) played.act.actMs.toInt() else 450, easing = LinearEasing))
     }
     // Each one breathes at its own pace
     val waiting = if (moves) rememberInfiniteTransition(label = "waiting").animateFloat(0f, 8f, infiniteRepeatable(tween(4_400 + one.id * 370, easing = LinearEasing)), label = "breath") else null
-    val who = if (one.isOurs) state.band.lineup.of(Post.entries[one.id]).who else state.rivalFigure(run.battle, one.id) ?: return
+    val who = if (one.id == Fan.ID) run.battle.fan?.figure ?: return else if (one.isOurs) state.band.lineup.of(Post.entries[one.id]).who else state.rivalFigure(run.battle, one.id) ?: return
     val isWeak = one.life * 4 <= one.stats.life
     val boss = state.bossOf(run.battle, one.id)
     val drawn = boss?.let { bossFigure(it) }
-    val isThreatened = !isActing && !hasLanded && played != null && played.who < Battle.BAND && played.act == Act.Strike && played.effects.any { it.who == one.id }
+    // At the beginning each side comes running from its own
+    val entry = remember(run) { Animatable(if (moves && run.count == 0) 0f else 1f) }
+    LaunchedEffect(run) { entry.animateTo(1f, tween(ENTERS_MS, delayMillis = ENTERS_AFTER_MS + one.id % Battle.BAND * 70, easing = FastOutSlowInEasing)) }
+    val hasWon = one.isOurs && one.isUp && run.isCelebrating
+    val isThreatened = !isActing && !hasLanded && played != null && played.who < Battle.BAND && played.act.isRun && played.effects.any { it.who == one.id }
     Canvas(Modifier.fillMaxSize().graphicsLayer {
         alpha = if (one.isDown) 0.75f else 1f
         val now = time.value
@@ -672,6 +871,7 @@ private fun Figure(one: Fighter, run: BattleRun, state: StoryState, spots: Spots
         val feint = run.aim?.takeIf { it.who == one.id }?.feintMs
         if (feint != null && moves) translationX += ahead * 44.dp.toPx() * (1f - abs(run.nowMs - feint + Aim.FEINT_SHOWS_MS) / 260f).coerceAtLeast(0f)
         if (isAnswering && moves) translationX += 24.dp.toPx() * sin(now.coerceAtMost(0.5f) * 2f * PI.toFloat())
+        translationX -= ahead * (1f - entry.value) * (size.width * 2.5f + 120.dp.toPx())
         // It gets up and runs out of the screen
         if (isLeaving && moves) translationX += ((now - RUNS) / (1f - RUNS)).coerceAtLeast(0f).let { it * it } * size.width * 2.5f
         if (isHit && moves) translationX += sin(now * 8f * PI.toFloat()) * (1f - now) * 8.dp.toPx()
@@ -682,10 +882,11 @@ private fun Figure(one: Fighter, run: BattleRun, state: StoryState, spots: Spots
         // It is over all the others, in a much bigger size
         if (isActing && boss != null && played.act == Act.Wrath && !hasLanded && run.mirror == null) return@Canvas
         // The bosses are taller, and have more dots
-        val dot = if (boss != null) bossDot(size) else personDot(size)
+        val dot = if (boss != null) bossDot(size) else spots.dotOf(one.id, who)
         val middle = size.width / 2
         val mood = when {
             one.isDown -> Mood.DOWN
+            entry.value < 1f -> Mood.RUN
             isLeaving && now > RUNS -> Mood.RUN
             isLeaving -> Mood.SCARED
             isEnraged && now > FEELS -> Mood.FURY
@@ -698,7 +899,8 @@ private fun Figure(one: Fighter, run: BattleRun, state: StoryState, spots: Spots
                 // It looks at what it did when the impact is over
                 Act.Wrath -> if (hasLanded) Mood.FINISH else Mood.UNLEASH
                 Act.Final -> if (hasLanded && now > IMPACT) Mood.FINISH else Mood.UNLEASH
-                is Act.Spell, is Act.Fifth, is Act.Summon, is Act.Bones, is Act.Rise -> Mood.CAST
+                is Act.Performance -> if (hasLanded && now > 0.45f) Mood.WAIT else Mood.CAST
+                is Act.Spell, is Act.Fifth, is Act.Summon, is Act.Bones, is Act.Rise, is Act.Use -> Mood.CAST
                 Act.Cheer -> Mood.HAPPY
             }
             run.battle.ending == (if (one.isOurs) Ending.WON else Ending.LOST) -> Mood.HAPPY
@@ -710,9 +912,15 @@ private fun Figure(one: Fighter, run: BattleRun, state: StoryState, spots: Spots
         // With what it plays: up while it runs, and down when it lands
         val blow = when {
             !one.isOurs || one.isDown || isHit -> null
+            // All at once: two jumps, and then what it plays goes up
+            hasWon -> if (!moves || (run.nowMs / CHEER_MS).toInt() % 4 >= 2) 0.5f else null
             run.mirror == one.id -> 0.5f
+            // It lifts it, for all to see what it has now
+            isEdging -> 0.5f
             isAnswering && now < 0.5f -> if (moves) (0.8f + now * 2.5f).coerceAtMost(1f + now) else 1f
-            isActing && played.act == Act.Strike && (!hasLanded || now < 0.45f || !moves) -> if (hasLanded && moves) 1f + now else now
+            // It only plays
+            isActing && (played.act as? Act.Performance)?.skill?.isBlow == false && (!hasLanded || now < 0.45f) -> 0.5f
+            isActing && (played.act == Act.Strike || played.act is Act.Performance) && (!hasLanded || now < 0.45f || !moves) -> if (hasLanded && moves) 1f + now else now
             else -> null
         }
         // The light goes with the blow
@@ -721,11 +929,11 @@ private fun Figure(one: Fighter, run: BattleRun, state: StoryState, spots: Spots
             isHit && now < 0.18f && moves -> Struck
             else -> null
         }
-        val beat = if (isActing) now * if (hasLanded) 6f else 4f else waiting?.value ?: 0f
+        val beat = if (entry.value < 1f) entry.value * 7f else if (hasWon) run.nowMs / CHEER_MS else if (isActing) now * if (hasLanded) 6f else 4f else waiting?.value ?: 0f
         // Who is happy jumps
         val jump = if (mood == Mood.HAPPY && beat.toInt() % 2 != 0) 2 * dot else 0
         fun drawElement(isFront: Boolean) {
-            if (aura != null) withTransform({ translate(middle.roundToInt().toFloat(), size.height.roundToInt().toFloat() - dot * 4) }) {
+            if (aura != null && !isEdging) withTransform({ translate(middle.roundToInt().toFloat(), size.height.roundToInt().toFloat() - dot * 4) }) {
                 with(Auras) { drawAura(aura, if (isFurious) dot else (dot * 3 / 4).coerceAtLeast(1), if (isFurious) (waiting?.value ?: 0f) * 620f else run.count * 1_000f + now * 900f, if (isFurious) 0.85f else if (hasLanded && moves) (1f - now).coerceIn(0f, 1f) * 0.9f else 0.7f, isFront) }
             }
         }
@@ -743,7 +951,8 @@ private fun Figure(one: Fighter, run: BattleRun, state: StoryState, spots: Spots
             // What it throws is as wide as it is: a bit nearer the others, to be seen whole
             if (moment != null) drawMoment(if (isActing) played.power else run.battle.powerOf(one.id), moment, middle - 18 * dot, size.height, dot, filter)
             else drawState(stateOf(mood, one, run.battle, isThreatened, isOdd), middle, size.height - jump, dot, filter, dip = if (isOdd && mood == Mood.WAIT) 1 else 0)
-        } else with(figures) { drawFigure(who, if (one.isOurs) state.band.lineup.of(Post.entries[one.id]) else null, mood, looksRight = one.isOurs || isLeaving && now > RUNS, if (isLeaving) now * 9f else beat, middle, size.height - jump, dot, filter, blow) }
+        } else if (one.id == Fan.ID) with(figures) { drawFan(who, state.band.color, if (run.isCelebrating) Mood.HAPPY else mood, looksRight = true, beat, middle, size.height - if (run.isCelebrating && moves && (run.nowMs / CHEER_MS).toInt() % 2 != 0) 2 * dot else 0, dot) }
+        else with(figures) { drawFigure(who, if (one.isOurs) state.band.lineup.of(Post.entries[one.id]) else null, mood, looksRight = one.isOurs || isLeaving && now > RUNS, if (isLeaving) now * 9f else beat, middle, size.height - jump, dot, filter, blow, edge?.let { Edge(it, run.nowMs) }) }
         drawElement(isFront = true)
     }
 }
@@ -798,6 +1007,13 @@ private const val RUNS = 0.62f
 /** After what part of its time who was hit by the boss gets angry. */
 private const val FEELS = 0.3f
 
+/** How long each one takes to come, once the curtain begins to open. */
+private const val ENTERS_MS = 620
+private const val ENTERS_AFTER_MS = 220
+
+/** How long each jump of who won is. */
+private const val CHEER_MS = 380f
+
 /** Until what part of its time the impact is seen. */
 private const val IMPACT = 0.6f
 
@@ -808,6 +1024,7 @@ internal fun Played.element(): Element? = when (val act = act) {
     is Act.Summon -> Element.SACRED
     is Act.Bones -> Element.EARTH
     is Act.Rise -> Element.FIRE
+    is Act.Use -> if (act.item == Item.FIREWORK || act.item == Item.PICK) Element.FIRE else if (act.item == Item.MEZCAL) Element.SACRED else Element.EARTH
     else -> null
 }
 
@@ -819,9 +1036,11 @@ private fun BoxScope.Floating(run: BattleRun, id: Int) {
     if (judged == null && (played == null || !run.hasLanded)) return
     // A parry already says it
     val how = judged?.takeIf { !(run.hasLanded && played?.act == Act.Wrath) }?.takeIf { !run.hasLanded || !(it.isParry && it.timing == Timing.PERFECT && played?.counter != null) }?.let { stringResource(it.label) to it.color }
-    val texts = listOfNotNull(how) + if (played == null || !run.hasLanded) emptyList() else played.effects.filter { it.who == id && (it as? Effect.Healed)?.amount != 0 }.map { effect ->
-        when (effect) {
-            is Effect.Hurt -> if (effect.isCritical) "${stringResource(R.string.battle_critical)} −${effect.amount}" to Neon.Solar else if (effect.isWeak) "${stringResource(R.string.battle_weak)} −${effect.amount}" to (((played.act as? Act.Summon)?.blast?.element ?: played.element())?.color ?: Neon.Solar) else "−${effect.amount}" to if (effect.isBurn) Element.FIRE.color else Color(0xFFFF6B6B)
+    val texts = listOfNotNull(how) + if (played == null || !run.hasLanded) emptyList() else played.effects.filter { it.who == id && (it as? Effect.Healed)?.amount != 0 }.together().map { (effect, times) ->
+        // Of several blows, all that they did
+        if (times > 1 && effect is Effect.Hurt) "−${effect.amount} ×$times" to if (effect.isCritical || effect.isWeak) played.edge?.color ?: Neon.Solar else Color(0xFFFF6B6B)
+        else when (effect) {
+            is Effect.Hurt -> if (effect.isCritical) "${stringResource(R.string.battle_critical)} −${effect.amount}" to Neon.Solar else if (effect.isWeak) "${stringResource(R.string.battle_weak)} −${effect.amount}" to (((played.act as? Act.Summon)?.blast?.element ?: played.element() ?: played.edge)?.color ?: Neon.Solar) else "−${effect.amount}" to if (effect.isBurn) Element.FIRE.color else played.edge?.takeIf { id >= Battle.BAND }?.color ?: Color(0xFFFF6B6B)
             is Effect.Healed -> "+${effect.amount}" to Neon.Green
             is Effect.Raised -> "+${effect.amount}" to Neon.Green
             is Effect.Burning -> stringResource(R.string.battle_burning) to Element.FIRE.color
@@ -830,9 +1049,19 @@ private fun BoxScope.Floating(run: BattleRun, id: Int) {
             is Effect.Guarded -> stringResource(R.string.battle_guarded) to Neon.Green
             is Effect.Calmed -> stringResource(R.string.battle_calmed) to Neon.Marigold
             is Effect.Delayed -> stringResource(R.string.battle_delayed) to Neon.Turquoise
+            is Effect.Edged -> stringResource(R.string.battle_edge) to (played.element()?.color ?: Neon.Solar)
+            is Effect.Filled -> stringResource(R.string.battle_fury) to Neon.Solar
             is Effect.Left -> stringResource(R.string.battle_scared) to Neon.Turquoise
             is Effect.Enraged -> stringResource(R.string.battle_enraged) to Neon.Solar
             is Effect.Parried -> stringResource(R.string.battle_parry) to Neon.Green
+            is Effect.Exposed -> stringResource(R.string.battle_exposed) to Neon.Crimson
+            is Effect.Stunned -> stringResource(R.string.battle_stunned) to Neon.Turquoise
+            is Effect.Confused -> stringResource(R.string.battle_confused) to Neon.Peyote
+            is Effect.Sharpened -> stringResource(R.string.battle_sharp) to Neon.Solar
+            is Effect.Hastened -> stringResource(R.string.battle_quick) to Neon.Turquoise
+            is Effect.Mending -> stringResource(R.string.battle_mending) to Neon.Green
+            is Effect.Loud -> stringResource(R.string.battle_loud) to Neon.Marigold
+            is Effect.Ready -> stringResource(R.string.battle_skill_again) to Neon.Solar
         }
     }
     val rise = remember(run.count) { Animatable(0f) }
@@ -843,6 +1072,17 @@ private fun BoxScope.Floating(run: BattleRun, id: Int) {
         SmallerText(1.25f) { for ((text, color) in texts) Text(text, color = color, style = MaterialTheme.typography.titleLarge.onStage(), textAlign = TextAlign.Center, maxLines = 1, softWrap = false) }
     }
 }
+
+/** The blows that the same one got in a turn as one, with how many they were. */
+private fun List<Effect>.together(): List<Pair<Effect, Int>> {
+    val blows = filterIsInstance<Effect.Hurt>().filter { !it.isBurn }
+    if (blows.size < 2) return map { it to 1 }
+    val all = blows.last().copy(amount = blows.sumOf { it.amount }, isCritical = blows.any { it.isCritical }, isWeak = blows.any { it.isWeak })
+    return listOf(all to blows.size) + filter { it !is Effect.Hurt || it.isBurn }.distinct().map { it to 1 }
+}
+
+/** The mark of what each one does with what it plays. */
+internal val SkillIcon: ImageVector get() = Icons.Outlined.GraphicEq
 
 private val Struck = ColorFilter.tint(Color(0xFFFFE0E0), BlendMode.SrcAtop)
 private val Fallen = dimmed(0.55f)

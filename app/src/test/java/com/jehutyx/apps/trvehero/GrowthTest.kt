@@ -1,11 +1,14 @@
 package com.jehutyx.apps.trvehero
 
+import com.jehutyx.apps.trvehero.core.game.GameLevel
+import com.jehutyx.apps.trvehero.core.battle.Lesson
 import com.jehutyx.apps.trvehero.core.battle.Act
 import com.jehutyx.apps.trvehero.core.battle.Battle
 import com.jehutyx.apps.trvehero.core.battle.Command
 import com.jehutyx.apps.trvehero.core.battle.Effect
 import com.jehutyx.apps.trvehero.core.battle.Fighter
 import com.jehutyx.apps.trvehero.core.battle.Boss
+import com.jehutyx.apps.trvehero.core.battle.Known
 import com.jehutyx.apps.trvehero.core.battle.Level
 import com.jehutyx.apps.trvehero.core.battle.Meddler
 import com.jehutyx.apps.trvehero.core.battle.Rival
@@ -24,7 +27,10 @@ import com.jehutyx.apps.trvehero.core.career.Gig
 import com.jehutyx.apps.trvehero.core.career.StageLook
 import com.jehutyx.apps.trvehero.core.career.Lineup
 import com.jehutyx.apps.trvehero.core.career.Venue
+import com.jehutyx.apps.trvehero.core.story.Chapter
+import com.jehutyx.apps.trvehero.core.story.Encounter
 import com.jehutyx.apps.trvehero.core.story.Ending
+import com.jehutyx.apps.trvehero.core.story.Script
 import com.jehutyx.apps.trvehero.core.story.ScriptReader
 import com.jehutyx.apps.trvehero.core.story.Step
 import java.io.File
@@ -154,10 +160,21 @@ class GrowthTest {
         return Strength(venue.stars, Post.entries.associateWith { Evolution.of(venue.stars) }, Post.entries.associateWith { learned }, fans)
     }
 
-    private fun wins(rival: Rival, strength: Strength, isWise: Boolean, times: Int = 500, elements: Map<Post, Element> = Post.entries.associateWith { it.element }, canMeddle: Boolean = false, chases: Boolean = true, touch: (Random) -> Timing): Float {
+    private val story by lazy { ScriptReader.read(File("src/main/assets/story/es.txt").readText()).script }
+
+    /** What is known by who has played all before that place, and beaten all its bosses, or none. */
+    private fun knownAt(gig: Gig, hasWon: Boolean = true): Known {
+        val order = Gig.all.indexOf(gig)
+        val bosses = if (hasWon) story.chapters.filter { Gig.all.indexOf(it.gig) < order }.flatMap { chapter -> story.encounters.filter { it in story.encountersOf(chapter) }.map { it.boss } } else emptyList()
+        return Known.of(bosses, Gig.all.take(order).associateWith { 1 }, Lineup())
+    }
+
+    private fun Script.encountersOf(chapter: Chapter): List<Encounter> = generateSequence(begin(chapter)) { next(it) }.mapNotNull { place -> encounters.find { it.scene == place.scene } }.distinct().toList()
+
+    private fun wins(rival: Rival, strength: Strength, isWise: Boolean, times: Int = 500, elements: Map<Post, Element> = Post.entries.associateWith { it.element }, canMeddle: Boolean = false, chases: Boolean = true, known: Known = Known(), touch: (Random) -> Timing): Float {
         return (1..times).count { seed ->
             val luck = Random(seed)
-            var now = Battle.begin(listOf(rival), strength, elements, canMeddle = canMeddle)
+            var now = Battle.begin(listOf(rival), strength, elements, canMeddle = canMeddle, known = known)
             while (now.ending == null) now = if (now.turn!!.isOurs) now.play(if (isWise) now.wisely(chases) else Command.Fight(now.targets.first()), luck, touch(luck))!!.after
             else now.threaten(luck)!!.let { now.playRival(luck, it, List(it.blows) { touch(luck) })!!.after }
             now.ending == Ending.WON
@@ -175,17 +192,27 @@ class GrowthTest {
             val strength = strengthAt(venue)
             val rival = Rival("", stats)
             val boss = bosses.getValue(venue)
-            val careless = wins(rival, strength, isWise = false, touch = off)
-            val wise = wins(rival, strength, isWise = true, touch = learning)
-            val bossCareless = wins(boss, strength, canMeddle = Meddler.comesTo(venue), isWise = false, touch = off)
-            val bossLearning = wins(boss, strength, canMeddle = Meddler.comesTo(venue), isWise = false, touch = learning)
-            val bossWise = wins(boss, strength, canMeddle = Meddler.comesTo(venue), isWise = true, touch = learning)
-            val bossWiseOff = wins(boss, strength, canMeddle = Meddler.comesTo(venue), isWise = true, touch = off)
-            val bossUntouched = wins(boss, strength, canMeddle = Meddler.comesTo(venue), isWise = true) { Timing.NONE }
+            val known = knownAt(Gig(venue, 0))
+            val careless = wins(rival, strength, known = known, isWise = false, touch = off)
+            val wise = wins(rival, strength, known = known, isWise = true, touch = learning)
+            val bossCareless = wins(boss, strength, known = known, canMeddle = Meddler.comesTo(venue), isWise = false, touch = off)
+            val bossLearning = wins(boss, strength, known = known, canMeddle = Meddler.comesTo(venue), isWise = false, touch = learning)
+            val bossWise = wins(boss, strength, known = known, canMeddle = Meddler.comesTo(venue), isWise = true, touch = learning)
+            val bossWiseOff = wins(boss, strength, known = known, canMeddle = Meddler.comesTo(venue), isWise = true, touch = off)
+            val bossUntouched = wins(boss, strength, known = known, canMeddle = Meddler.comesTo(venue), isWise = true) { Timing.NONE }
+            val usually = (1..300).count { seed ->
+                val luck = Random(seed)
+                var now = Battle.begin(listOf(boss), strength, canMeddle = Meddler.comesTo(venue), known = known)
+                while (now.ending == null) now = if (now.turn!!.isOurs) now.play(now.anyhow(luck), luck, learning(luck))!!.after else now.threaten(luck)!!.let { now.playRival(luck, it, List(it.blows) { learning(luck) })!!.after }
+                now.ending == Ending.WON
+            } / 300f
+            println("anyhow $venue: $usually")
             println("$venue level ${strength.level(Post.SINGER)}: careless $careless wise $wise, boss: careless $bossCareless learning $bossLearning wise $bossWise, wise off the beat $bossWiseOff, wise without touches $bossUntouched")
             checks += {
                 assertTrue("$venue", careless in 0.05f..0.75f && wise > 0.95f)
                 assertTrue("$venue boss", bossCareless < 0.1f && bossLearning < 0.5f && bossWise > 0.9f && bossUntouched > 0.6f)
+                // Somebody who tries a bit of everything wins more often than not, in all the places
+                assertTrue("$venue $usually", usually in 0.45f..0.9f)
             }
         }
         checks.forEach { it() }
@@ -204,6 +231,14 @@ class GrowthTest {
     }
 
     @Test
+    fun aSongIsLearnedWithSeventyOfEachHundred() {
+        assertEquals(0, Lesson.of(0.69f, GameLevel.EXPERT))
+        assertTrue(GameLevel.entries.map { Lesson.of(0.70f, it) }.let { it.first() > 0 && it == it.sorted().distinct() })
+        // As it is seen
+        assertTrue(Lesson.of(0.696f, GameLevel.EASY) > 0)
+    }
+
+    @Test
     fun theSameBattleIsEasierAfterWinningStars() {
         val first = Rival("", usual.getValue(Venue.GARAGE))
         val chances = listOf(0, 5, 15).map { wins(first, Strength(stars = it), isWise = false, touch = off) }
@@ -213,10 +248,10 @@ class GrowthTest {
     /** The battles of the story, each one with what the band has when it gets there. */
     @Test
     fun theStoryIsNeitherImpossibleNorAGift() {
-        val script = ScriptReader.read(File("src/main/assets/story/es.txt").readText()).script
+        val script = story
         val wrong = ArrayList<String>()
         // Who wins all of them learns more than who loses them all
-        for (share in listOf(1f, 0.3f)) {
+        for ((share, sung) in listOf(1f to 0, 0.3f to 0, 1f to Lesson.of(0.8f, GameLevel.NORMAL))) {
             var learned = 0f
             for (chapter in script.chapters) {
                 val fight = generateSequence(script.begin(chapter)) { script.next(it) }.map(script::stepAt).firstOrNull { it is Step.Battle } as? Step.Battle ?: continue
@@ -225,11 +260,13 @@ class GrowthTest {
                 val stars = maxOf(venue.stars, chapter.gig.number)
                 val fans = Venue.entries.filter { it < venue }.sumOf { it.fans * 9L }
                 val strength = Strength(stars, Post.entries.associateWith { Evolution.of(stars) }, Post.entries.associateWith { learned.toInt() }, fans)
-                val careless = wins(rival, strength, isWise = false, canMeddle = Meddler.comesTo(venue), touch = off, times = 200)
-                val wise = wins(rival, strength, isWise = true, canMeddle = Meddler.comesTo(venue), touch = learning, times = 200)
-                println("$share ${chapter.key} ${rival.id} level ${strength.level(Post.SINGER)}: careless $careless wise $wise")
-                if (wise < LEAST_WISE || careless > 0.75f) wrong += "${rival.id} $share: careless $careless, wise $wise"
-                learned += rival.worth * share
+                val known = knownAt(chapter.gig, hasWon = share == 1f)
+                val careless = wins(rival, strength, isWise = false, known = known, canMeddle = Meddler.comesTo(venue), touch = off, times = 200)
+                val wise = wins(rival, strength, isWise = true, known = known, canMeddle = Meddler.comesTo(venue), touch = learning, times = 200)
+                println("$share $sung ${chapter.key} ${rival.id} level ${strength.level(Post.SINGER)}: careless $careless wise $wise, ${known.steps} ${known.hasFifth} ${known.skills.values.sumOf { it.size }}")
+                // Who also learns with all the songs has earned an easy one
+                if (wise < LEAST_WISE || careless > if (sung > 0) 0.97f else 0.75f) wrong += "${rival.id} $share: careless $careless, wise $wise"
+                learned += rival.worth * share + sung * chapter.gig.songs
             }
         }
         assertEquals(emptyList<String>(), wrong)
@@ -242,7 +279,7 @@ class GrowthTest {
             val boss = bosses.getValue(venue)
             Element.entries.map { element ->
                 // With the best of both ways: for who hits with little, making who looks leave isn't always worth it
-                "$venue $element" to listOf(true, false).maxOf { wins(boss, strengthAt(venue), isWise = true, canMeddle = Meddler.comesTo(venue), chases = it, times = 1_000, elements = Post.entries.associateWith { element }, touch = learning) }
+                "$venue $element" to listOf(true, false).maxOf { wins(boss, strengthAt(venue), isWise = true, known = knownAt(Gig(venue, 0)), canMeddle = Meddler.comesTo(venue), chases = it, times = 1_000, elements = Post.entries.associateWith { element }, touch = learning) }
             }
         }
         println(chances)
@@ -250,7 +287,7 @@ class GrowthTest {
     }
 
     private companion object {
-        /** Also who lost all the battles before has to be able to win. */
-        const val LEAST_WISE = 0.9f
+        /** Also who lost all the battles before has to be able to win, although nobody taught it anything. */
+        const val LEAST_WISE = 0.85f
     }
 }

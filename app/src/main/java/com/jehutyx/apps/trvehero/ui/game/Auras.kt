@@ -34,6 +34,9 @@ internal object Auras {
     private val Sacred = listOf(Color(0xFFFFFFFF), Color(0xFFFFF4B8), Color(0xFFFFD84A), Color(0xFFF2A61C))
     private val Air = listOf(Color(0xFFFFFFFF), Color(0xFFD9FFF4), Color(0xFFA6F0E6), Color(0xFFBFD0FF))
 
+    /** From the lightest one to the darkest one. */
+    val palettes: Map<Element, List<Color>> = Element.entries.associateWith(::colorsOf)
+
     private val lights = Element.entries.associateWith { element ->
         val color = colorsOf(element)[2]
         Brush.radialGradient(listOf(color.copy(alpha = 0.6f), color.copy(alpha = 0.25f), Color.Transparent), Offset.Zero, GLOW)

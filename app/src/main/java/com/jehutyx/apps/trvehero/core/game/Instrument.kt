@@ -4,13 +4,19 @@ package com.jehutyx.apps.trvehero.core.game
 enum class Instrument {
     GUITAR,
 
+    /** Played as the guitar, with the low notes of the song. */
+    BASS,
+
     /** Its lanes are always those of [Drum], in their order. */
     DRUMS;
+
+    /** Whether it has notes that are held, and as many buttons as the player wants. */
+    val hasFrets: Boolean get() = this != DRUMS
 
     fun lanes(level: GameLevel, frets: Frets = Frets.AUTO): Int = if (this == DRUMS) Drum.entries.size else frets.count ?: level.lanes
 }
 
-/** How many buttons the guitar has. It changes where the notes are, and not how many. @property count null for those of each level */
+/** How many buttons the guitar and the bass have. It changes where the notes are, and not how many. @property count null for those of each level */
 enum class Frets(val count: Int?) {
     AUTO(null), THREE(3), FOUR(4), FIVE(5);
 

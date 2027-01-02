@@ -39,7 +39,17 @@ data class BandEntity(
     /** What raises those who fell. */
     @ColumnInfo(defaultValue = "2") val beers: Int = Band.FIRST_BEERS,
     /** The names of the Posts of those who fell, with commas. */
-    @ColumnInfo(defaultValue = "") val fallen: String = ""
+    @ColumnInfo(defaultValue = "") val fallen: String = "",
+    /** What it carries to the battles, as Item writes it. */
+    @ColumnInfo(defaultValue = "") val items: String = "",
+    /** Where it is in the map. */
+    @ColumnInfo(defaultValue = "") val spot: String = "",
+    /** What its fights in the map left of each one, as Worn writes it. */
+    @ColumnInfo(defaultValue = "") val worn: String = "",
+    /** Where its concerts are in the map, as Stops writes them. */
+    @ColumnInfo(defaultValue = "") val stops: String = "",
+    /** Who has already helped it in the map, with commas. */
+    @ColumnInfo(defaultValue = "") val helped: String = ""
 )
 
 data class BandStars(val bandId: Int, val stars: Int)

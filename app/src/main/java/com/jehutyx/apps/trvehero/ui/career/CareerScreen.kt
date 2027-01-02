@@ -105,29 +105,37 @@ import com.jehutyx.apps.trvehero.ui.theme.Neon
 import kotlin.random.Random
 import kotlinx.coroutines.flow.first
 
-/** The band and its concerts. Without a band, the first thing is to make one. */
+/** The career begins in the [map]. Without a band, the first thing is to make one. */
 @Composable
-fun CareerScreen(viewModel: CareerViewModel, onOpenGig: (Gig) -> Unit, onOpenShop: () -> Unit, onOpenBand: () -> Unit, onOpenCareers: () -> Unit, onOpenStory: (Gig?) -> Unit, onBack: () -> Unit) {
+fun CareerScreen(viewModel: CareerViewModel, onOpenBand: () -> Unit, onOpenCareers: () -> Unit, onBeginStory: () -> Unit, onBack: () -> Unit, map: @Composable () -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) { viewModel.prepareSongs() }
+    val now = state ?: return
+    val band = now.band ?: return BandScreen(viewModel, isNew = true, onBack = onBack, onSaved = { if (it) onBeginStory() })
+    if (!band.hasStarted) SetupScreen(viewModel, band, now, onOpenBand, onOpenCareers, onBeginStory, onBack) else map()
+}
+
+/** The band and all its concerts, one after another. */
+@Composable
+fun TourScreen(viewModel: CareerViewModel, onOpenGig: (Gig) -> Unit, onOpenShop: () -> Unit, onOpenBand: () -> Unit, onOpenCareers: () -> Unit, onOpenStory: (Gig?) -> Unit, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val prepared by viewModel.prepared.collectAsStateWithLifecycle()
     val themes by viewModel.themes.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) { viewModel.prepareSongs() }
     val now = state ?: return
-    val band = now.band ?: return BandScreen(viewModel, isNew = true, onBack = onBack, onSaved = { if (it) onOpenStory(null) })
-    if (!band.hasStarted) return SetupScreen(viewModel, band, now, onOpenBand, onOpenCareers, { onOpenStory(null) }, onBack)
+    val band = now.band ?: return
     // Another career begins at the top
     key(band.id) {
         // The first one that was never finished, not to look for it
         val next = Gig.all.find { it.isOpen(now.allStars) && (now.stars[it] ?: 0) == 0 && (now.pool.canPlay || it in prepared) }
         val chapter = now.chapter
         var isStrengthShown by rememberSaveable { mutableStateOf(false) }
-        if (isStrengthShown) StrengthSheet(band, now.allStars) { isStrengthShown = false }
+        if (isStrengthShown) StrengthSheet(band, now.allStars, now.known) { isStrengthShown = false }
         val footer: (@Composable ColumnScope.() -> Unit)? = if (chapter != null) {
             { Choice(stringResource(if (now.isStoryBegun) R.string.story_continue else R.string.story_begin), isMain = true, icon = Icons.Outlined.AutoStories) { onOpenStory(null) } }
         } else if (next == null) null else {
             { Choice(stringResource(R.string.career_next, stringResource(next.venue.label), next.number + 1), isMain = true, icon = Icons.Outlined.PlayArrow) { if (now.isToldBefore(next)) onOpenStory(next) else onOpenGig(next) } }
         }
-        Page(stringResource(R.string.career), onBack, footer = footer) {
+        Page(stringResource(R.string.tour), onBack, footer = footer) {
             item { BandCard(band, now.allStars, viewModel::raise, onOpenShop, onOpenBand, onOpenCareers, onOpenStrength = if (now.hasStory) ({ isStrengthShown = true }) else null) }
             if (now.pool.wanted == 0) item { Text(stringResource(R.string.career_no_songs), Modifier.padding(bottom = 40.dp)) }
             Venue.entries.forEach { venue ->
@@ -187,7 +195,12 @@ private fun VenueRows(venue: Venue, stars: Map<Gig, Int>, themes: Map<Gig, Strin
             )
         }
     }
-    if (!isOpen) return@Column
+    if (isOpen) GigRows(venue, stars, themes, canPlay, onOpenGig)
+}
+
+/** The concerts of a place. */
+@Composable
+internal fun GigRows(venue: Venue, stars: Map<Gig, Int>, themes: Map<Gig, String>, canPlay: (Gig) -> Boolean, onOpenGig: (Gig) -> Unit) = Column {
     for (number in 0 until Gig.IN_EACH) {
         val gig = Gig(venue, number)
         val isReady = canPlay(gig)

@@ -100,10 +100,10 @@ private fun Modifier.levelTile(color: Color, isChosen: Boolean, onClick: () -> U
 @Composable
 internal fun Frets.said(): String? = count?.let { stringResource(R.string.game_frets_said, it) }
 
-/** How many buttons the guitar has. The drums have always theirs. */
+/** How many buttons the guitar and the bass have. The drums have always theirs. */
 @Composable
 internal fun FretsPicker(instrument: Instrument, chosen: Frets, onChoose: (Frets) -> Unit) {
-    if (instrument != Instrument.GUITAR) return
+    if (!instrument.hasFrets) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Label(R.string.game_frets)
         Segments(Frets.entries, chosen, { it.count?.toString() ?: stringResource(R.string.game_frets_auto) }, onChoose = onChoose)
@@ -129,10 +129,10 @@ internal fun PlayStyle.said(): String? = when (this) {
     PlayStyle.MIXED -> stringResource(R.string.game_style_mixed_said)
 }
 
-/** How the guitar is played. The drums are always touched. */
+/** How the guitar and the bass are played. The drums are always touched. */
 @Composable
 internal fun StylePicker(instrument: Instrument, chosen: PlayStyle, onChoose: (PlayStyle) -> Unit) {
-    if (instrument != Instrument.GUITAR) return
+    if (!instrument.hasFrets) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Label(R.string.game_style)
         Segments(PlayStyle.entries, chosen, { stringResource(it.label) }, onChoose = onChoose)

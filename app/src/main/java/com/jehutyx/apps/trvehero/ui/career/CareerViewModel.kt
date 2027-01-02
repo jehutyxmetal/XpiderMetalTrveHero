@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.jehutyx.apps.trvehero.core.battle.Known
 
 /** @property band null if there is none yet */
 data class CareerState(val band: Band?, val stars: Map<Gig, Int>, val pool: SongPool, val careers: List<Career>, private val story: BandStory? = null) {
@@ -48,6 +49,9 @@ data class CareerState(val band: Band?, val stars: Map<Gig, Int>, val pool: Song
 
     /** Whether it has battles, and not only concerts. */
     val hasStory: Boolean get() = story != null && story.bandId == band?.id
+
+    /** What the band has learned. Null if it has no battles. */
+    val known: Known? by lazy { if (band == null || story == null || !hasStory) null else Known.of(story.progress.beaten(story.script), stars, band.lineup) }
 
     /** What has to be told before going on with the concerts. Null if there is nothing, or if this career has no story. */
     val chapter: Chapter? = story?.takeIf { it.bandId == band?.id }?.due(stars)

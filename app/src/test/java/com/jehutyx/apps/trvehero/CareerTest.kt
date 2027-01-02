@@ -105,11 +105,11 @@ class CareerTest {
 
     @Test
     fun theShopNeverSellsWhatCannotBePaid() {
-        val poor = Band("Trve", Logo.samples[0], BandColor.RED, money = 249)
+        val poor = Band("Trve", Logo.samples[0], BandColor.RED, money = Gear.CLASSIC.price - 1L)
         assertEquals(poor, poor.buy(Gear.CLASSIC))
         assertEquals(poor, poor.use(Gear.CLASSIC))
         val rich = poor.copy(money = 1_000).buy(Gear.CLASSIC)
-        assertEquals(750, rich.money)
+        assertEquals(1_000L - Gear.CLASSIC.price, rich.money)
         assertEquals(Gear.CLASSIC, rich.used[GearKind.GUITAR])
         assertEquals(rich, rich.buy(Gear.CLASSIC))
         assertEquals(5, rich.bonus)

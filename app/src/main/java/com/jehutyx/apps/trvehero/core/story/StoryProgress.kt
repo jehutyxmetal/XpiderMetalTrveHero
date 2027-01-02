@@ -52,6 +52,12 @@ data class StoryProgress(val place: StoryPlace? = null, val done: Set<String> = 
     fun beaten(script: Script): List<Boss> = script.scenes.values.filter { endings[it.id] == Ending.WON }
         .flatMap { (it.steps.lastOrNull() as? Step.Battle)?.rivals.orEmpty() }.mapNotNull { Boss.of(script.guests[it]?.figure) }.distinct()
 
+    /** The bosses that were not beaten when they came, and wait for the band in the map. */
+    fun waiting(script: Script): List<Encounter> = script.encounters.filter { endings[it.scene].let { ending -> ending == Ending.LOST || ending == Ending.SKIPPED } }
+
+    /** One of them was beaten later. What was told because of it doesn't change. */
+    fun avenge(scene: String): StoryProgress = if (scene in endings) copy(endings = endings + (scene to Ending.WON)) else this
+
     val doneText: String get() = done.joinToString(",")
     val endingsText: String get() = endings.entries.joinToString(",") { "${it.key}:${it.value}" }
 

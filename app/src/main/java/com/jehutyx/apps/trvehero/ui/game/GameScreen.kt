@@ -1,5 +1,6 @@
 package com.jehutyx.apps.trvehero.ui.game
 
+import com.jehutyx.apps.trvehero.core.battle.Lesson
 import androidx.compose.ui.res.stringArrayResource
 import android.app.Activity
 import android.content.pm.ActivityInfo
@@ -151,6 +152,7 @@ internal val GameLevel.label: Int
 internal val Instrument.label: Int
     get() = when (this) {
         Instrument.GUITAR -> R.string.game_guitar
+        Instrument.BASS -> R.string.game_bass
         Instrument.DRUMS -> R.string.game_drums
     }
 
@@ -629,11 +631,20 @@ private fun InstrumentPicker(viewModel: GameViewModel) {
 internal fun PanelColumn(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) =
     Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).then(modifier), Arrangement.spacedBy(12.dp), content = content)
 
+/** What the band learned, or what it needs to. */
+@Composable
+private fun Learned(lesson: Lesson) {
+    if (lesson.experience == 0) return Hint(stringResource(R.string.song_not_learned, Lesson.ENOUGH))
+    Text(stringResource(R.string.song_learned, lesson.experience), color = Neon.Solar, style = MaterialTheme.typography.titleMedium)
+    for ((level, posts) in lesson.levels.entries.groupBy({ it.value }, { it.key })) Text(stringResource(R.string.song_level, level, posts.map { it.said() }.joinToString(", ")), color = Neon.Green)
+}
+
 @Composable
 private fun Result(viewModel: GameViewModel, finished: GamePhase.Finished) {
     val result = finished.result
     finished.gigEnd?.let {
         GigResult(it)
+        finished.lesson?.let { lesson -> Learned(lesson) }
         return GigPoster(viewModel)
     }
     if (finished.isFailed) {
@@ -654,6 +665,7 @@ private fun Result(viewModel: GameViewModel, finished: GamePhase.Finished) {
         }
         SegmentBar({ result.accuracy }, Modifier.height(16.dp))
     }
+    finished.lesson?.let { Learned(it) }
     Column {
         Figure(stringResource(R.string.game_best_combo), result.bestCombo.withThousands())
         Figure(stringResource(R.string.game_perfect), result.perfect.withThousands())
