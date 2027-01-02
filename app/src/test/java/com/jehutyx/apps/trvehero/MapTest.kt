@@ -87,10 +87,10 @@ class MapTest {
     fun aConcertGoesSomewhereElseAndTheOthersStay() {
         for (seed in 1..12) {
             var all = Stops.of(emptyMap(), seed)
-            assertEquals(Gig.all.toSet(), all.keys)
+            assertEquals((Gig.all + Gig.street).toSet(), all.keys)
             assertEquals(all, Stops.of(emptyMap(), seed))
             assertEquals(all, Stops.of(Stops.textOf(all)))
-            for (gig in Gig.all) {
+            for (gig in Gig.all + Gig.street) {
                 val now = Stops.moved(all, gig, Random(seed))
                 assertEquals(all - gig, now - gig)
                 assertTrue("$gig", now.getValue(gig).farFrom(all.getValue(gig)) > 60f)
@@ -100,12 +100,30 @@ class MapTest {
             }
             // And the band can walk to all of them
             val walk = Walk(null, Venue.entries.size, hasFoes = false, Random(seed)).also { it.stops = all }
-            for (gig in Gig.all.shuffled(Random(seed)).take(4)) {
+            for (gig in (Gig.all + Gig.street).shuffled(Random(seed)).take(5)) {
                 walk.goTo(all.getValue(gig))
                 repeat(3_000) { walk.pass(16f) }
                 assertEquals(gig, walk.stop)
             }
         }
+    }
+
+    /** Each one is in another part of the quarter, also after many of them have moved. */
+    @Test
+    fun theMainConcertsAreAllOverThePlace() {
+        val near = ArrayList<Pair<Float, Venue>>()
+        for (seed in 1..40) {
+            var all = Stops.of(emptyMap(), seed)
+            repeat(12) { time ->
+                for (venue in Venue.entries) {
+                    val spots = List(Gig.IN_EACH) { all.getValue(Gig(venue, it)) }
+                    near += minOf(spots[0].farFrom(spots[1]), spots[1].farFrom(spots[2]), spots[0].farFrom(spots[2])) to venue
+                    for (spot in spots) assertTrue(all.filter { !it.key.isMain && it.key.venue == venue }.values.all { it.farFrom(spot) > 40f })
+                }
+                all = Stops.moved(all, (Gig.all + Gig.street).random(Random(seed * 50 + time)), Random(seed + time))
+            }
+        }
+        assertTrue("${near.minBy { it.first }}", near.all { it.first > 90f })
     }
 
     /** Nothing in between stops them. */

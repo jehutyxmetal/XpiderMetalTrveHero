@@ -111,7 +111,7 @@ fun StoryScreen(viewModel: StoryViewModel, onExit: () -> Unit) {
     val cover = remember(viewModel.battle) { Animatable(if (moves && viewModel.battle?.count == 0) 1f else 0f) }
     LaunchedEffect(cover) { cover.animateTo(0f, tween(OPENS_MS, easing = LinearEasing)) }
     Box(Modifier.fillMaxSize().background(Neon.Obsidian)) {
-        StagePlace(state.script.scenes[place.scene]?.place ?: Gig.all.first(), isBattle, lens)
+        StagePlace(state.script.scenes[place.scene]?.place ?: Gig.all.first(), place.scene.hashCode(), isBattle, lens)
         // When the phone lies down the battle needs all the height, and the buttons stay over it
         val battle = viewModel.battle?.takeIf { step is Step.Battle && viewModel.bosses.isEmpty() }
         if (!isStanding && battle != null) Box(Modifier.fillMaxSize().safeDrawingPadding()) { BattleView(battle, state, names, lens, viewModel::finishBattle) }
@@ -132,9 +132,9 @@ fun StoryScreen(viewModel: StoryViewModel, onExit: () -> Unit) {
 
 /** What is behind those who speak, and behind those who fight, for whom the ground goes up. */
 @Composable
-private fun StagePlace(gig: Gig, isBattle: Boolean, lens: Lens) {
+private fun StagePlace(gig: Gig, sight: Int, isBattle: Boolean, lens: Lens) {
     val isStanding = LocalConfiguration.current.run { screenHeightDp > screenWidthDp }
-    PlaceView(gig, Modifier.fillMaxSize().seenThrough(lens).graphicsLayer {
+    PlaceView(gig, sight, Modifier.fillMaxSize().seenThrough(lens).graphicsLayer {
         if (isBattle && isStanding) translationY = -size.height * 0.26f
         if (isBattle && !isStanding) {
             transformOrigin = TransformOrigin(0.5f, 1f)
@@ -142,12 +142,12 @@ private fun StagePlace(gig: Gig, isBattle: Boolean, lens: Lens) {
             scaleY = 1.45f
             translationY = -size.height * 0.24f
         }
-    }, isAlive = true, fadesTo = Neon.Obsidian)
+    }, isAlive = true, fadesTo = Neon.Obsidian, top = if (!isBattle) 0f else if (isStanding) 0.28f else 0.5f)
 }
 
 /** A battle that is not of the story, with [leave] in its corner. Once it is won and celebrated it ends by itself. */
 @Composable
-internal fun BattleStage(battle: BattleRun, state: StoryState, names: Map<String, String>, place: Gig, onEnd: (Ending) -> Unit, leave: @Composable () -> Unit) {
+internal fun BattleStage(battle: BattleRun, state: StoryState, names: Map<String, String>, place: Gig, sight: Int, onEnd: (Ending) -> Unit, leave: @Composable () -> Unit) {
     val lens = remember(battle) { Lens() }
     // Who listens to the screen needs the time that it takes to read what was won
     val isListened = isListened()
@@ -160,7 +160,7 @@ internal fun BattleStage(battle: BattleRun, state: StoryState, names: Map<String
     }
     val isStanding = LocalConfiguration.current.run { screenHeightDp > screenWidthDp }
     Box(Modifier.fillMaxSize().background(Neon.Obsidian)) {
-        StagePlace(place, isBattle = true, lens)
+        StagePlace(place, sight, isBattle = true, lens)
         if (!isStanding) Box(Modifier.fillMaxSize().safeDrawingPadding()) { BattleView(battle, state, names, lens, onEnd) }
         Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { leave() }

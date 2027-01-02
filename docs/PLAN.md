@@ -713,6 +713,50 @@ Lo que elegiste:
 
 Orden: 29 y 30 van juntas, porque sin revancha quien pierde se queda sin aprender. Luego 31, que es independiente de los fans, y al final 32 y 33.
 
+### 34 a 36. Conciertos por el pueblo, tienditas y fondos distintos (hechas; falta jugarlas en un teléfono real)
+
+#### 34. Conciertos por todo el lugar
+
+- **Principales, con diamante.** Los tres de cada lugar quedan repartidos por todo su barrio, lejos uno de otro, también cuando se mudan.
+- En el modo historia, terminar los tres abre el siguiente lugar, con las estrellas que sean. Sin historia se siguen abriendo con estrellas.
+- **Tocadas, con estrella.** Dos por barrio, de una sola canción al azar. Dan experiencia y un objeto según cómo se toque. No dan dinero ni fans, no cuentan
+  para avanzar, y al terminar aparece otra en otro lado. Solo en el modo historia.
+
+#### 35. Tienditas y tratos
+
+- Hay una tiendita por barrio. Vende cigarros (3 $), cervezas (8 $) y croquetas (6 $), hasta 9 de cada uno. Nadie pelea frente a ella.
+- Si quien te alcanza acepta algo que tienes, eliges entre dárselo o pelear. Si no, la pelea empieza sola, como antes:
+
+| Quién | Qué acepta |
+| --- | --- |
+| Pandillero y Malandro del barrio | 5 $ o un cigarro |
+| Borracho | Una cerveza |
+| Mariachi y Reguetonero | 1 $ |
+| Perro bravo y Gato arisco | Croquetas |
+| Carnicero | Que lo recomiendes a un fan. No cuesta nada, pero hay que tener al menos uno |
+| Los demás | Nada: siempre pelean |
+
+- Lo que se da se descuenta. Quien acepta se va un rato, sin dar experiencia ni dinero.
+- Pandillero, Borracho, Carnicero, Perro bravo y Gato arisco son nuevos.
+
+#### 36. Fondos que cambian
+
+- Cada lugar conserva su imagen y se ve distinto cada vez: nueve combinaciones de luz y clima en lugar de tres, otro encuadre, y a veces papel picado, focos,
+  banderines, faroles o reflectores.
+- El Garaje, el Club y el Estadio también salen vistos del otro lado. El Bar, el Teatro y el Festival no, porque tienen letreros que se leerían al revés.
+- Un concierto cambia de aspecto después de tocarlo. Las peleas de la calle cambian cada vez, y cada escena de la historia tiene el suyo.
+
+#### El inicio de la historia
+
+- Antes del primer ensayo se cuenta cómo se reunió la banda: cuatro escenas, en el bar, la plaza, el centro y el terreno. Es un borrador para que lo
+  reescribas en [historia/1-garaje.md](historia/1-garaje.md#el-inicio-cómo-se-reunió-la-banda). Las carreras que ya empezaron no lo vuelven a ver.
+
+#### Errores corregidos de paso
+
+- Después de cargar los sonidos de las peleas, una canción podía no sonar y decir que no tenía notas: había demasiadas salidas de audio abiertas.
+- Con todos los lugares abiertos, el mapa se cerraba al usar TalkBack.
+- Si la historia cambiaba de lugar, el fondo se quedaba en el anterior.
+
 ### Biografías de los jefes (hecho)
 
 - «Jefes», en el inicio, muestra los catorce en el orden de la historia. Solo se abren los que ya se vencieron alguna vez, con cualquier banda; saltarse la pelea no cuenta.

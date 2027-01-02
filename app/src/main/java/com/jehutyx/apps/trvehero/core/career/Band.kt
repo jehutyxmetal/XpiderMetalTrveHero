@@ -7,6 +7,8 @@ import com.jehutyx.apps.trvehero.core.battle.Worn
 import com.jehutyx.apps.trvehero.core.map.Spot
 import com.jehutyx.apps.trvehero.core.map.Stops
 import kotlin.random.Random
+import com.jehutyx.apps.trvehero.core.battle.Deal
+import com.jehutyx.apps.trvehero.core.battle.Good
 
 /** The color of the band, over its black and white. */
 enum class BandColor(val argb: Long) {
@@ -116,6 +118,8 @@ data class Band(
     val stops: Map<Gig, Spot> = emptyMap(),
     /** Those of the map who already helped it since the last concert. */
     val helped: Set<Int> = emptySet(),
+    /** What it bought for those who look for trouble. */
+    val goods: Map<Good, Int> = emptyMap(),
     /** Each career has its own band. 0 until it is kept. */
     val id: Int = 0
 ) {
@@ -135,6 +139,24 @@ data class Band(
 
     /** The same band if it can't be bought. */
     fun buyBeer(): Band = if (!canBuyBeer) this else copy(money = money - BEER, beers = beers + 1)
+
+    fun canBuy(good: Good): Boolean = money >= good.price && (goods[good] ?: 0) < Good.MOST
+
+    /** The same band if it can't be bought. */
+    fun buy(good: Good): Band = if (!canBuy(good)) this else copy(money = money - good.price, goods = goods + (good to (goods[good] ?: 0) + 1))
+
+    fun canGive(deal: Deal): Boolean = when (deal) {
+        is Deal.Pesos -> money >= deal.amount
+        is Deal.Gift -> (goods[deal.good] ?: 0) > 0
+        Deal.Client -> fans > 0
+    }
+
+    /** For somebody to leave it alone. The same band if it can't. */
+    fun give(deal: Deal): Band = if (!canGive(deal)) this else when (deal) {
+        is Deal.Pesos -> copy(money = money - deal.amount)
+        is Deal.Gift -> copy(goods = (goods + (deal.good to goods.getValue(deal.good) - 1)).filterValues { it > 0 })
+        Deal.Client -> this
+    }
 
     /** Somebody who fell drinks one, and can play again. The same band if there is none left. */
     fun raise(post: Post): Band = if (beers == 0 || post !in fallen) this else copy(beers = beers - 1, fallen = fallen - post)
@@ -171,8 +193,12 @@ data class Band(
     }
 }
 
-/** What the stage looks like. Without a [gig] it is a big one. */
-data class StageLook(val band: Band? = null, val gig: Gig? = null) {
+/**
+ * What the stage looks like. Without a [gig] it is a big one.
+ *
+ * @property sight which one of the many looks of its place
+ */
+data class StageLook(val band: Band? = null, val gig: Gig? = null, val sight: Int = 0) {
     val venue: Venue? get() = gig?.venue
 
     /** Null when the band is the one in full color. */

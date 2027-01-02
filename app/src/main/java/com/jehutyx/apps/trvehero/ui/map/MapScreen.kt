@@ -136,6 +136,9 @@ import com.jehutyx.apps.trvehero.ui.story.has
 import com.jehutyx.apps.trvehero.ui.story.lessonsOf
 import com.jehutyx.apps.trvehero.ui.story.names
 import androidx.compose.runtime.key
+import com.jehutyx.apps.trvehero.core.career.Tour
+import com.jehutyx.apps.trvehero.ui.career.said
+import androidx.compose.ui.res.pluralStringResource
 
 /** Where the map leads, besides the concerts. */
 class MapRoads(val toGig: (Gig) -> Unit, val toStory: (Gig?) -> Unit, val toTour: () -> Unit, val toShop: () -> Unit, val toBand: () -> Unit, val toCareers: () -> Unit, val back: () -> Unit)
@@ -168,11 +171,13 @@ fun MapScreen(viewModel: MapViewModel, career: CareerViewModel, roads: MapRoads)
             how()
         }
     }
+    // Whoever came doesn't wait forever
+    BackHandler(viewModel.asking != null) { viewModel.refuse() }
     BackHandler(isMet) { if (battle != null) leave(viewModel::flee) }
     val names = remember(state) { state.names() }
     Box(Modifier.fillMaxSize()) {
         if (battle == null) Streets(viewModel, walk, state, career, roads)
-        else BattleStage(battle, state, names, Gig(viewModel.quarter, 0), { ending -> leave { viewModel.finishBattle(ending) } }) {
+        else BattleStage(battle, state, names, Gig(viewModel.quarter, 0), viewModel.sight, { ending -> leave { viewModel.finishBattle(ending) } }) {
             RoundButton(Icons.AutoMirrored.Outlined.DirectionsRun, stringResource(R.string.map_flee), color = Neon.Marigold) { leave(viewModel::flee) }
         }
         Curtain({ cover.value }, Modifier.fillMaxSize(), flashes = { viewModel.battle == null && viewModel.isMet })
@@ -185,13 +190,20 @@ private fun Streets(viewModel: MapViewModel, walk: Walk, state: StoryState, care
     var inside by rememberSaveable { mutableStateOf<Venue?>(null) }
     // Counts the frames: all that moves is read after it
     var now by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(walk, inside) {
+    var isShopping by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(walk, inside, isShopping) {
         var last = withFrameNanos { it }
-        while (inside == null) withFrameNanos {
+        while (inside == null && !isShopping) withFrameNanos {
             viewModel.pass(((it - last) / 1_000_000f).coerceAtMost(50f))
             last = it
             now = it
         }
+    }
+    if (isShopping) StoreSheet(state.band, viewModel::buy) { isShopping = false }
+    LaunchedEffect(viewModel.settled) {
+        if (viewModel.settled == null) return@LaunchedEffect
+        delay(THANKS_MS)
+        viewModel.onSettled()
     }
     inside?.let { VenueSheet(it, career, roads) { inside = null } }
     val tour by career.state.collectAsStateWithLifecycle()
@@ -201,7 +213,7 @@ private fun Streets(viewModel: MapViewModel, walk: Walk, state: StoryState, care
     fun canPlay(gig: Gig) = tour?.pool?.canPlay == true || gig in prepared
     val stars = tour?.stars.orEmpty()
     // Where the story or the tour goes on
-    val next = tour?.chapter?.gig ?: Gig.all.find { it.isOpen(state.stars) && (stars[it] ?: 0) == 0 }
+    val next = tour?.chapter?.gig ?: Gig.all.find { it.venue.ordinal < walk.open && (stars[it] ?: 0) == 0 }
     var isStrengthShown by rememberSaveable { mutableStateOf(false) }
     if (isStrengthShown) StrengthSheet(state.band, state.stars, state.known.takeIf { walk.people.any { it.foe != null } }) { isStrengthShown = false }
     LaunchedEffect(viewModel.moved, viewModel.opened) {
@@ -221,12 +233,15 @@ private fun Streets(viewModel: MapViewModel, walk: Walk, state: StoryState, care
     val leader = state.band.lineup.of(state.band.lineup.leader).who
     val places = Venue.entries.take(walk.open)
     val names = places.associateWith { stringResource(it.label) }
+    // No more than 32 can be told at once, so of the concerts and the bosses only those of this quarter
+    val here = now.let { World.quarterOf(walk.spot) }
     val goes = places.map { venue -> CustomAccessibilityAction(stringResource(R.string.map_go, names.getValue(venue))) { walk.jumpTo(venue); true } } +
-        walk.stops.filterKeys { it.venue in places }.map { (gig, spot) -> CustomAccessibilityAction(stringResource(R.string.map_go, stringResource(R.string.map_stop, names.getValue(gig.venue), gig.number + 1))) { walk.jumpTo(spot); true } } +
-        walk.waiting.filter { it.encounter.venue in places }.map { boss -> CustomAccessibilityAction(stringResource(R.string.map_go, state.names().getValue(boss.encounter.rival.id))) { walk.jumpTo(boss.spot); true } }
+        walk.stops.filterKeys { it.venue == here && here in places }.map { (gig, spot) -> CustomAccessibilityAction(stringResource(R.string.map_go, stringResource(R.string.map_stop, names.getValue(gig.venue), gig.said()))) { walk.jumpTo(spot); true } } +
+        walk.waiting.filter { it.encounter.venue == here && here in places }.map { boss -> CustomAccessibilityAction(stringResource(R.string.map_go, state.names().getValue(boss.encounter.rival.id))) { walk.jumpTo(boss.spot); true } }
     val hasFoes = walk.people.any { it.foe != null }
     val fights = CustomAccessibilityAction(stringResource(R.string.map_fight)) { viewModel.lookForFight(); true }
-    val meal = World.stands[World.quarterOf(walk.spot)]?.let { stand -> CustomAccessibilityAction(stringResource(R.string.map_eat)) { walk.jumpTo(stand); true } }
+    val meal = World.stands[here]?.let { stand -> CustomAccessibilityAction(stringResource(R.string.map_eat)) { walk.jumpTo(stand); true } }
+    val store = World.stores[here]?.let { front -> CustomAccessibilityAction(stringResource(R.string.map_go, stringResource(R.string.store))) { walk.jumpTo(front); true } }
     // It is told for a while
     var hasEaten by remember { mutableStateOf(false) }
     // The ones before a fight are not told again
@@ -243,7 +258,7 @@ private fun Streets(viewModel: MapViewModel, walk: Walk, state: StoryState, care
     Box(Modifier.fillMaxSize().background(Neon.Obsidian)) {
         art?.let { Town(walk, it, leader, state, viewModel.meals, stars, next, { now }, Modifier.fillMaxSize().semantics {
             contentDescription = said
-            customActions = if (hasFoes) goes + listOfNotNull(fights, meal) else goes
+            customActions = if (hasFoes) goes + listOfNotNull(fights, meal, store) else goes
         }) }
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.Top) {
@@ -261,7 +276,7 @@ private fun Streets(viewModel: MapViewModel, walk: Walk, state: StoryState, care
                     if (tour?.hasStory == true) Tag(stringResource(R.string.map_level, Level.of(state.band.experience[state.band.lineup.leader] ?: 0)), Neon.Solar)
                     if (state.band.fallen.isNotEmpty()) Tag(stringResource(R.string.map_fallen, state.band.fallen.size), Neon.Marigold)
                     if (state.band.worn.isNotEmpty()) Left(life, Worn.energyOf(state.band.worn))
-                    art?.let { SmallMap(walk, it.ground, next, { now }, Modifier.size(66.dp, 90.dp)) }
+                    art?.let { SmallMap(walk, it.ground, stars, next, { now }, Modifier.size(66.dp, 90.dp)) }
                 }
             }
             Spacer(Modifier.weight(1f))
@@ -272,19 +287,34 @@ private fun Streets(viewModel: MapViewModel, walk: Walk, state: StoryState, care
             val chaser = walk.people.find { it.isChasing }?.foe
             val boss = walk.boss
             val thanks = viewModel.thanks
-            if (thanks != null) Notice(when (thanks.help) {
+            val asking = viewModel.asking
+            val settled = viewModel.settled
+            val foes = stringArrayResource(R.array.foe_names)
+            if (asking != null) DealCard(asking.foe!!, state.band, viewModel.dealsWith(asking), viewModel::give, viewModel::refuse)
+            else if (settled != null) Notice(stringResource(R.string.deal_done, foes[settled.ordinal]), Neon.Green)
+            else if (thanks != null) Notice(when (thanks.help) {
                 Help.GIFT -> stringResource(R.string.map_gift, thanks.item?.let { stringArrayResource(R.array.item_names)[it.ordinal] }.orEmpty())
                 Help.LESSON -> stringResource(R.string.map_lesson, thanks.experience)
                 Help.SCARE -> stringResource(R.string.map_scare)
                 else -> stringResource(R.string.map_distract)
             }, Neon.Green)
             else if (hasEaten) Notice(stringResource(R.string.map_eaten), Neon.Green)
-            else if (stop != null) Row(Modifier.widthIn(max = 480.dp).neonCard(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            else if (hasFoes && now.let { walk.isAtStore }) Row(Modifier.widthIn(max = 480.dp).neonCard(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(R.string.map_stop, stringResource(stop.venue.label), stop.number + 1).uppercase(), color = Neon.Solar, style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.store).uppercase(), color = Neon.Solar, style = MaterialTheme.typography.titleMedium)
+                    Hint(stringResource(R.string.store_why))
+                }
+                SmallButton(stringResource(R.string.store_buy), color = Neon.Green, icon = Icons.Outlined.ShoppingCart) { isShopping = true }
+            } else if (stop != null) Row(Modifier.widthIn(max = 480.dp).neonCard(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(4.dp)) {
                     val won = stars[stop] ?: 0
-                    Stars(won, stringResource(R.string.stars_said, won))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Canvas(Modifier.size(20.dp)) { drawMark(stop.isMain, Offset(size.width / 2, size.height * 14 / 15), size.height / 15, stop.color(won > 0, stop == next)) }
+                        Text(stringResource(R.string.map_stop, stringResource(stop.venue.label), stop.said()).uppercase(), color = Neon.Solar, style = MaterialTheme.typography.titleMedium)
+                    }
+                    if (stop.isMain) Stars(won, stringResource(R.string.stars_said, won))
                     if (!canPlay(stop)) Hint(stringResource(if (tour?.pool?.wanted == 0) R.string.career_no_songs else R.string.map_preparing))
+                    else if (!stop.isMain) Hint(stringResource(R.string.gig_street_pay))
                     else gigName(stop, themes[stop].orEmpty())?.let { Hint(it) }
                 }
                 SmallButton(stringResource(R.string.map_play), color = Neon.Green, isEnabled = canPlay(stop), icon = Icons.Outlined.PlayArrow) { play(stop) }
@@ -299,12 +329,15 @@ private fun Streets(viewModel: MapViewModel, walk: Walk, state: StoryState, care
                 Text(stringResource(door.label).uppercase(), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, Neon.Solar, style = MaterialTheme.typography.titleLarge)
                 SmallButton(stringResource(R.string.map_enter), color = Neon.Green, icon = Icons.Outlined.PlayArrow) { inside = door }
             } else if (chaser != null) Notice(stringResource(R.string.map_near, stringArrayResource(R.array.foe_names)[chaser.ordinal]), Neon.Marigold)
-            else if (closed != null) Notice(stringResource(R.string.map_closed, stringResource(closed.label), closed.stars - state.stars), Neon.Solar)
+            else if (closed != null) Notice(
+                if (tour?.hasStory != true) stringResource(R.string.map_closed, stringResource(closed.label), closed.stars - state.stars)
+                else Venue.entries[closed.ordinal - 1].let { before -> pluralStringResource(R.plurals.map_closed_story, Tour.left(stars, before), stringResource(closed.label), stringResource(before.label), Tour.left(stars, before)) }, Neon.Solar
+            )
             else if (viewModel.opened != null || viewModel.moved != null) Notice(listOfNotNull(
                 viewModel.opened?.let { stringResource(R.string.map_opened, stringResource(it.label)) }, viewModel.moved?.let { stringResource(R.string.map_moved, stringResource(it.venue.label)) }
             ).joinToString("\n\n"), Neon.Green)
             else if (life <= HUNGRY) Notice(stringResource(R.string.map_hungry), Neon.Marigold)
-            else if (!walk.hasWalked) Notice(stringResource(if (hasFoes) R.string.map_how_foes else R.string.map_how), Neon.Text)
+            else if (!walk.hasWalked) Notice(stringResource(if (tour?.hasStory == true) R.string.map_how_foes else R.string.map_how), Neon.Text)
             else if (tour?.chapter != null) SmallButton(stringResource(if (tour?.isStoryBegun == true) R.string.story_continue else R.string.story_begin), color = Neon.Solar, icon = Icons.Outlined.AutoStories) { roads.toStory(null) }
         }
         if (viewModel.lessons.isNotEmpty() || viewModel.isMaster) Taught(stringResource(R.string.taught_played), lessonsOf(state.band, viewModel.lessons), stringResource(R.string.taught_master).takeIf { viewModel.isMaster }, onNext = viewModel::onLearned)
@@ -336,7 +369,7 @@ private fun VenueSheet(venue: Venue, career: CareerViewModel, roads: MapRoads, o
         val now = state ?: return@Sheet
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(24.dp)) {
             if (now.pool.wanted == 0) Text(stringResource(R.string.career_no_songs), Modifier.padding(bottom = 16.dp))
-            GigRows(venue, now.stars, themes, { now.pool.canPlay || it in prepared }) { gig ->
+            GigRows(venue, now.stars, themes, { now.pool.canPlay || it in prepared }, now::sightOf) { gig ->
                 onDismiss()
                 if (now.isToldBefore(gig)) roads.toStory(gig) else roads.toGig(gig)
             }
@@ -346,16 +379,16 @@ private fun VenueSheet(venue: Venue, career: CareerViewModel, roads: MapRoads, o
 
 /** All the town in a corner, with where the band is and the places that are open. */
 @Composable
-private fun SmallMap(walk: Walk, ground: ImageBitmap, next: Gig?, clock: () -> Long, modifier: Modifier) = Canvas(modifier) {
+private fun SmallMap(walk: Walk, ground: ImageBitmap, stars: Map<Gig, Int>, next: Gig?, clock: () -> Long, modifier: Modifier) = Canvas(modifier) {
     clock()
     drawImage(ground, dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.Low, alpha = 0.85f)
     fun at(spot: Spot) = Offset(spot.x / World.WIDTH * size.width, spot.y / World.HEIGHT * size.height)
     for (venue in Venue.entries) drawCircle(if (venue.ordinal < walk.open) Neon.Solar else Color.Black, 3.dp.toPx(), at(World.doorOf(venue)))
     for ((venue, stand) in World.stands) if (venue.ordinal < walk.open) drawRect(Neon.Marigold, at(stand) - Offset(2.dp.toPx(), 2.dp.toPx()), Size(4.dp.toPx(), 4.dp.toPx()))
+    for ((venue, store) in World.stores) if (venue.ordinal < walk.open) drawRect(Neon.Crimson, at(store) - Offset(2.dp.toPx(), 2.dp.toPx()), Size(4.dp.toPx(), 4.dp.toPx()))
     for ((gig, spot) in walk.stops) if (gig.venue.ordinal < walk.open) at(spot).let { place ->
-        drawCircle(Neon.Obsidian, 3.dp.toPx(), place)
-        drawCircle(if (gig == next) Neon.Peyote else Color.White, 2.dp.toPx(), place)
-        if (gig == next) drawCircle(Neon.Peyote, 5.dp.toPx(), place, style = Stroke(1.5.dp.toPx()))
+        drawMark(gig.isMain, place + Offset(0f, 3.5.dp.toPx()), if (gig.isMain) 0.62.dp.toPx() else 0.5.dp.toPx(), gig.color((stars[gig] ?: 0) > 0, gig == next))
+        if (gig == next) drawCircle(Neon.Peyote, 6.5.dp.toPx(), place, style = Stroke(1.5.dp.toPx()))
     }
     for (boss in walk.waiting) if (boss.encounter.venue.ordinal < walk.open) at(boss.spot).let { place ->
         drawCircle(Neon.Obsidian, 4.5.dp.toPx(), place)
@@ -380,8 +413,10 @@ private fun Town(walk: Walk, art: MapArt, leader: Int, state: StoryState, meals:
     val called = remember(state) { state.names() }
     val bosses = walk.waiting.map { boss -> key(boss.encounter.boss) { Triple(boss, bossFigure(boss.encounter.boss), called.getValue(boss.encounter.rival.id).uppercase()) } }
     val names = Venue.entries.map { stringResource(it.label).uppercase() }
-    val gigs = Gig.all.associateWith { gig -> stringResource(R.string.gig_number, gig.number + 1).uppercase() + (stars[gig]?.takeIf { it > 0 }?.let { " · $it/5" } ?: "") }
+    val gigs = (Gig.all + Gig.street).associateWith { gig -> gig.said().uppercase() + (stars[gig]?.takeIf { it > 0 }?.let { " · $it/5" } ?: "") }
     val stand = stringResource(R.string.map_stand).uppercase()
+    val store = stringResource(R.string.store).uppercase()
+    val hasFoes = walk.people.any { it.foe != null }
     val before = remember { meals }
     val ate = remember(meals) { if (meals > before) clock() else 0L }
     val nameStyle = MaterialTheme.typography.titleMedium.copy(color = Neon.Text)
@@ -446,15 +481,16 @@ private fun Town(walk: Walk, art: MapArt, leader: Int, state: StoryState, meals:
                 val name = when (one.thing) {
                     Thing.VENUE -> names[one.look]
                     Thing.QUESADILLAS -> stand
+                    Thing.STORE -> store.takeIf { hasFoes }
                     else -> null
                 }
-                if (name != null) drawName(writer, name, if (one.thing == Thing.VENUE) nameStyle else standStyle, on(one.middle, one.floor - image.height - 2f), if (one.thing == Thing.VENUE) Neon.Solar else Neon.Marigold)
+                if (name != null) drawName(writer, name, if (one.thing == Thing.VENUE) nameStyle else standStyle, on(one.middle, one.floor - image.height - 2f), if (one.thing == Thing.VENUE) Neon.Solar else if (one.thing == Thing.STORE) Neon.Crimson else Neon.Marigold)
             }
         }
         // Under who walks over them
         for ((gig, spot) in walk.stops) if (gig.venue.ordinal < walk.open && seen.hasNear(spot.x, spot.y, 70f)) drawn += spot.y - 14f to {
-            drawStop(on(spot.x, spot.y), pixel, beat, isWon = (stars[gig] ?: 0) > 0, isNext = gig == next, moves)
-            drawName(writer, gigs.getValue(gig), standStyle, on(spot.x, spot.y - 22f), if (gig == next) Neon.Peyote else Neon.Turquoise)
+            drawStop(gig, on(spot.x, spot.y), pixel, beat, isWon = (stars[gig] ?: 0) > 0, isNext = gig == next, moves)
+            drawName(writer, gigs.getValue(gig), standStyle, on(spot.x, spot.y - 22f), gig.color((stars[gig] ?: 0) > 0, gig == next))
         }
         for ((index, one) in walk.people.withIndex()) if (one.isHere && seen.hasNear(one.spot.x, one.spot.y, 50f))
             drawn += one.spot.y to { drawPerson(figures, one, state.band.color, on(one.spot.x, one.spot.y), pixel, beat + index * 310f, moves) }

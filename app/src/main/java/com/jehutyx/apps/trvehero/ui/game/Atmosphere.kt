@@ -23,7 +23,7 @@ import kotlin.random.Random
 internal enum class Weather { FIREFLIES, RAIN, STORM, FOG, EMBERS, CONFETTI, LEAVES, SNOW, FIREWORKS }
 
 /**
- * What tells apart the three concerts of a place: the same picture at another time and with another weather.
+ * What tells apart the concerts of a place: the same picture at another time and with another weather.
  *
  * @property tint what the colors of the picture are multiplied by
  * @property lamps how strong its windows, lamps and stars shine: more by night
@@ -38,16 +38,29 @@ internal class Atmosphere(val tint: Color, val weather: Weather, val lamps: Floa
         private val Dark = Color(0xFF6478C8)
         private val Red = Color(0xFFFF8088)
         private val Dawn = Color(0xFFFFC8D8)
+        private val Gold = Color(0xFFFFD890)
+        private val Violet = Color(0xFFC49CFF)
+        private val Teal = Color(0xFF8CDCD4)
 
-        fun of(gig: Gig): Atmosphere = All.getValue(gig.venue)[gig.number]
+        /** How many times and weathers each concert has. */
+        const val TIMES = 3
+
+        /** @param time under [TIMES]. Two concerts of a place are never the same, whatever theirs are */
+        fun of(gig: Gig, time: Int = 0): Atmosphere = All.getValue(gig.venue)[gig.number % Gig.IN_EACH + time * Gig.IN_EACH]
 
         private val All = mapOf(
-            Venue.GARAGE to listOf(Atmosphere(Asis, Weather.FIREFLIES, 0.8f), Atmosphere(Gray, Weather.STORM, 1f), Atmosphere(Dawn, Weather.FOG, 0.5f)),
-            Venue.BAR to listOf(Atmosphere(Asis, Weather.EMBERS, 0.9f), Atmosphere(Gray, Weather.RAIN, 1f), Atmosphere(Red, Weather.CONFETTI, 0.7f)),
-            Venue.CLUB to listOf(Atmosphere(Asis, Weather.LEAVES, 0.2f), Atmosphere(Dusk, Weather.CONFETTI, 0.6f), Atmosphere(Dark, Weather.FIREFLIES, 1f)),
-            Venue.THEATER to listOf(Atmosphere(Asis, Weather.CONFETTI, 0.2f), Atmosphere(Gray, Weather.RAIN, 0.7f), Atmosphere(Dark, Weather.FOG, 1f)),
-            Venue.ARENA to listOf(Atmosphere(Asis, Weather.SNOW, 0.8f), Atmosphere(Gray, Weather.STORM, 1f), Atmosphere(Red, Weather.EMBERS, 0.9f)),
-            Venue.FESTIVAL to listOf(Atmosphere(Dusk, Weather.CONFETTI, 0.6f), Atmosphere(Gray, Weather.RAIN, 1f), Atmosphere(Asis, Weather.FIREWORKS, 1f))
+            Venue.GARAGE to listOf(Atmosphere(Asis, Weather.FIREFLIES, 0.8f), Atmosphere(Gray, Weather.STORM, 1f), Atmosphere(Dawn, Weather.FOG, 0.5f),
+                Atmosphere(Dusk, Weather.LEAVES, 0.7f), Atmosphere(Dark, Weather.FIREFLIES, 1f), Atmosphere(Violet, Weather.FIREWORKS, 1f), Atmosphere(Gold, Weather.EMBERS, 0.6f), Atmosphere(Teal, Weather.RAIN, 0.9f), Atmosphere(Red, Weather.CONFETTI, 0.8f)),
+            Venue.BAR to listOf(Atmosphere(Asis, Weather.EMBERS, 0.9f), Atmosphere(Gray, Weather.RAIN, 1f), Atmosphere(Red, Weather.CONFETTI, 0.7f),
+                Atmosphere(Violet, Weather.FIREFLIES, 1f), Atmosphere(Dark, Weather.STORM, 1f), Atmosphere(Dawn, Weather.FOG, 0.6f), Atmosphere(Gold, Weather.CONFETTI, 0.8f), Atmosphere(Teal, Weather.FOG, 0.9f), Atmosphere(Dusk, Weather.LEAVES, 0.7f)),
+            Venue.CLUB to listOf(Atmosphere(Asis, Weather.LEAVES, 0.2f), Atmosphere(Dusk, Weather.CONFETTI, 0.6f), Atmosphere(Dark, Weather.FIREFLIES, 1f),
+                Atmosphere(Gold, Weather.FIREFLIES, 0.5f), Atmosphere(Gray, Weather.RAIN, 0.7f), Atmosphere(Violet, Weather.FIREWORKS, 1f), Atmosphere(Dawn, Weather.FOG, 0.3f), Atmosphere(Teal, Weather.STORM, 0.8f), Atmosphere(Red, Weather.EMBERS, 0.7f)),
+            Venue.THEATER to listOf(Atmosphere(Asis, Weather.CONFETTI, 0.2f), Atmosphere(Gray, Weather.RAIN, 0.7f), Atmosphere(Dark, Weather.FOG, 1f),
+                Atmosphere(Gold, Weather.LEAVES, 0.4f), Atmosphere(Dark, Weather.FIREWORKS, 1f), Atmosphere(Dusk, Weather.EMBERS, 0.7f), Atmosphere(Dawn, Weather.CONFETTI, 0.3f), Atmosphere(Teal, Weather.STORM, 0.8f), Atmosphere(Violet, Weather.FIREFLIES, 1f)),
+            Venue.ARENA to listOf(Atmosphere(Asis, Weather.SNOW, 0.8f), Atmosphere(Gray, Weather.STORM, 1f), Atmosphere(Red, Weather.EMBERS, 0.9f),
+                Atmosphere(Violet, Weather.FIREWORKS, 1f), Atmosphere(Teal, Weather.RAIN, 0.9f), Atmosphere(Dusk, Weather.LEAVES, 0.8f), Atmosphere(Gold, Weather.CONFETTI, 0.8f), Atmosphere(Dark, Weather.FOG, 1f), Atmosphere(Dawn, Weather.FIREFLIES, 0.7f)),
+            Venue.FESTIVAL to listOf(Atmosphere(Dusk, Weather.CONFETTI, 0.6f), Atmosphere(Gray, Weather.RAIN, 1f), Atmosphere(Asis, Weather.FIREWORKS, 1f),
+                Atmosphere(Violet, Weather.FIREFLIES, 1f), Atmosphere(Dark, Weather.STORM, 1f), Atmosphere(Gold, Weather.CONFETTI, 0.8f), Atmosphere(Red, Weather.EMBERS, 1f), Atmosphere(Teal, Weather.FOG, 0.9f), Atmosphere(Dawn, Weather.LEAVES, 0.6f))
         )
     }
 }
@@ -89,11 +102,11 @@ internal class Air(private val atmosphere: Atmosphere, count: Int, private val u
     private val fog = Brush.radialGradient(listOf(Color(0x38D8E0FF), Color.Transparent), Offset.Zero, GLOW)
 
     /** The lights of the place beat with the music, each one in its turn. */
-    fun DrawScope.drawLamps(backdrop: Backdrop, area: Rect, beat: Float, pulse: Float, energy: Float) {
+    fun DrawScope.drawLamps(backdrop: Backdrop, area: Rect, beat: Float, pulse: Float, energy: Float, isMirrored: Boolean = false) {
         backdrop.lamps.forEachIndexed { index, at ->
             val turn = if (((beat.toInt() + index) % 2) == 0) pulse else 0f
             val light = atmosphere.lamps * (0.45f + 0.25f * energy + 0.3f * turn)
-            glow(lamp, area.left + area.width * at.x, area.top + area.height * at.y, area.width * (0.045f + 0.012f * turn), light)
+            glow(lamp, area.left + area.width * if (isMirrored) 1f - at.x else at.x, area.top + area.height * at.y, area.width * (0.045f + 0.012f * turn), light)
         }
     }
 

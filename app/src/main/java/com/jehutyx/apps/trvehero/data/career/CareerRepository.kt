@@ -54,6 +54,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import com.jehutyx.apps.trvehero.core.battle.Deal
+import com.jehutyx.apps.trvehero.core.battle.Good
 
 /** @property wanted how many songs have to be measured before there are concerts */
 data class SongPool(val songs: List<MeasuredSong>, val wanted: Int) {
@@ -73,7 +75,9 @@ data class GigSongs(val tracks: List<Track>, val isChosen: Boolean, val theme: S
 data class GigEnd(
     val stars: Int, val before: Int, val reward: Reward, val timesOut: Int,
     /** The instruments that became something better, and those that can be played from now on. */
-    val evolved: List<Pair<Tool, Evolution>> = emptyList(), val opened: List<Tool> = emptyList()
+    val evolved: List<Pair<Tool, Evolution>> = emptyList(), val opened: List<Tool> = emptyList(),
+    /** Only for one of the street, which is not paid. */
+    val lesson: Lesson? = null, val item: Item? = null
 )
 
 /** One of the careers of the player. The first one of all is the one that is played. */
@@ -268,6 +272,11 @@ class CareerRepository @Inject constructor(
 
     suspend fun buyBeer() = change { it.buyBeer() }
 
+    suspend fun buy(good: Good) = change { it.buy(good) }
+
+    /** Somebody of the street leaves the band alone. */
+    suspend fun give(deal: Deal) = withContext(NonCancellable) { change { it.give(deal) } }
+
     suspend fun raise(post: Post) = change { it.raise(post) }
 
     /** Call it only once for each battle. */
@@ -352,7 +361,7 @@ class CareerRepository @Inject constructor(
         val free = Gig.all.filter { gig -> byKey[gig.key].let { it == null || (it.songs.isEmpty() && it.theme.isEmpty()) } }
         if (free.isEmpty()) return rows
         val byId = tracks.associateBy { it.id }
-        val taken = rows.mapNotNull { row -> Gig.of(row.gig)?.takeIf { it !in free }?.let { it to row.shownTheme(byId) } }.toMap()
+        val taken = rows.mapNotNull { row -> Gig.of(row.gig)?.takeIf { it.isMain && it !in free }?.let { it to row.shownTheme(byId) } }.toMap()
         val themes = Setlist.themes(Setlist.candidates(tracks, band.toBand().length).map { Genres.of(it.genre) }, free, taken, Random.Default)
         for ((gig, theme) in themes) if (theme.isNotEmpty()) dao.putGig((byKey[gig.key] ?: GigEntity(bandId, gig.key, "")).copy(theme = theme))
         return dao.gigs(bandId)
@@ -375,7 +384,20 @@ class CareerRepository @Inject constructor(
     }
 
     /** Pays the band. Call it only once for each concert. */
-    suspend fun finish(run: GigRun): GigEnd = database.withTransaction {
+    suspend fun finish(run: GigRun): GigEnd = if (run.gig.isMain) finishMain(run) else finishStreet(run)
+
+    /** It has no stars to keep, and the next one will have another song. */
+    private suspend fun finishStreet(run: GigRun): GigEnd = database.withTransaction {
+        val end = GigEnd(run.stars, before = 0, Reward(0, 0), run.timesOut)
+        val row = dao.band() ?: return@withTransaction end
+        val band = row.toBand()
+        val spoils = Spoils.ofStreetGig(run.gig.venue, run.stars, Post.entries - band.fallen, Random.Default)
+        dao.deleteGig(row.id, run.gig.key)
+        dao.putBand(band.rested(run.gig, Random.Default).let { if (spoils == null) it else it.after(spoils) }.toEntity(row.openedAtMs))
+        if (spoils == null) end else end.copy(lesson = Lesson(spoils.experience.values.maxOrNull() ?: 0, band.levelsUp(spoils)), item = spoils.item)
+    }
+
+    private suspend fun finishMain(run: GigRun): GigEnd = database.withTransaction {
         val bandRow = dao.band()
         val band = bandRow?.toBand()
         val row = bandRow?.let { dao.gigs(it.id).find { gig -> gig.gig == run.gig.key } } ?: GigEntity(bandRow?.id ?: 0, run.gig.key, run.songs.joinToString(","))
@@ -403,7 +425,7 @@ class CareerRepository @Inject constructor(
             Gear.first + gears(owned), (Gear.first + gears(used)).associateBy { it.kind }, image, imageCredit, picksSongs, hasStarted, 
             // The bands of before had no names: always the same ones, until they are kept
             Lineup.of(members, won).named(Random(id)), isClassic, SongLength.of(maxMinutes),
-            beers, fallen.split(',').mapNotNullTo(HashSet()) { name -> Post.entries.find { it.name == name } }, experience.split(',').mapNotNull { one -> Post.entries.find { it.name == one.substringBefore(':') }?.let { post -> one.substringAfter(':').toIntOrNull()?.let { post to it } } }.toMap(), Item.of(items), spot, Worn.of(worn), Stops.of(stops), helped.split(',').mapNotNullTo(HashSet(), String::toIntOrNull), id
+            beers, fallen.split(',').mapNotNullTo(HashSet()) { name -> Post.entries.find { it.name == name } }, experience.split(',').mapNotNull { one -> Post.entries.find { it.name == one.substringBefore(':') }?.let { post -> one.substringAfter(':').toIntOrNull()?.let { post to it } } }.toMap(), Item.of(items), spot, Worn.of(worn), Stops.of(stops), helped.split(',').mapNotNullTo(HashSet(), String::toIntOrNull), Good.of(goods), id
         )
     }
 
@@ -413,7 +435,7 @@ class CareerRepository @Inject constructor(
         image = image, imageCredit = imageCredit, picksSongs = picksSongs, hasStarted = hasStarted,
         members = lineup.membersText, won = lineup.wonText, isClassic = isClassic, maxMinutes = songLength.minutes, openedAtMs = openedAtMs,
         beers = beers, fallen = fallen.joinToString(",") { it.name }, experience = experience.entries.joinToString(",") { "${it.key}:${it.value}" },
-        items = Item.textOf(items), spot = spot, worn = Worn.textOf(worn), stops = Stops.textOf(stops), helped = helped.joinToString(",")
+        items = Item.textOf(items), spot = spot, worn = Worn.textOf(worn), stops = Stops.textOf(stops), helped = helped.joinToString(","), goods = Good.textOf(goods)
     )
 
     private companion object {

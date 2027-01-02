@@ -39,10 +39,14 @@ import com.jehutyx.apps.trvehero.ui.theme.Neon
  */
 data class PosterSong(val track: Track, val rating: Int?, val stars: Int? = null, val isNext: Boolean = false)
 
+/** Which one of its place it is. */
+@Composable
+fun Gig.said(): String = if (isMain) stringResource(R.string.gig_number, number + 1) else stringResource(R.string.gig_street)
+
 /** What a concert is called, by the genre that it is about. Null if it is about none. The same concert has always the same name. */
 @Composable
 fun gigName(gig: Gig, theme: String): String? {
-    if (theme.isEmpty()) return null
+    if (theme.isEmpty() || !gig.isMain) return null
     val names = stringArrayResource(R.array.gig_names)
     return names[Gig.all.indexOf(gig) % names.size].format(theme).replaceFirstChar(Char::titlecase)
 }
@@ -53,7 +57,7 @@ fun Poster(gig: Gig, theme: String, songs: List<PosterSong>, modifier: Modifier 
     modifier.fillMaxWidth().beadFrame().background(Neon.Panel, RoundedCornerShape(16.dp)).padding(horizontal = 18.dp, vertical = 20.dp),
     horizontalAlignment = Alignment.CenterHorizontally
 ) {
-    val place = "${stringResource(gig.venue.label)} · ${stringResource(R.string.gig_number, gig.number + 1)}"
+    val place = "${stringResource(gig.venue.label)} · ${gig.said()}"
     val name = gigName(gig, theme)
     if (name != null) Label(place, color = Neon.Turquoise)
     Text(

@@ -154,13 +154,16 @@ class Walk(start: Spot?, open: Int, hasFoes: Boolean, private val chance: Random
     val stop: Gig? get() = stops.filterKeys { it.venue.ordinal < open }.minByOrNull { it.value.farFrom(spot) }?.takeIf { it.value.farFrom(spot) < NEAR_STOP }?.key
 
     /** Nobody fights in front of a place, where the band eats or where it plays. */
-    private val isSafe: Boolean get() = calmMs > 0f || World.doorOf(World.quarterOf(spot)).farFrom(spot) < SAFE || World.stands.values.any { it.farFrom(spot) < SAFE } || stop != null || boss != null
+    private val isSafe: Boolean get() = calmMs > 0f || World.doorOf(World.quarterOf(spot)).farFrom(spot) < SAFE || World.stands.values.any { it.farFrom(spot) < SAFE } || isAtStore || stop != null || boss != null
 
     /** The place whose door is near. */
     val door: Venue? get() = Venue.entries.find { it.ordinal < open && World.doorOf(it).farFrom(spot) < NEAR_DOOR }
 
     /** Whether who sells quesadillas is near. */
     val isAtStand: Boolean get() = World.stands.values.any { it.farFrom(spot) < NEAR_STAND }
+
+    /** Whether a store is near. */
+    val isAtStore: Boolean get() = World.stores.any { (venue, store) -> venue.ordinal < open && store.farFrom(spot) < NEAR_STAND }
 
     /** The place behind a closed gate that is near. */
     val closed: Venue? get() = World.things.find { it.thing == Thing.GATE && it.leadsTo!!.ordinal >= open && Spot(it.middle, it.floor - World.TILE * if (it.look == 1) 1.5f else 0.5f).farFrom(spot) < NEAR_GATE }?.leadsTo
@@ -197,7 +200,7 @@ class Walk(start: Spot?, open: Int, hasFoes: Boolean, private val chance: Random
         spot = where
     }
 
-    /** After a fight. Who was beaten is not seen for a while, and who lost wakes up in front of the nearest place. */
+    /** After a fight, or once who came was given something. Who was beaten is not seen for a while, and who lost wakes up in front of the nearest place. */
     fun finish(foe: Person?, isWon: Boolean) {
         calmMs = CALM_MS
         people.forEach { it.isChasing = false }
@@ -314,7 +317,7 @@ class Walk(start: Spot?, open: Int, hasFoes: Boolean, private val chance: Random
 
     companion object {
         /** Who doesn't want to fight: those who work, the ones of the towns and the animals. */
-        private val Calm = listOf(10, 11, 12, 13, 14, 18, 19, 20, 21, 22, 23, 24, 25, 27, 28, 29) + (Cast.PEOPLE until Cast.HERO) + listOf(0, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19).map { Cast.FOLK + it }
+        private val Calm = listOf(10, 11, 12, 13, 14, 18, 19, 21, 22, 23, 24, 25, 27, 28, 29) + (Cast.PEOPLE until Cast.HERO).filter { it != Foe.DOG.figure && it != Foe.CAT.figure } + listOf(0, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19).map { Cast.FOLK + it }
         private const val FOES = 3
         private const val OTHERS = 3
 

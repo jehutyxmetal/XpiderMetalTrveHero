@@ -2,6 +2,7 @@ package com.jehutyx.apps.trvehero.core.story
 
 import com.jehutyx.apps.trvehero.core.battle.Boss
 import com.jehutyx.apps.trvehero.core.career.Gig
+import com.jehutyx.apps.trvehero.core.career.Tour
 
 /**
  * What a band has lived.
@@ -21,11 +22,11 @@ data class StoryProgress(val place: StoryPlace? = null, val done: Set<String> = 
         val at = Gig.all.indexOf(chapter.gig)
         // Who began with a later one is not left behind
         fun isPlayedFrom(first: Int) = Gig.all.drop(first).any { (stars[it] ?: 0) > 0 }
-        if (chapter.isAfter) isPlayedFrom(at) else chapter.gig.isOpen(stars.values.sum()) && (at == 0 || isPlayedFrom(at - 1))
+        if (chapter.isAfter) isPlayedFrom(at) else chapter.gig.venue.ordinal < Tour.open(stars, isStory = true) && (at == 0 || isPlayedFrom(at - 1))
     }
 
-    /** What has to be told before playing a concert, also if the band goes ahead to it. Null if all of it was. */
-    fun before(script: Script, gig: Gig): Chapter? = script.chapters.find { it.key !in done }?.takeIf { if (it.isAfter) it.gig.place < gig.place else it.gig.place <= gig.place }
+    /** What has to be told before playing a concert, also if the band goes ahead to it. Null if all of it was, and for those of the street. */
+    fun before(script: Script, gig: Gig): Chapter? = if (!gig.isMain) null else script.chapters.find { it.key !in done }?.takeIf { if (it.isAfter) it.gig.place < gig.place else it.gig.place <= gig.place }
 
     /** Where it stopped, or the beginning if the script has changed since. A chapter with nothing in it is over at once. */
     fun open(script: Script, chapter: Chapter): StoryProgress {

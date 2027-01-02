@@ -174,6 +174,6 @@ class StreetTest {
         // And a concert gives all of it back
         val gig = Gig(Venue.GARAGE, 1)
         val rested = tired.rested(gig, Random(2))
-        assertTrue(rested.worn.isEmpty() && rested.stops.size == Gig.all.size)
+        assertTrue(rested.worn.isEmpty() && rested.stops.size == Gig.all.size + Gig.street.size)
     }
 }

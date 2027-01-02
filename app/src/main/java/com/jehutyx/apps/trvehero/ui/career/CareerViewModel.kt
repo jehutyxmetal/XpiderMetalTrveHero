@@ -42,10 +42,18 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.jehutyx.apps.trvehero.core.battle.Known
+import com.jehutyx.apps.trvehero.core.career.Tour
+import com.jehutyx.apps.trvehero.ui.game.sightOf
 
 /** @property band null if there is none yet */
 data class CareerState(val band: Band?, val stars: Map<Gig, Int>, val pool: SongPool, val careers: List<Career>, private val story: BandStory? = null) {
     val allStars: Int = stars.values.sum()
+
+    /** How many places are open. */
+    val open: Int get() = Tour.open(stars, hasStory)
+
+    /** How its place is seen now. */
+    fun sightOf(gig: Gig): Int = band?.sightOf(gig) ?: 0
 
     /** Whether it has battles, and not only concerts. */
     val hasStory: Boolean get() = story != null && story.bandId == band?.id

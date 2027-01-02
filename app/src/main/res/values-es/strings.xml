@@ -955,6 +955,11 @@
         <item>Norteño pesado</item>
         <item>Charro negro</item>
         <item>Mariachi celoso</item>
+        <item>Pandillero</item>
+        <item>Borracho</item>
+        <item>Carnicero</item>
+        <item>Perro bravo</item>
+        <item>Gato arisco</item>
     </string-array>
     <string name="strength_energy">Vibes %1$d</string>
     <string name="strength_next">Faltan %1$d de experiencia para el siguiente nivel</string>
@@ -965,15 +970,54 @@
     <string name="gain_power">+%1$d poder</string>
     <string name="gain_energy">+%1$d Vibes</string>
     <string name="tour">Conciertos</string>
-    <string name="map_stop">%1$s · Concierto %2$d</string>
+    <string name="map_stop">%1$s · %2$s</string>
     <string name="map_level">Nivel %1$d</string>
+    <string name="career_locked_story">Termina los tres conciertos de %1$s para tocar aquí</string>
+    <string name="gig_street">Tocada</string>
+    <string name="gig_street_pay">Una sola canción: da experiencia y un objeto.</string>
+    <string name="gig_how_street">Una canción al azar. No da dinero ni fans, ni cuenta para abrir el siguiente lugar. Después habrá otra en otro lado.</string>
+    <string name="gig_street_finished">¡Tocada terminada!</string>
+    <string name="gig_street_item">Objeto</string>
+    <plurals name="map_closed_story">
+        <item quantity="one">%1$s se abre al terminar los tres conciertos de %2$s. Falta %3$d.</item>
+        <item quantity="many">%1$s se abre al terminar los tres conciertos de %2$s. Faltan %3$d.</item>
+        <item quantity="other">%1$s se abre al terminar los tres conciertos de %2$s. Faltan %3$d.</item>
+    </plurals>
+    <string name="store">Tiendita</string>
+    <string name="store_why">Cigarros, cerveza y comida para quien busca pelea.</string>
+    <string name="store_buy">Comprar</string>
+    <string name="store_how">Dales algo y se van sin pelear. Se gasta al darlo.</string>
+    <string name="store_have">Tienes %1$d de %2$d</string>
+    <string name="deal_who">¡%1$s te cerró el paso!</string>
+    <string name="deal_why">Se va si le das algo. Si no, toca pelear.</string>
+    <string name="deal_why_client">Se va si le recomiendas un cliente. Si no, toca pelear.</string>
+    <string name="deal_pesos">Dar %1$d $</string>
+    <string name="deal_gift">Dar %1$s (%2$d)</string>
+    <string name="deal_client">Recomendarlo a un fan</string>
+    <string name="deal_fight">Pelear</string>
+    <string name="deal_done">%1$s aceptó y te dejó pasar.</string>
+    <string-array name="good_names">
+        <item>Cigarro</item>
+        <item>Cerveza</item>
+        <item>Croquetas</item>
+    </string-array>
+    <string-array name="good_uses">
+        <item>Para pandilleros y malandros</item>
+        <item>Para borrachos</item>
+        <item>Para perros y gatos bravos</item>
+    </string-array>
+    <string-array name="good_given">
+        <item>cigarro</item>
+        <item>cerveza</item>
+        <item>croquetas</item>
+    </string-array>
     <string name="map_moved">El siguiente concierto en %1$s ya está en otro lado: busca su escenario. La banda recuperó toda su vida y sus Vibes.</string>
     <string name="map_opened">¡Ya se abrió %1$s! Ahí hay conciertos nuevos.</string>
     <string name="map_preparing">Todavía se preparan sus canciones.</string>
     <string name="map_fallen">Faltan: %1$d</string>
     <string name="map_play">Tocar</string>
     <string name="map_how">Desliza el dedo para caminar, o toca a dónde quieres ir.</string>
-    <string name="map_how_foes">Desliza el dedo para caminar, o toca a dónde quieres ir. Los que traen un ! rojo buscan pelea.</string>
+    <string name="map_how_foes">Desliza el dedo para caminar, o toca a dónde quieres ir. Los diamantes son los tres conciertos que abren el siguiente lugar, y las estrellas, tocadas de una canción. Los que traen un ! rojo buscan pelea.</string>
     <string name="map_flee">Huir de la pelea</string>
     <string name="map_enter">Entrar</string>
     <string name="map_closed">%1$s abre con %2$d estrellas más.</string>

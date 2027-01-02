@@ -643,7 +643,7 @@ private fun Learned(lesson: Lesson) {
 private fun Result(viewModel: GameViewModel, finished: GamePhase.Finished) {
     val result = finished.result
     finished.gigEnd?.let {
-        GigResult(it)
+        GigResult(it, viewModel.gig?.gig?.isMain != false)
         finished.lesson?.let { lesson -> Learned(lesson) }
         return GigPoster(viewModel)
     }
@@ -697,13 +697,16 @@ private fun NewTool(tool: Tool, evolution: Evolution, text: String) = Row(Modifi
 
 /** What the band got for a concert. */
 @Composable
-private fun GigResult(end: GigEnd) {
-    Label(R.string.gig_finished)
+private fun GigResult(end: GigEnd, isMain: Boolean) {
+    Label(if (isMain) R.string.gig_finished else R.string.gig_street_finished)
     Stars(end.stars, stringResource(R.string.stars_said, end.stars), Modifier.padding(vertical = 16.dp), size = 40.dp)
     if (end.stars > end.before && end.before > 0) NewRecord()
     Column(Modifier.padding(bottom = 20.dp)) {
-        Figure(stringResource(R.string.gig_money), "+${end.reward.money.withThousands()} $")
-        Figure(stringResource(R.string.gig_fans), "+${end.reward.fans.withThousands()}")
+        if (isMain) {
+            Figure(stringResource(R.string.gig_money), "+${end.reward.money.withThousands()} $")
+            Figure(stringResource(R.string.gig_fans), "+${end.reward.fans.withThousands()}")
+        }
+        end.item?.let { Figure(stringResource(R.string.gig_street_item), stringArrayResource(R.array.item_names)[it.ordinal]) }
         if (end.timesOut > 0) Figure(stringResource(R.string.gig_times_out), end.timesOut.toString())
     }
     for ((tool, evolution) in end.evolved) NewTool(tool, evolution, stringResource(R.string.gig_evolved, tool.said(evolution)))

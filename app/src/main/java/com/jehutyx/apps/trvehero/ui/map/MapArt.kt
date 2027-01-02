@@ -174,24 +174,30 @@ private fun paint(thing: Thing, look: Int, resources: Resources): ImageBitmap = 
         box(28, 32, 10, 8, Color(0xFF7D4E2E))
         box(37, 44, 2, 2, Neon.Solar)
     }
-    Thing.STAND -> paint(50, 42) {
-        box(3, 8, 3, 34, Ink)
-        box(44, 8, 3, 34, Ink)
-        box(2, 24, 46, 17, Ink)
-        box(3, 25, 44, 15, Color(0xFF9A5B2C))
-        box(3, 25, 44, 3, Color(0xFFD9D2C3))
-        // What is sold
-        for (taco in 0 until 5) {
-            box(7 + taco * 8, 21, 6, 3, Neon.Solar)
-            box(8 + taco * 8, 20, 4, 1, if (taco % 2 == 0) Neon.Green else Neon.Crimson)
+    Thing.STORE -> paint(54, 52) {
+        box(1, 12, 52, 40, Ink)
+        box(2, 13, 50, 38, Color(0xFFE9E2D2))
+        box(2, 42, 50, 9, Neon.Crimson)
+        // Its sign: three stripes, as those of the corner stores
+        box(0, 0, 54, 15, Ink)
+        box(1, 1, 52, 4, Neon.Crimson)
+        box(1, 5, 52, 5, Neon.Solar)
+        box(1, 10, 52, 4, Neon.Crimson)
+        for (bead in 0 until 12) box(4 + bead * 4, 7, 2, 1, Ink)
+        // The window, with what is sold
+        box(4, 18, 27, 21, Ink)
+        box(5, 19, 25, 19, Color(0xFF9FE7F2))
+        for (shelf in 0 until 3) {
+            box(5, 24 + shelf * 6, 25, 1, Ink)
+            for (thing in 0 until 6) box(6 + thing * 4, 21 + shelf * 6, 3, 3, Beads[(thing + shelf * 2 + look) % Beads.size])
         }
-        val stripes = if (look % 2 == 0) Neon.Crimson else Neon.Turquoise
-        box(0, 1, 50, 13, Ink)
-        for (stripe in 0 until 12) {
-            val color = if (stripe % 2 == 0) stripes else Color.White
-            box(1 + stripe * 4, 2, 4, 9, color)
-            box(2 + stripe * 4, 11, 2, 2, color)
-        }
+        box(6, 19, 1, 19, Color.White)
+        // The door is open
+        box(34, 18, 15, 34, Ink)
+        box(35, 19, 13, 33, Color(0xFF4A3A5E))
+        box(36, 20, 11, 9, Color(0xFFFFE29A))
+        box(37, 23, 9, 2, Neon.Green)
+        box(45, 36, 2, 3, Neon.Solar)
     }
     Thing.QUESADILLAS -> paint(54, 56) {
         box(3, 14, 3, 42, Ink)

@@ -17,7 +17,7 @@
 
 // ---------- Garaje ----------
 
-capitulo: GARAGE-0 | empieza: ensayo
+capitulo: GARAGE-0 | empieza: cartel
 capitulo: GARAGE-1 | empieza: garaje_concierto2
 capitulo: GARAGE-2 | empieza: garaje_concierto3
 
@@ -27,6 +27,48 @@ personaje: chilaquil | nombre: El chilaquil | figura: 74
 rival: chilaquil | vida: 400 | ataque: 32 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: iker | nombre: Don Iker | figura: 85
 rival: iker | vida: 400 | ataque: 32 | velocidad: 11 | turnos: 2 | cada: 3
+
+# cartel
+fondo: BAR-0
+NARRADOR: Antes de {banda} no había banda. Había un papel pegado en un poste, frente al bar.
+NARRADOR: «Se forma banda de metal. No importa si sabes tocar. Importa que no sepas parar. Terreno baldío, hoy a las nueve.»
+BAJISTA: No dice quién lo puso. Tampoco pone teléfono.
+VOCALISTA: ¡SE FORMA BANDA DE METAL!
+NARRADOR: Lo leyó tan fuerte que se apagó la rocola del bar.
+BAJISTA: Con esa voz no te hace falta micrófono.
+VOCALISTA: Y con esa calma, a ti te hace falta una banda. ¿Vamos?
+sigue: plaza
+
+# plaza
+fondo: CLUB-0
+NARRADOR: Esa tarde, en la plaza, {baterista} lleva el ritmo sobre una banca. La banca ya pidió ayuda.
+NARRADOR: Del otro lado de la iglesia, alguien le contesta con una melodía.
+BATERISTA: ¿Quién me sigue?
+VIENTOS: Yo no te sigo. Yo voy adelante.
+NARRADOR: Tocan hasta que las campanas se rinden. En el suelo hay un papel, igual al del bar.
+VIENTOS: «Importa que no sepas parar.» Nos están describiendo.
+sigue: portal
+
+# portal
+fondo: THEATER-0
+NARRADOR: A esa hora, en el centro, a {guitarrista} le piden que se vaya de una tienda de instrumentos.
+GUITARRISTA: ¡Solo estaba probando el volumen!
+NARRADOR: Eso fue hace cuatro horas. Llevaba una sola canción.
+NARRADOR: El viento le pega un papel en la cara. Lo lee, sonríe y pregunta por dónde queda el terreno baldío.
+sigue: baldio
+
+# baldio
+fondo: GARAGE-0
+NARRADOR: A las nueve llegan cinco, cada quien por su lado. Nadie se conoce, y todos preguntan quién puso el papel.
+LIDER: Fui yo. Me hice como que no sabía, para ver quién venía de verdad.
+NARRADOR: Nadie se va. Alguien conecta el primer cable, y suena horrible. Suena perfecto.
+BATERISTA: Falta el nombre.
+NARRADOR: Discuten once nombres y casi se pelean por tres. Gana el último: {banda}.
+GUITARRISTA: ¿Y dónde ensayamos?
+LIDER: Ahí enfrente hay un garaje que nadie usa. Ya conseguí la llave.
+VIENTOS: ¿Y los vecinos?
+LIDER: Ni se van a enterar.
+sigue: ensayo
 
 # ensayo
 fondo: GARAGE-0

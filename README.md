@@ -32,13 +32,14 @@ Las canciones, bandas y portadas de las capturas son inventadas.
 - **Tu música, a tu manera:** elige de qué carpetas salen las canciones y, al empezar una carrera, cuánto pueden durar las de los conciertos al azar.
 - **Banda en 8 bits:** ponles nombre a sus cinco integrantes y elígelos entre 73 personajes, sus instrumentos y quién es el líder. Los instrumentos evolucionan
   con las estrellas que ganas. En la Furia los rodean los elementos, y el vocalista se transforma en guerrero azteca.
-- **El pueblo:** la carrera se vive en un mapa por el que caminas. Ahí están los conciertos, las quesadillas que curan y quienes buscan pelea. Pelear y tocar
-  bien suben de nivel a la banda. Ahí te esperan los jefes que no venciste, para la revancha, y tus fans: con la playera de la banda, saludan, regalan
+- **El pueblo:** la carrera se vive en un mapa por el que caminas. Ahí están los conciertos principales (con diamante), tocadas de una canción (con estrella),
+  las quesadillas que curan y quienes buscan pelea. Con unos pesos, o con lo que vende la tiendita, algunos te dejan pasar. Pelear y tocar bien suben de
+  nivel a la banda. Ahí te esperan los jefes que no venciste, para la revancha, y tus fans: con la playera de la banda, saludan, regalan
   objetos, dan experiencia, distraen o ahuyentan enemigos, y hasta entran solos a la pelea.
 - **Modo historia:** si lo eliges al crear la banda, hay diálogos antes de cada concierto y peleas por turnos contra 14 jefes. Ataca al ritmo, haz parry para
   contraatacar, usa las habilidades de cada instrumento (36 en total), las Vibes de cada elemento y «El quinto», que se aprenden al avanzar, llama al huesero, levanta a los caídos con la ruleta del tarot o invoca a un jefe ya vencido. Ganar o perder cambia la escena que sigue, y quien
   cae se pierde el concierto hasta que le des una caguama.
-- **Lugares con vida:** cada concierto tiene su luz y su clima, con público en 8 bits que baila con la música.
+- **Lugares con vida:** cada concierto tiene su luz, su clima y sus adornos, que cambian cada vez, con público en 8 bits que baila con la música.
 - **Editor de notas:** corrige a mano lo que el juego no haya encontrado bien, y pruébalo al momento.
 - **Escenario 2.5D** dibujado por código, en tres calidades y con un interruptor para quitar los movimientos y los destellos.
 - **Personajes:** una banda de esqueletos con capa, un gallo que canta al empezar la Furia (se puede quitar), y un héroe y un ajolote que celebran al

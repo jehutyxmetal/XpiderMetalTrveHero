@@ -23,7 +23,12 @@ enum class Foe(val figure: Int, private val life: Float, private val attack: Flo
     COLLECTOR(8, 1f, 0.9f, 9, Element.FIRE),
     COWBOY(Cast.FOLK + 1, 1.1f, 1f, 10, Element.EARTH),
     CHARRO(Cast.FOLK + 2, 1.15f, 1.1f, 8, Element.SACRED),
-    MARIACHI(Cast.FOLK + 6, 1f, 0.95f, 10, Element.WATER);
+    MARIACHI(Cast.FOLK + 6, 1f, 0.95f, 10, Element.WATER),
+    GANGSTER(0, 1f, 1.05f, 12, Element.AIR),
+    DRUNK(15, 1.15f, 0.9f, 7, Element.FIRE),
+    BUTCHER(20, 1.15f, 1.1f, 8, Element.WATER),
+    DOG(33, 0.85f, 1.1f, 15, Element.EARTH),
+    CAT(44, 0.8f, 1.05f, 16, Element.SACRED);
 
     /** @param count how many come with it: together they last longer than one alone, and hit a little more */
     fun at(venue: Venue, count: Int): Rival {

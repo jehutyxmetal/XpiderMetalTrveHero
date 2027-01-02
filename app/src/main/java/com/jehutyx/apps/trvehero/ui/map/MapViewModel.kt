@@ -51,6 +51,10 @@ import com.jehutyx.apps.trvehero.core.map.Help
 import com.jehutyx.apps.trvehero.core.map.Waiting
 import com.jehutyx.apps.trvehero.core.story.Encounter
 import com.jehutyx.apps.trvehero.data.story.BandStory
+import com.jehutyx.apps.trvehero.core.career.Tour
+import com.jehutyx.apps.trvehero.core.battle.Deal
+import com.jehutyx.apps.trvehero.core.battle.Good
+import com.jehutyx.apps.trvehero.core.battle.deals
 
 /** What somebody who likes the band did for it. */
 data class Thanks(val help: Help, val item: Item?, val experience: Int)
@@ -76,6 +80,18 @@ class MapViewModel @Inject constructor(
 
     /** Who has just reached the band: the curtain closes, and then they fight. */
     var rival by mutableStateOf<Person?>(null)
+        private set
+
+    /** Who has reached the band and would leave it alone for something that it has. The map waits for the answer. */
+    var asking by mutableStateOf<Person?>(null)
+        private set
+
+    /** Who has just taken it, for it to be told. */
+    var settled by mutableStateOf<Foe?>(null)
+        private set
+
+    /** Each fight is seen in another way. */
+    var sight = 0
         private set
 
     /** The boss that the band goes to fight again. */
@@ -111,9 +127,9 @@ class MapViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             combine(career.band, career.stars, settings.options, stories.current) { band, stars, options, story ->
-                Now(band, stars, options, story?.takeIf { it.bandId == band?.id }, band?.let { Stops.of(it.stops, it.id) }.orEmpty())
+                Now(band, stars, options, story?.takeIf { it.bandId == band?.id }, // Those of the street give what only the fights need
+                    band?.let { Stops.of(it.stops, it.id) }.orEmpty().filterKeys { it.isMain || story?.bandId == band?.id })
             }.flowOn(Dispatchers.Default).collect { (band, gigs, options, story, stops) ->
-                val stars = gigs.values.sum()
                 val hasFoes = story != null
                 this@MapViewModel.options = options
                 if (band == null) return@collect
@@ -128,7 +144,7 @@ class MapViewModel @Inject constructor(
                     if (more.isNotEmpty()) lessons = more
                     if (now.isMaster && !known.isMaster) isMaster = true
                 }
-                val open = Venue.entries.count { it.stars <= stars }
+                val open = Tour.open(gigs, hasFoes)
                 val before = walk?.takeIf { isSame }
                 if (before != null) {
                     if (open > before.open) opened = Venue.entries[open - 1]
@@ -178,7 +194,7 @@ class MapViewModel @Inject constructor(
 
     /** In each frame, while nothing is over the map. */
     fun pass(ms: Float) {
-        if (battle != null || isMet || lessons.isNotEmpty() || isMaster) return
+        if (battle != null || isMet || asking != null || lessons.isNotEmpty() || isMaster) return
         walk?.pass(ms)?.let(::meet)
         walk?.takeThanks()?.let(::thank)
         if (walk?.isAtStand == true) eat()
@@ -222,9 +238,40 @@ class MapViewModel @Inject constructor(
         if (options.hears(GameSound.CRITICAL)) sounds.play(GameSound.CRITICAL)
     }
 
+    /** What the band can give to somebody. */
+    fun dealsWith(who: Person): List<Deal> = who.foe?.deals.orEmpty().filter { state?.band?.canGive(it) == true }
+
+    fun give(deal: Deal) {
+        val who = asking ?: return
+        if (deal !in dealsWith(who)) return
+        asking = null
+        settled = who.foe
+        if (options.hears(GameSound.SACRED)) sounds.play(GameSound.SACRED)
+        viewModelScope.launch { career.give(deal) }
+        walk?.finish(who, isWon = true)
+    }
+
+    fun refuse() {
+        val who = asking ?: return
+        asking = null
+        begin(who)
+    }
+
+    fun onSettled() {
+        settled = null
+    }
+
+    fun buy(good: Good) {
+        viewModelScope.launch { career.buy(good) }
+    }
+
     private fun meet(who: Person) {
-        if (battle != null || isMet) return
+        if (battle != null || isMet || asking != null) return
         walk?.stop()
+        if (dealsWith(who).isEmpty()) begin(who) else asking = who
+    }
+
+    private fun begin(who: Person) {
         rival = who
         if (options.hears(GameSound.CRITICAL)) sounds.play(GameSound.CRITICAL)
     }
@@ -260,6 +307,7 @@ class MapViewModel @Inject constructor(
     private val StoryState.strength: Strength get() = Strength(stars, band.lineup, band.experience, band.fans)
 
     private fun begin(now: StoryState, begun: Battle, prize: Prize) {
+        sight = Random.nextInt()
         battle = BattleRun(viewModelScope, begun, options.battlesToTheBeat, music::heardMs, { if (options.hears(it)) sounds.play(it) }, prize = prize, isHigher = { now.band.levelsUp(it).isNotEmpty() }, onWon = music::end)
         musicJob = viewModelScope.launch {
             if (options.hasSounds) sounds.prepare(isForBattle = true)

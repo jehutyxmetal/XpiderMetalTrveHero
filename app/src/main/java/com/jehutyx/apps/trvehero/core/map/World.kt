@@ -4,7 +4,7 @@ import com.jehutyx.apps.trvehero.core.career.Venue
 import kotlin.random.Random
 
 /** What stands in the map, and nobody can walk through. @property wide and [deep] how many tiles of the ground it takes */
-enum class Thing(val wide: Int, val deep: Int) { TREE(1, 1), AGAVE(1, 1), CACTUS(1, 1), ROCK(1, 1), LAMP(1, 1), HOUSE(4, 2), STAND(3, 1), QUESADILLAS(3, 1), VENUE(7, 3), GATE(3, 1) }
+enum class Thing(val wide: Int, val deep: Int) { TREE(1, 1), AGAVE(1, 1), CACTUS(1, 1), ROCK(1, 1), LAMP(1, 1), HOUSE(4, 2), STORE(3, 1), QUESADILLAS(3, 1), VENUE(7, 3), GATE(3, 1) }
 
 /** @property column and [row] the tile of its corner @property look tells two of the same kind apart @property leadsTo only for a gate */
 data class Placed(val thing: Thing, val column: Int, val row: Int, val look: Int = 0, val leadsTo: Venue? = null) {
@@ -57,6 +57,9 @@ object World {
     /** In front of who sells quesadillas in each quarter: there the band recovers. */
     val stands: Map<Venue, Spot>
 
+    /** In front of the store of each quarter. */
+    val stores: Map<Venue, Spot>
+
     /** What nobody can walk through, whatever is open. */
     private val solid = BooleanArray(COLUMNS * ROWS)
     private val gates = HashMap<Int, Venue>()
@@ -102,14 +105,16 @@ object World {
             }
             scatter(Thing.HOUSE, 4, 1)
             scatter(Thing.QUESADILLAS, 1, 1)
-            scatter(Thing.STAND, 1, 1)
+            scatter(Thing.STORE, 1, 1)
             scatter(Thing.TREE, 7, 0)
             scatter(Thing.AGAVE, 9, 0)
             scatter(Thing.CACTUS, 4, 0)
             scatter(Thing.ROCK, 5, 0)
         }
         things = placed
-        stands = placed.filter { it.thing == Thing.QUESADILLAS }.associate { quarterOf(Spot(it.middle, it.floor)) to Spot(it.middle, it.floor + TILE / 2) }
+        fun frontOf(thing: Thing) = placed.filter { it.thing == thing }.associate { quarterOf(Spot(it.middle, it.floor)) to Spot(it.middle, it.floor + TILE / 2) }
+        stands = frontOf(Thing.QUESADILLAS)
+        stores = frontOf(Thing.STORE)
     }
 
     private fun take(one: Placed) {

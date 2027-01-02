@@ -49,7 +49,9 @@ data class BandEntity(
     /** Where its concerts are in the map, as Stops writes them. */
     @ColumnInfo(defaultValue = "") val stops: String = "",
     /** Who has already helped it in the map, with commas. */
-    @ColumnInfo(defaultValue = "") val helped: String = ""
+    @ColumnInfo(defaultValue = "") val helped: String = "",
+    /** What it bought for those who look for trouble, as Good writes it. */
+    @ColumnInfo(defaultValue = "") val goods: String = ""
 )
 
 data class BandStars(val bandId: Int, val stars: Int)

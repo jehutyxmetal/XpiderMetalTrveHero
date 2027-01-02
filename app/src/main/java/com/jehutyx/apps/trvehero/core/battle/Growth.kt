@@ -6,6 +6,8 @@ import com.jehutyx.apps.trvehero.core.career.Post
 import com.jehutyx.apps.trvehero.core.story.Ending
 import kotlin.math.log10
 import kotlin.math.roundToInt
+import com.jehutyx.apps.trvehero.core.career.Venue
+import kotlin.random.Random
 
 /** What is learned in the battles. It is of the post and not of who is in it, not to lose it when somebody else comes. */
 object Level {
@@ -65,6 +67,10 @@ data class Spoils(val experience: Map<Post, Int>, val fallen: Set<Post> = emptyS
         private const val FALLEN = 0.5f
         private const val BEERS_WON = 2
         private const val BEERS_LOST = 1
+
+        /** For a concert of a single song in the street: something to use, and more experience the better it was. Nothing if it was not played. @param who the ones that are in it */
+        fun ofStreetGig(venue: Venue, stars: Int, who: Collection<Post>, chance: Random): Spoils? =
+            if (stars == 0) null else Spoils(who.associateWith { (15 + 5 * venue.ordinal) * stars / 3 }, item = Prize.gift(chance))
 
         /** Who fell learns half, and when it is lost, all learn only a part. @param prize only for who wins */
         fun of(battle: Battle, prize: Prize = Prize()): Spoils? {

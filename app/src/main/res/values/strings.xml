@@ -988,6 +988,11 @@
         <item>Tough cowboy</item>
         <item>Black charro</item>
         <item>Jealous mariachi</item>
+        <item>Gang member</item>
+        <item>Drunk</item>
+        <item>Butcher</item>
+        <item>Angry dog</item>
+        <item>Grumpy cat</item>
     </string-array>
     <string name="strength_energy">Vibes %1$d</string>
     <string name="strength_next">%1$d of experience to the next level</string>
@@ -998,15 +1003,53 @@
     <string name="gain_power">+%1$d power</string>
     <string name="gain_energy">+%1$d Vibes</string>
     <string name="tour">Concerts</string>
-    <string name="map_stop">%1$s · Concert %2$d</string>
+    <string name="map_stop">%1$s · %2$s</string>
     <string name="map_level">Level %1$d</string>
+    <string name="career_locked_story">Finish the three concerts of %1$s to play here</string>
+    <string name="gig_street">Street gig</string>
+    <string name="gig_street_pay">A single song: it gives experience and an item.</string>
+    <string name="gig_how_street">A song by chance. It gives no money or fans, and doesn’t count to open the next place. Later there will be another one somewhere else.</string>
+    <string name="gig_street_finished">Street gig finished!</string>
+    <string name="gig_street_item">Item</string>
+    <plurals name="map_closed_story">
+        <item quantity="one">%1$s opens once the three concerts of %2$s are finished. %3$d left.</item>
+        <item quantity="other">%1$s opens once the three concerts of %2$s are finished. %3$d left.</item>
+    </plurals>
+    <string name="store">Corner store</string>
+    <string name="store_why">Cigarettes, beer and food for those who want to fight.</string>
+    <string name="store_buy">Shop</string>
+    <string name="store_how">Give them something and they leave without a fight. It is spent once given.</string>
+    <string name="store_have">You have %1$d of %2$d</string>
+    <string name="deal_who">%1$s blocks your way!</string>
+    <string name="deal_why">Give something and they leave. If not, it’s a fight.</string>
+    <string name="deal_why_client">Send him a customer and he leaves. If not, it’s a fight.</string>
+    <string name="deal_pesos">Give $%1$d</string>
+    <string name="deal_gift">Give %1$s (%2$d)</string>
+    <string name="deal_client">Recommend him to a fan</string>
+    <string name="deal_fight">Fight</string>
+    <string name="deal_done">%1$s took it and let you pass.</string>
+    <string-array name="good_names">
+        <item>Cigarette</item>
+        <item>Beer</item>
+        <item>Pet food</item>
+    </string-array>
+    <string-array name="good_uses">
+        <item>For gang members and toughs</item>
+        <item>For drunks</item>
+        <item>For angry dogs and cats</item>
+    </string-array>
+    <string-array name="good_given">
+        <item>cigarette</item>
+        <item>beer</item>
+        <item>pet food</item>
+    </string-array>
     <string name="map_moved">The next concert in %1$s is somewhere else now: look for its stage. The band has all its life and its Vibes back.</string>
     <string name="map_opened">%1$s is open! There are new concerts there.</string>
     <string name="map_preparing">Its songs are still being prepared.</string>
     <string name="map_fallen">Missing: %1$d</string>
     <string name="map_play">Play</string>
     <string name="map_how">Slide your finger to walk, or tap where you want to go.</string>
-    <string name="map_how_foes">Slide your finger to walk, or tap where you want to go. Those with a red ! want to fight.</string>
+    <string name="map_how_foes">Slide your finger to walk, or tap where you want to go. The diamonds are the three concerts that open the next place, and the stars are street gigs of one song. Those with a red ! want to fight.</string>
     <string name="map_flee">Run away</string>
     <string name="map_enter">Enter</string>
     <string name="map_closed">%1$s opens with %2$d more stars.</string>
