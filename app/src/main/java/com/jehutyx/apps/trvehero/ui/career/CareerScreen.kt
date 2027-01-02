@@ -1,6 +1,5 @@
 package com.jehutyx.apps.trvehero.ui.career
 
-import com.jehutyx.apps.trvehero.core.battle.Gift
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.material.icons.outlined.SportsMma
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -57,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -128,7 +128,7 @@ fun CareerScreen(viewModel: CareerViewModel, onOpenGig: (Gig) -> Unit, onOpenSho
             { Choice(stringResource(R.string.career_next, stringResource(next.venue.label), next.number + 1), isMain = true, icon = Icons.Outlined.PlayArrow) { if (now.isToldBefore(next)) onOpenStory(next) else onOpenGig(next) } }
         }
         Page(stringResource(R.string.career), onBack, footer = footer) {
-            item { BandCard(band, now.allStars, onOpenShop, onOpenBand, onOpenCareers, onOpenStrength = if (now.hasStory) ({ isStrengthShown = true }) else null) }
+            item { BandCard(band, now.allStars, viewModel::raise, onOpenShop, onOpenBand, onOpenCareers, onOpenStrength = if (now.hasStory) ({ isStrengthShown = true }) else null) }
             if (now.pool.wanted == 0) item { Text(stringResource(R.string.career_no_songs), Modifier.padding(bottom = 40.dp)) }
             Venue.entries.forEach { venue ->
                 item(key = venue.name) {
@@ -144,9 +144,9 @@ fun CareerScreen(viewModel: CareerViewModel, onOpenGig: (Gig) -> Unit, onOpenSho
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BandCard(band: Band, stars: Int, onOpenShop: () -> Unit, onOpenBand: () -> Unit, onOpenCareers: () -> Unit, onOpenStrength: (() -> Unit)?) = Column(Modifier.fillMaxWidth().padding(bottom = 40.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+private fun BandCard(band: Band, stars: Int, onRaise: (Post) -> Unit, onOpenShop: () -> Unit, onOpenBand: () -> Unit, onOpenCareers: () -> Unit, onOpenStrength: (() -> Unit)?) = Column(Modifier.fillMaxWidth().padding(bottom = 40.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
     BandFace(band.image, band.logo, band.color, Modifier.size(if (band.isClassic) 172.dp else 120.dp))
-    if (!band.isClassic) BandOnStage(band.lineup, Modifier.height(150.dp))
+    if (!band.isClassic) BandOnStage(band.lineup, Modifier.height(150.dp), band.absent)
     Text(band.name.uppercase(), style = MaterialTheme.typography.headlineLarge.lit(), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     Text(
         (if (band.isClassic) Post.entries - Post.WINDS else Post.entries).joinToString(" · ") { band.lineup.of(it).name.replace(' ', '\u00A0') },
@@ -158,6 +158,7 @@ private fun BandCard(band: Band, stars: Int, onOpenShop: () -> Unit, onOpenBand:
         Tag(stringResource(R.string.career_money, band.money.withThousands()), Neon.Green)
         if (band.songLength != SongLength.ANY) Tag(stringResource(R.string.length_tag, band.songLength.minutes), Neon.Marigold)
     }
+    FallenCard(band, onRaise)
     ActionRow(listOfNotNull(
         Action(Icons.Outlined.ShoppingCart, stringResource(R.string.shop), Neon.Solar, onClick = onOpenShop),
         Action(Icons.Outlined.Groups, stringResource(R.string.band_edit), onClick = onOpenBand),
@@ -370,16 +371,16 @@ fun ShopScreen(viewModel: CareerViewModel, onBack: () -> Unit) {
     val band = state?.band ?: return
     // What there is to spend is always in sight
     Page(stringResource(R.string.shop), onBack, end = { Tag(stringResource(R.string.career_money, band.money.withThousands()), Neon.Green) }) {
-        // Who came for a gift before a battle finds them first
+        // Who came for one before a concert finds it first
         if (state?.hasStory == true) {
-            item(key = "gifts") {
+            item(key = "beers") {
                 Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Badge(GearKind.entries.size, 32.dp, Modifier.padding(end = 12.dp))
-                    Text(stringResource(R.string.shop_gifts).uppercase(), Modifier.semantics { heading() }, Neon.Solar, style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(R.string.shop_beers).uppercase(), Modifier.semantics { heading() }, Neon.Solar, style = MaterialTheme.typography.headlineSmall)
                 }
-                Hint(stringResource(R.string.shop_gifts_why), Modifier.padding(bottom = 8.dp))
+                BeerRow(band, viewModel::buyBeer)
+                FallenCard(band, viewModel::raise)
             }
-            items(Gift.entries, key = { it.name }) { gift -> GiftRow(band, gift) { viewModel.buy(gift) } }
         }
         item { Hint(stringResource(R.string.shop_why), Modifier.padding(top = if (state?.hasStory == true) 40.dp else 0.dp)) }
         GearKind.entries.forEach { kind ->
@@ -396,15 +397,16 @@ fun ShopScreen(viewModel: CareerViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun GiftRow(band: Band, gift: Gift, onBuy: () -> Unit) = Column(Modifier.padding(vertical = 4.dp).neonPanel()) {
+private fun BeerRow(band: Band, onBuy: () -> Unit) = Column(Modifier.padding(vertical = 4.dp).neonPanel()) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        BeerIcon(Modifier.size(30.dp, 52.dp))
         Column(Modifier.weight(1f)) {
-            Text(stringArrayResource(R.array.gift_names)[gift.ordinal])
-            Hint(stringArrayResource(R.array.gift_hints)[gift.ordinal])
-            Text(stringResource(R.string.shop_gift_count, band.gifts[gift] ?: 0), color = Neon.Turquoise, style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.beer))
+            Hint(stringResource(R.string.shop_beers_why))
+            Text(pluralStringResource(R.plurals.beer_count, band.beers, band.beers), color = Neon.Turquoise, style = MaterialTheme.typography.labelLarge)
         }
-        if ((band.gifts[gift] ?: 0) >= Gift.MOST) Tag(stringResource(R.string.shop_gift_full), Neon.Green)
-        else SmallButton(stringResource(R.string.career_money, gift.price), color = Neon.Solar, isEnabled = band.canBuy(gift), onClick = onBuy)
+        if (band.beers >= Band.MOST_BEERS) Tag(stringResource(R.string.beer_full), Neon.Green)
+        else SmallButton(stringResource(R.string.career_money, Band.BEER), color = Neon.Solar, isEnabled = band.canBuyBeer, onClick = onBuy)
     }
 }
 
@@ -447,11 +449,12 @@ fun GigScreen(viewModel: GigViewModel, onPlay: (Gig, GameLevel) -> Unit, onBack:
                 val shape = RoundedCornerShape(16.dp)
                 Box(Modifier.fillMaxWidth().height(300.dp).clip(shape), Alignment.BottomCenter) {
                     PlaceView(gig, Modifier.fillMaxSize(), isAlive = true, fadesTo = Neon.Obsidian)
-                    band?.takeIf { !it.isClassic }?.let { BandOnStage(it.lineup, Modifier.padding(bottom = 84.dp).height(150.dp)) }
+                    band?.takeIf { !it.isClassic }?.let { BandOnStage(it.lineup, Modifier.padding(bottom = 84.dp).height(150.dp), it.absent) }
                 }
                 Poster(gig, viewModel.theme, songs, Modifier.padding(top = 218.dp))
             }
         }
+        band?.takeIf { it.fallen.isNotEmpty() && songs.isNotEmpty() }?.let { item { Box(Modifier.padding(top = 16.dp)) { FallenCard(it, viewModel::raise) } } }
         if (songs.isNotEmpty()) item {
             Hint(stringResource(if (viewModel.isChosen) R.string.gig_how_mine else if (gig.venue == Venue.FESTIVAL) R.string.gig_how_festival else R.string.gig_how_chance), Modifier.padding(top = 16.dp))
         }

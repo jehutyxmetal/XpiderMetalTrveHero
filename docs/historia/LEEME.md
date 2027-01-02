@@ -27,6 +27,7 @@ Son catorce, y se llaman como tus archivos. Cada uno trae 14 estados y 4 ataques
 - **Clave:** `chilaquil` · **Figura:** 74 · **Aparece en:** `GARAGE-1`, antes del concierto
 - **Quién es:** Un perro callejero que se vuelve loco y ladra cuando la banda toca, atacando sin motivo.
 - **Arma:** La rabia
+- **Debilidad:** Agua
 
 | # | Ataque final | Qué es | Efecto especial |
 | --- | --- | --- | --- |
@@ -44,6 +45,7 @@ Son catorce, y se llaman como tus archivos. Cada uno trae 14 estados y 4 ataques
 - **Clave:** `motosimio` · **Figura:** 75 · **Aparece en:** `CLUB-2`, antes del concierto
 - **Quién es:** Un motociclista imprudente que siempre ocasiona accidentes, se cruza sin fijarse y ruge su motor.
 - **Arma:** Acelerón ruidoso
+- **Debilidad:** Tierra
 
 | # | Ataque final | Qué es | Efecto especial |
 | --- | --- | --- | --- |
@@ -61,6 +63,7 @@ Son catorce, y se llaman como tus archivos. Cada uno trae 14 estados y 4 ataques
 - **Clave:** `bryan` · **Figura:** 76 · **Aparece en:** `BAR-2`, antes del concierto
 - **Quién es:** Un pandillero de las calles mexicanas, ágil y peligroso con su navaja de resorte.
 - **Arma:** Navaja de bolsillo
+- **Debilidad:** Sagrado
 
 | # | Ataque final | Qué es | Efecto especial |
 | --- | --- | --- | --- |
@@ -78,6 +81,7 @@ Son catorce, y se llaman como tus archivos. Cada uno trae 14 estados y 4 ataques
 - **Clave:** `notas` · **Figura:** 77 · **Aparece en:** `CLUB-1`, antes del concierto
 - **Quién es:** Un carismático y feroz músico de banda grupera, con botas picudas y sombrero.
 - **Arma:** Su acordeón amplificado
+- **Debilidad:** Aire
 
 | # | Ataque final | Qué es | Efecto especial |
 | --- | --- | --- | --- |
@@ -95,6 +99,7 @@ Son catorce, y se llaman como tus archivos. Cada uno trae 14 estados y 4 ataques
 - **Clave:** `kekas` · **Figura:** 78 · **Aparece en:** `BAR-1`, antes del concierto
 - **Quién es:** Una señora de carácter firme que vende quesadillas en la calle. Defiende su puesto con comal de hierro y aceite hirviendo.
 - **Arma:** Comal y aceite
+- **Debilidad:** Agua
 
 | # | Ataque final | Qué es | Efecto especial |
 | --- | --- | --- | --- |
@@ -112,6 +117,7 @@ Son catorce, y se llaman como tus archivos. Cada uno trae 14 estados y 4 ataques
 - **Clave:** `vieneviene` · **Figura:** 79 · **Aparece en:** `BAR-0`, antes del concierto
 - **Quién es:** Un chavo que aparta lugares y ayuda a salir a los carros en la calle. Usa su trapo rojo como señalador y arma mortal.
 - **Arma:** Trapo, franela y cubeta
+- **Debilidad:** Aire
 
 | # | Ataque final | Qué es | Efecto especial |
 | --- | --- | --- | --- |
@@ -129,6 +135,7 @@ Son catorce, y se llaman como tus archivos. Cada uno trae 14 estados y 4 ataques
 - **Clave:** `anasofi` · **Figura:** 80 · **Aparece en:** `THEATER-1`, antes del concierto
 - **Quién es:** Una chica de la alta sociedad que se queja de todo, graba historias y arma berrinches. Su papá influyente la saca de cualquier bronca.
 - **Arma:** Smartphone y papá empresario
+- **Debilidad:** Tierra
 
 | # | Ataque final | Qué es | Efecto especial |
 | --- | --- | --- | --- |
@@ -146,6 +153,7 @@ Son catorce, y se llaman como tus archivos. Cada uno trae 14 estados y 4 ataques
 - **Clave:** `uber` · **Figura:** 81 · **Aparece en:** `THEATER-0`, antes del concierto
 - **Quién es:** Chofer de taxi muy colérico que siempre se pasa los altos y rebasa a lo loco. Cuando hay bronca, llama por radio a todos sus cuates.
 - **Arma:** Radio CB, cruceta y flota de taxis
+- **Debilidad:** Agua
 
 | # | Ataque final | Qué es | Efecto especial |
 | --- | --- | --- | --- |
@@ -163,6 +171,7 @@ Son catorce, y se llaman como tus archivos. Cada uno trae 14 estados y 4 ataques
 - **Clave:** `cobron` · **Figura:** 82 · **Aparece en:** `THEATER-2`, antes del concierto
 - **Quién es:** Un cobrador implacable que persigue a los deudores a domicilio para entregar notificaciones de pago.
 - **Arma:** Avisos de pago y tabla portapapeles
+- **Debilidad:** Fuego
 
 | # | Ataque final | Qué es | Efecto especial |
 | --- | --- | --- | --- |
@@ -180,6 +189,7 @@ Son catorce, y se llaman como tus archivos. Cada uno trae 14 estados y 4 ataques
 - **Clave:** `madre` · **Figura:** 83 · **Aparece en:** `CLUB-0`, antes del concierto
 - **Quién es:** Una monja devota que se horroriza con la música estruendosa de la banda y la trata como perdición. Busca purificar a los músicos.
 - **Arma:** Rezos, rosario y agua bendita
+- **Debilidad:** Fuego
 
 | # | Ataque final | Qué es | Efecto especial |
 | --- | --- | --- | --- |
@@ -197,6 +207,7 @@ Son catorce, y se llaman como tus archivos. Cada uno trae 14 estados y 4 ataques
 - **Clave:** `romina` · **Figura:** 84 · **Aparece en:** `ARENA-0`, antes del concierto
 - **Quién es:** Según ella es famosa, y si algo no le parece se queja en vivo con sus fans. Desata campañas de cancelación y hordas de seguidores.
 - **Arma:** Celular y legión de seguidores
+- **Debilidad:** Tierra
 
 | # | Ataque final | Qué es | Efecto especial |
 | --- | --- | --- | --- |
@@ -214,6 +225,7 @@ Son catorce, y se llaman como tus archivos. Cada uno trae 14 estados y 4 ataques
 - **Clave:** `iker` · **Figura:** 85 · **Aparece en:** `GARAGE-2`, antes del concierto
 - **Quién es:** Se la pasa tomando en la banqueta y te echa pláticas interminables y aburridas que nadie pidió.
 - **Arma:** Su caguama bien fría y plática pesada
+- **Debilidad:** Fuego
 
 | # | Ataque final | Qué es | Efecto especial |
 | --- | --- | --- | --- |
@@ -231,6 +243,7 @@ Son catorce, y se llaman como tus archivos. Cada uno trae 14 estados y 4 ataques
 - **Clave:** `izquierda` · **Figura:** 86 · **Aparece en:** `ARENA-2`, antes del concierto
 - **Quién es:** El oficial corrupto y prepotente que abusa de su autoridad. Usa su macana, su arma de cargo y su patrulla para extorsionar a cualquiera.
 - **Arma:** Macana, pistola y patrulla
+- **Debilidad:** Sagrado
 
 | # | Ataque final | Qué es | Efecto especial |
 | --- | --- | --- | --- |
@@ -248,6 +261,7 @@ Son catorce, y se llaman como tus archivos. Cada uno trae 14 estados y 4 ataques
 - **Clave:** `moreno` · **Figura:** 87 · **Aparece en:** `FESTIVAL-2`, después del concierto
 - **Quién es:** Líder político narcisista que odia la música de la banda y hará lo que sea por clausurar su concierto final.
 - **Arma:** Política, clausuras y fuerza pública
+- **Debilidad:** Aire
 
 | # | Ataque final | Qué es | Efecto especial |
 | --- | --- | --- | --- |
@@ -272,8 +286,8 @@ un inspector de guayabera junta papeles amarillos en su contra. Detrás está El
 | [Arena](5-arena.md) | Romina | solo diálogo | A la izquierda |
 | [Festival](6-festival.md) | solo diálogo | El inspector | solo diálogo, y al terminar **El Moreno** |
 
-- **Cada pelea** tiene tres finales. Ganar, perder o hacerse amigos cambia la escena que sigue, y luego se juntan antes del concierto.
-- **El regalo favorito** de cada rival se adivina en lo que dice antes de pelear.
+- **Cada pelea** tiene dos finales. Ganar o perder cambia la escena que sigue, y luego se juntan antes del concierto.
+- **Quien cae** en una pelea se pierde el concierto, hasta que le den una caguama.
 - **Cada capítulo** sale antes de su concierto, siempre en orden. El siguiente espera a que se toque el anterior. Quien se adelanta a otro concierto ve primero lo que le falta.
 - **El final** sale después del último concierto del Festival: `capitulo: FESTIVAL-2 | empieza: festival_jefe | cuando: despues`.
 
@@ -281,15 +295,17 @@ un inspector de guayabera junta papeles amarillos en su contra. Detrás está El
 
 El jugador elige quiénes son y cómo se llaman, así que en el guion se usa su puesto.
 
-| Clave | Quién es | Para nombrarlo en un diálogo | Elemento | Su magia |
-| --- | --- | --- | --- | --- |
-| `LIDER` | El que el jugador eligió como líder; puede ser cualquiera de los cinco | `{lider}` | el de su puesto | la de su puesto |
-| `GUITARRISTA` | Guitarra, violín o arpa | `{guitarrista}` | Fuego | Golpe fuerte a uno |
-| `BAJISTA` | Bajo, acordeón u órgano | `{bajista}` | Agua | Cura a uno |
-| `VOCALISTA` | Micrófono | `{vocalista}` | Sagrado | Levanta a un caído o cura a todos |
-| `BATERISTA` | Batería, tambores o xilófono | `{baterista}` | Tierra | Protege a todos |
-| `VIENTOS` | Flauta o trompeta | `{vientos}` | Aire | Daña a todos y los retrasa |
-| `NARRADOR` | Nadie: cuenta lo que pasa | — | — | — |
+| Clave | Quién es | Para nombrarlo en un diálogo | Elemento al empezar |
+| --- | --- | --- | --- |
+| `LIDER` | El que el jugador eligió como líder; puede ser cualquiera de los cinco | `{lider}` | el de su puesto |
+| `GUITARRISTA` | Guitarra, violín o arpa | `{guitarrista}` | Fuego |
+| `BAJISTA` | Bajo, acordeón u órgano | `{bajista}` | Agua |
+| `VOCALISTA` | Micrófono | `{vocalista}` | Sagrado |
+| `BATERISTA` | Batería, tambores o xilófono | `{baterista}` | Tierra |
+| `VIENTOS` | Flauta o trompeta | `{vientos}` | Aire |
+| `NARRADOR` | Nadie: cuenta lo que pasa | — | — |
+
+El jugador puede darle a cada quien otro elemento al crear o editar la banda, así que no lo des por hecho en los diálogos.
 
 `{banda}` es el nombre de la banda. Como el líder también tiene un puesto, evita que `LIDER` y otro integrante se hablen entre ellos como
 si fueran siempre personas distintas: pueden ser la misma.
@@ -306,73 +322,80 @@ el momento de cada uno, con la clave del concierto: `GARAGE-0` es antes del prim
 clave en el guion: para que hable (`chilaquil: …`), para pelear (`pelea: chilaquil | …`) y para nombrarlo (`{chilaquil}`). Un jefe puede aparecer
 más de una vez, y puedes dejar fuera a los que no quieras.
 
-**Ataques finales.** El jefe se prepara en un turno, y se ve cuál viene. En el siguiente golpea a toda la banda. El aviso da tiempo de protegerse con Tierra
-o maíz, o de calmarlo con café. Usa los cuatro por turnos, en orden, y todos pegan igual de fuerte.
+**Ataques finales.** El jefe se prepara en un turno, y se ve cuál viene. En el siguiente golpea a toda la banda. El aviso da tiempo de protegerse con Tierra, o de calmarlo con la Bendición del Sagrado. Usa los cuatro por turnos, en orden, y todos pegan igual de fuerte.
 
 Sus líneas para el guion, con números de ejemplo. Sus ataques ya vienen con la figura, así que no llevan `final`:
 
 ```
 personaje: chilaquil | nombre: El chilaquil | figura: 74
-rival: chilaquil | vida: 390 | ataque: 31 | velocidad: 11 | turnos: 2 | gusta: pan | cada: 3 | premio: vela
+rival: chilaquil | vida: 400 | ataque: 32 | velocidad: 11 | turnos: 2 | cada: 3
 ```
 
-`cada: 3` quiere decir que se prepara cada tres turnos suyos. `premio` es el regalo que deja al ganarle o hacerse su amigo, y sirve para cualquier
-enemigo; sin él, deja uno al azar. Un enemigo que no es jefe también puede tener un ataque final: `final: su nombre`.
+`cada: 3` quiere decir que se prepara cada tres turnos suyos. Un enemigo que no es jefe también puede tener un ataque final: `final: su nombre`.
+
+**El quinto de los jefes.** Cuando a un jefe le pegan mucho, entra en Furia y suelta sus cuatro ataques seguidos contra toda la banda. Cada uno se puede parar.
 
 ## Comandos
 
 | Clave | Quién | Qué hace |
 | --- | --- | --- |
-| `PELEAR` | Banda | Un golpe a un enemigo. Sin costo |
-| `MAGIA` | Banda | La de su elemento. Gasta energía |
-| `REGALO` | Banda | Ofrece un regalo de la lista |
+| `PELEAR` | Banda | Un golpe a un enemigo, con su instrumento. Sin costo |
+| `VIBES` | Banda | Una de las tres de su elemento. Gasta Vibes, que vuelven poco a poco |
+| `QUINTO` | Banda | Se llena con el daño recibido. Lleno, el personaje está en Furia y puede usarlo una vez |
+| `INVOCAR` | Banda, solo Sagrado | Una vez por pelea llama a un jefe ya vencido y elige uno de sus cuatro ataques |
+| `HUESERO` | Banda, solo Tierra | Una vez por pelea, el huesero cura a todos los que siguen en pie |
+| `LEVÁNTATE PA'RRIBA` | Banda, solo Fuego | En Furia, en lugar del quinto: la ruleta del tarot levanta a los caídos con 20, 50, 80 o 100 % de vida |
 | `PUBLICO` | Banda | Una vez por pelea, los fans curan a todos. Desde 10 fans |
 | `ATACAR` | Enemigo | Un golpe a uno de la banda |
 | `ARREMETER` | Enemigo | Un golpe más débil a toda la banda |
 | `FINAL` | Jefe | Su ataque final: se prepara un turno y golpea a todos en el siguiente |
+| `QUINTO` | Jefe | Sus cuatro ataques finales seguidos, si le pegaron mucho |
 | `PODER` | Jefe | Otros poderes, con nombre propio **(por programar)** |
 
-## Regalos
+## Vibes y quintos
 
-| Clave | Regalo | Efecto |
+| Elemento | Sus tres Vibes | Su quinto |
 | --- | --- | --- |
-| `pan` | Pan dulce | Simpatía |
-| `demo` | Demo en casete | Simpatía |
-| `cafe` | Café de olla | Calma: pega la mitad por un rato |
-| `vela` | Vela | Un espíritu cura a la banda |
-| `maiz` | Maíz | Un espíritu protege a la banda |
-| `copal` | Copal | Un espíritu daña a los rivales |
+| Fuego | Llamarada, Brasas, Sangre ardiente | Erupción total |
+| Agua | Manantial, Lluvia serena, Oleada | Diluvio negro |
+| Tierra | Muralla, Raíces, Temblor | Derrumbe de la sierra |
+| Aire | Ventarrón, Navajas de aire, Segundo aliento | Huracán de púas |
+| Sagrado | Velación, Rayo de luz, Bendición | Juicio del quinto sol |
 
-Lo que más le gusta a un enemigo (`pan` o `demo`) da 50 de simpatía, y lo otro 20. Puedes inventar regalos nuevos **(por programar)**.
+## Caguamas
+
+Quien cae en una pelea no toca en los conciertos hasta que le den una caguama, y sí puede volver a pelear. Se compran en la tienda por 60 $ y caben 9. Cada pelea
+deja dos si se gana y una si se pierde. La banda empieza con dos. Si caen los cinco, quien la lidera se levanta solo, para que siempre se pueda tocar.
 
 ## Números de referencia
 
 - La banda empieza con una vida de 50 a 75 cada uno, un ataque de 8 a 14 y una velocidad de 7 a 14.
-- El vecino, primer enemigo: vida 230, ataque 24, velocidad 11, 2 turnos por ronda y 100 de simpatía.
+- El vecino, primer enemigo: vida 230, ataque 24, velocidad 11 y 2 turnos por ronda.
 - La banda se hace más fuerte con sus estrellas, sus instrumentos y las peleas. Estos números mantienen la dificultad pareja en todos los
   lugares, para un enemigo solo, con velocidad 11 y 2 turnos. Salen de peleas simuladas:
 
 | Lugar | Enemigo: vida | Enemigo: ataque | Jefe: vida | Jefe: ataque |
 | --- | --- | --- | --- | --- |
-| Garaje | 230 | 24 | 390 | 31 |
-| Bar | 265 | 26 | 450 | 34 |
-| Club | 310 | 28 | 525 | 36 |
-| Teatro | 350 | 30 | 595 | 39 |
-| Arena | 395 | 32 | 670 | 42 |
-| Festival | 440 | 34 | 750 | 44 |
+| Garaje | 230 | 24 | 400 | 32 |
+| Bar | 265 | 26 | 500 | 38 |
+| Club | 310 | 28 | 600 | 43 |
+| Teatro | 350 | 30 | 720 | 49 |
+| Arena | 395 | 32 | 850 | 55 |
+| Festival | 440 | 34 | 900 | 60 |
 
-- Contra un enemigo así, pegar sin ritmo ni magia gana una de cada cuatro. Contra un jefe no alcanza: hay que usar la magia, y el ritmo.
+- Contra un enemigo así, pegar sin ritmo ni Vibes gana una de cada cuatro. Contra un jefe no alcanza: hay que usar las Vibes, y ayuda el ritmo.
 - Si no sabes qué números poner, llena solo la casilla de **dificultad** y yo los calculo. Si van dos o tres enemigos juntos, también.
 
-## Debilidades y resistencias **(por programar)**
+## Debilidades
 
-`fuego`, `agua`, `tierra`, `aire`, `sagrado`, `golpes` o un regalo. Una debilidad es «recibe más daño de eso», y una resistencia, «recibe menos».
+Cada jefe tiene una: recibe la mitad más de daño con las Vibes, el quinto o la invocación de ese elemento. En la pelea sale su icono junto al nombre. Es la de su
+ficha, al principio. Las resistencias quedan **(por programar)**.
 
 ## Estados
 
 Los 14 de tus hojas salen en la ficha. En la pelea, un jefe se ve con miedo cuando van a pegarle, golpeado al recibir, con furia al atacar, confuso cuando el
-aire lo retrasa, triste con el café, cansado con poca vida, emocionado y eufórico al ganar y dormido al caer. Son solo dibujo. Para usar uno como efecto
-de un poder o de un regalo **(por programar)**, escribe qué le hace a quien lo tiene y cuánto dura. Por ejemplo: `dormido`: pierde dos turnos.
+aire lo retrasa, triste con la Bendición, cansado con poca vida, emocionado y eufórico al ganar y dormido al caer. Son solo dibujo. Para usar uno como efecto
+de un poder **(por programar)**, escribe qué le hace a quien lo tiene y cuánto dura. Por ejemplo: `dormido`: pierde dos turnos.
 
 ## El formato de las escenas
 
@@ -382,7 +405,7 @@ fondo: BAR-0
 NARRADOR: Lo que se cuenta.
 LIDER: Lo que dice el líder de {banda}.
 dueno_bar: Lo que contesta.
-pelea: dueno_bar | gana: escena_a | amigo: escena_b | pierde: escena_c
+pelea: dueno_bar | gana: escena_a | pierde: escena_c
 ```
 
 - Cada línea es una persona y lo que dice. Mejor corta: dos o tres renglones del teléfono.

@@ -128,6 +128,18 @@ class LineupTest {
     }
 
     @Test
+    fun anElementIsChosenKeptAndGoesWithWhoHasIt() {
+        val lineup = usual.give(Post.SINGER, Element.FIRE)
+        // Two can have the same one
+        assertEquals(Element.FIRE to Element.FIRE, lineup.of(Post.SINGER).element to lineup.of(Post.GUITARIST).element)
+        assertEquals(lineup, Lineup.of(lineup.membersText, lineup.wonText))
+        assertEquals(Element.FIRE, lineup.cast(Post.DRUMMER, lineup.of(Post.SINGER).who).elements[Post.DRUMMER])
+        assertEquals(Element.FIRE, lineup.cast(Post.SINGER, 20).after(5).elements[Post.SINGER])
+        // One kept before they could be chosen, and one that can't be read
+        for (text in listOf("2:GUITAR:COMMON:Ana", "2:GUITAR:COMMON:Ana:LAVA")) assertEquals(Element.FIRE, Lineup.of(text, "").of(Post.GUITARIST).element)
+    }
+
+    @Test
     fun eachOneHasItsElementAndTheSingerTheSacredOne() {
         assertEquals(Element.entries.toSet(), Post.entries.map { it.element }.toSet())
         assertEquals(Element.SACRED, Post.SINGER.element)

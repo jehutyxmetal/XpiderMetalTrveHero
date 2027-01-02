@@ -12,9 +12,10 @@ import javax.inject.Inject
 class GameSoundPlayer @Inject constructor() {
     private var tracks: Map<GameSound, AudioTrack> = emptyMap()
 
-    suspend fun prepare() {
+    /** @param isForBattle whether those of the battles are needed. They need others too, as the cheers */
+    suspend fun prepare(isForBattle: Boolean = false) {
         if (tracks.isNotEmpty()) return
-        val samples = withContext(Dispatchers.Default) { GameSound.entries.associateWith { it.samples() } }
+        val samples = withContext(Dispatchers.Default) { GameSound.entries.filter { isForBattle || !it.isOfBattle }.associateWith { it.samples() } }
         // Without them the game is played all the same
         tracks = samples.mapNotNull { (sound, data) -> runCatching { sound to trackOf(data) }.getOrNull() }.toMap()
     }

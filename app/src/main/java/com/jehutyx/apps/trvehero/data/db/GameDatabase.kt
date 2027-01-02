@@ -3,11 +3,13 @@ package com.jehutyx.apps.trvehero.data.db
 import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
+import androidx.room.DeleteColumn
 import androidx.room.Entity
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Upsert
+import androidx.room.migration.AutoMigrationSpec
 import kotlinx.coroutines.flow.Flow
 
 /** The best of a song in each level. Each number can be of another time that it was played. */
@@ -50,9 +52,13 @@ interface GameRecordDao {
     }
 }
 
+/** There are no gifts in the battles any more. */
+@DeleteColumn(tableName = "band", columnName = "gifts")
+class WithoutGifts : AutoMigrationSpec
+
 @Database(
     entities = [GameRecordEntity::class, BandEntity::class, GigEntity::class, SongDifficultyEntity::class, ChartEntity::class, StoryEntity::class],
-    version = 10, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10)]
+    version = 11, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10), AutoMigration(from = 10, to = 11, spec = WithoutGifts::class)]
 )
 abstract class GameDatabase : RoomDatabase() {
     abstract fun records(): GameRecordDao

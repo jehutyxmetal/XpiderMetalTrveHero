@@ -49,18 +49,26 @@ value class RhythmName private constructor(private val name: String) {
 /** The notes of a level that were changed by hand. The names are those of [Instrument] and [GameLevel]. */
 data class EditedLevel(val title: String, val artist: String, val durationMs: Long, val instrument: String, val level: String, val notes: String)
 
-/** All the rhythms in one file, to be kept out of the phone. */
+/** All that the game keeps in one file, to be out of the phone: the rhythms, the notes changed by hand, the careers and the settings. */
 object RhythmBackup {
     private const val MARK = "trve-hero"
     private const val EDITED = "edited"
+    private const val GAME = "game"
+    private const val PICTURES = "pictures/"
     private const val RHYTHMS = "rhythms/"
     private const val VERSION = 1
 
     /** Hours of music take less. More than this is not of the game. */
     private const val MOST_BYTES = 16 * 1024 * 1024
 
-    /** @param rhythms with a [RhythmName] each */
-    fun write(output: OutputStream, rhythms: List<File>, edited: List<EditedLevel>) = ZipOutputStream(output.buffered()).run {
+    /** What the game calls the pictures of the bands. */
+    private val PICTURE = Regex("[0-9]{1,20}\\.png")
+
+    /**
+     * @param rhythms with a [RhythmName] each
+     * @param pictures the ones of the bands
+     */
+    fun write(output: OutputStream, rhythms: List<File>, edited: List<EditedLevel>, game: SavedGame, pictures: List<File>) = ZipOutputStream(output.buffered()).run {
         fun entry(name: String, content: () -> Unit) {
             putNextEntry(ZipEntry(name))
             content()
@@ -79,6 +87,24 @@ object RhythmBackup {
                 data.writeText(level.notes)
             }
         }
+        // What takes little goes first, and is there although the file is cut. The versions that don't know it pass it by
+        entry(GAME) {
+            val data = DataOutputStream(this)
+            val tables = game.toTables()
+            data.writeInt(tables.size)
+            for ((name, rows) in tables) {
+                data.writeText(name)
+                data.writeInt(rows.size)
+                for (row in rows) {
+                    data.writeInt(row.size)
+                    for ((column, value) in row) {
+                        data.writeText(column)
+                        data.writeText(value)
+                    }
+                }
+            }
+        }
+        for (file in pictures) entry(PICTURES + file.name) { file.inputStream().use { it.copyTo(this) } }
         for (file in rhythms) entry(RHYTHMS + file.name) { file.inputStream().use { it.copyTo(this) } }
         finish()
         flush()
@@ -88,15 +114,18 @@ object RhythmBackup {
      * Tells of each thing as it is read, once it is known to be whole.
      *
      * @param onRhythm null instead of the hits if they are of another version of the game, and have to be found again
+     * @param onPicture with the name that its band knows
      * @throws IOException if it is not a backup, or from where it is damaged
      */
-    fun read(input: InputStream, onRhythm: (RhythmName, SongHits?) -> Unit, onEdited: (EditedLevel) -> Unit) {
+    fun read(input: InputStream, onRhythm: (RhythmName, SongHits?) -> Unit, onEdited: (EditedLevel) -> Unit, onGame: (SavedGame) -> Unit, onPicture: (String, ByteArray) -> Unit) {
         val zip = ZipInputStream(input.buffered())
         if (zip.nextEntry?.name != MARK || DataInputStream(zip).readInt() > VERSION) throw IOException("Not a backup")
         while (true) {
             val name = zip.nextEntry?.name ?: break
             val bytes = zip.readEntry()
             if (name == EDITED) readEdited(bytes).forEach(onEdited)
+            else if (name == GAME) onGame(readGame(bytes))
+            else if (name.startsWith(PICTURES)) name.removePrefix(PICTURES).let { if (PICTURE.matches(it)) onPicture(it, bytes) }
             else if (name.startsWith(RHYTHMS)) RhythmName.of(name.removePrefix(RHYTHMS))?.let { onRhythm(it, SongHits.read(ByteArrayInputStream(bytes))) }
         }
     }
@@ -105,6 +134,21 @@ object RhythmBackup {
         val levels = ArrayList<EditedLevel>()
         repeat(readInt()) { levels += EditedLevel(readText(), readText(), readLong(), readText(), readText(), readText()) }
         levels
+    }
+
+    private fun readGame(bytes: ByteArray): SavedGame = DataInputStream(ByteArrayInputStream(bytes)).run {
+        val tables = HashMap<String, List<Row>>()
+        repeat(readInt()) {
+            val name = readText()
+            val rows = ArrayList<Row>()
+            repeat(readInt()) {
+                val row = HashMap<String, String>()
+                repeat(readInt()) { row[readText()] = readText() }
+                rows += row
+            }
+            tables[name] = rows
+        }
+        SavedGame.of(tables)
     }
 
     /** Whole, which also checks that it is not damaged. */

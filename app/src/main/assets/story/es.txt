@@ -3,10 +3,8 @@
 // capitulo: antes de qué concierto va | empieza: su primera escena | cuando: «despues», si va después de tocarlo
 //     Los lugares son GARAGE, BAR, CLUB, THEATER, ARENA y FESTIVAL, y sus conciertos van de 0 a 2.
 // personaje: cómo se le llama aquí | nombre: cómo se ve en el juego | figura: de 1 a 73, en el orden de «cast_names» en strings.xml, y de 74 a 87 los jefes, que ya traen sus cuatro ataques
-// rival: un personaje con el que se pelea | vida | ataque | velocidad | turnos: los que tiene en cada ronda | simpatia: cuánta hay que
-//     ganar para hacerse amigos | gusta: pan o demo, lo que prefiere. Lo que prefiere da 50 de simpatía, y lo demás 20.
+// rival: un personaje con el que se pelea | vida | ataque | velocidad | turnos: los que tiene en cada ronda
 //     final: el nombre de su ataque final, para quien no es jefe | cada: después de cuántos turnos suyos se prepara. Golpea a todos en el siguiente.
-//     premio: el regalo que deja (pan, demo, cafe, vela, maiz o copal). Sin él, uno al azar.
 //     La banda empieza con una vida de 50 a 75, un ataque de 8 a 14 y una velocidad de 7 a 14.
 // # nombre de una escena
 // fondo: el lugar de un concierto
@@ -24,11 +22,11 @@ capitulo: GARAGE-1 | empieza: garaje_concierto2
 capitulo: GARAGE-2 | empieza: garaje_concierto3
 
 personaje: vecino | nombre: El vecino | figura: 19
-rival: vecino | vida: 230 | ataque: 24 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | premio: pan
+rival: vecino | vida: 230 | ataque: 24 | velocidad: 11 | turnos: 2
 personaje: chilaquil | nombre: El chilaquil | figura: 74
-rival: chilaquil | vida: 390 | ataque: 31 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: maiz
+rival: chilaquil | vida: 400 | ataque: 32 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: iker | nombre: Don Iker | figura: 85
-rival: iker | vida: 390 | ataque: 31 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: cafe
+rival: iker | vida: 400 | ataque: 32 | velocidad: 11 | turnos: 2 | cada: 3
 
 # ensayo
 fondo: GARAGE-0
@@ -42,21 +40,13 @@ VOCALISTA: ¡Hora de {banda}!
 vecino: Mañana entro a las cinco. O apagan eso, o lo apago yo.
 vecino: En mis tiempos las bandas al menos te regalaban su demo.
 BAJISTA: Creo que viene en serio.
-pelea: vecino | gana: silencio | amigo: invitado | pierde: desvelo
+pelea: vecino | gana: silencio | pierde: desvelo
 
 # silencio
 fondo: GARAGE-0
 vecino: Está bien, está bien… Toquen. Pero que se les entienda la letra.
 VOCALISTA: Eso no te lo puedo prometer.
 LIDER: Si aguantamos esto, aguantamos un concierto.
-sigue: manana
-
-# invitado
-fondo: GARAGE-0
-vecino: Oigan… eso último no está nada mal.
-VIENTOS: ¿Te quedas a oír otra?
-vecino: Una. Y mañana traigo a mis primos.
-LIDER: Ya tenemos público. Entonces mañana hay concierto.
 sigue: manana
 
 # desvelo
@@ -83,18 +73,12 @@ chilaquil: ¡Grrrr!
 VOCALISTA: Es El chilaquil. Dicen que mordió a una patrulla y que la patrulla pidió perdón.
 BAJISTA: Mírenle las costillas. Ese perro no ha cenado.
 chilaquil: ¡Guau! ¡GUAU!
-pelea: chilaquil | gana: garaje2_gana | amigo: garaje2_amigo | pierde: garaje2_pierde
+pelea: chilaquil | gana: garaje2_gana | pierde: garaje2_pierde
 
 # garaje2_gana
 fondo: GARAGE-1
 NARRADOR: El chilaquil da tres vueltas, se echa y se hace el dormido. Con un ojo abierto.
 GUITARRISTA: Lo tomo como un permiso.
-sigue: garaje2_listo
-
-# garaje2_amigo
-fondo: GARAGE-1
-NARRADOR: El chilaquil se come el pan, el papel del pan y se sienta frente al escenario.
-VIENTOS: Mueve la cola a tiempo. Más que nosotros.
 sigue: garaje2_listo
 
 # garaje2_pierde
@@ -118,16 +102,11 @@ NARRADOR: Pasan cuarenta minutos. Casi fue famoso tres veces y todavía no llega
 iker: Teníamos un demo, ¿eh? En casete. Lo presté y nunca volvió. Ya nadie regala demos.
 VOCALISTA: El público nos espera allá, y él está justo en medio.
 iker: ¿Cómo que se van? ¡Si no he llegado a lo bueno!
-pelea: iker | gana: garaje3_gana | amigo: garaje3_amigo | pierde: garaje3_pierde
+pelea: iker | gana: garaje3_gana | pierde: garaje3_pierde
 
 # garaje3_gana
 fondo: GARAGE-2
 iker: Bueno… se los cuento luego. De cualquier modo, no me acuerdo del final.
-sigue: garaje3_listo
-
-# garaje3_amigo
-fondo: GARAGE-2
-iker: ¿Para mí? ¿Un demo? Yo conozco al del bar El Incendio. Me debe varias… o yo a él.
 sigue: garaje3_listo
 
 # garaje3_pierde
@@ -150,11 +129,11 @@ capitulo: BAR-1 | empieza: bar_concierto2
 capitulo: BAR-2 | empieza: bar_concierto3
 
 personaje: vieneviene | nombre: Viene Viene | figura: 79
-rival: vieneviene | vida: 450 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: demo
+rival: vieneviene | vida: 500 | ataque: 38 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: kekas | nombre: La kekas | figura: 78
-rival: kekas | vida: 450 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: maiz
+rival: kekas | vida: 500 | ataque: 38 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: bryan | nombre: El Bryan | figura: 76
-rival: bryan | vida: 450 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: vela
+rival: bryan | vida: 500 | ataque: 38 | velocidad: 11 | turnos: 2 | cada: 3
 
 # bar_entrada
 fondo: BAR-0
@@ -166,16 +145,11 @@ vieneviene: Pues este lugar está apartado. Tengo mi cubeta.
 BATERISTA: ¿Y dónde ponemos el equipo?
 vieneviene: Son cincuenta por adelantado. O algo para la panza, que llevo aquí desde las seis.
 NARRADOR: Viene Viene sacude la franela. Truena como un látigo.
-pelea: vieneviene | gana: bar_gana | amigo: bar_amigo | pierde: bar_pierde
+pelea: vieneviene | gana: bar_gana | pierde: bar_pierde
 
 # bar_gana
 fondo: BAR-0
 vieneviene: Ya estuvo, ya estuvo. Pásenle. ¡Viene, viene… con cuidado con el escalón!
-sigue: bar_listo
-
-# bar_amigo
-fondo: BAR-0
-vieneviene: Con pan, lo que quieran. Les cuido el equipo. Y a ustedes también.
 sigue: bar_listo
 
 # bar_pierde
@@ -200,17 +174,11 @@ NARRADOR: Junto al aceite hay una grabadora vieja, con la casetera abierta y vac
 kekas: Veinte años oyendo la misma estación. Ya ni ganas de echarle sabor.
 LIDER: Solo queremos que la gente pase.
 kekas: ¡Y yo quiero que no me muevan la fila!
-pelea: kekas | gana: bar2_gana | amigo: bar2_amigo | pierde: bar2_pierde
+pelea: kekas | gana: bar2_gana | pierde: bar2_pierde
 
 # bar2_gana
 fondo: BAR-1
 kekas: Bueno, me recorro un metro. ¡Uno! Y la de queso es con queso, no me pregunten.
-sigue: bar2_listo
-
-# bar2_amigo
-fondo: BAR-1
-NARRADOR: La grabadora se traga el demo. Por primera vez en veinte años, el comal lleva otro ritmo.
-kekas: ¡Ándenle, que la fila entre bailando! Las quesadillas se venden mejor adentro.
 sigue: bar2_listo
 
 # bar2_pierde
@@ -234,16 +202,11 @@ GUITARRISTA: ¿Otro más? ¿En qué ventanilla se piden los permisos en esta ciu
 NARRADOR: El Bryan abre su navaja. Trae pegado un pedazo de bolillo.
 bryan: Estaba cenando. Mi jefa hacía el mejor pan de la cuadra, y este ni a pan llega.
 VOCALISTA: Extraña el pan de su mamá. Y trae una navaja. Con calma.
-pelea: bryan | gana: bar3_gana | amigo: bar3_amigo | pierde: bar3_pierde
+pelea: bryan | gana: bar3_gana | pierde: bar3_pierde
 
 # bar3_gana
 fondo: BAR-2
 bryan: Tranquilos. Era de las de cortar fruta. Pásenle, yo cuido la puerta.
-sigue: bar3_listo
-
-# bar3_amigo
-fondo: BAR-2
-bryan: Sabe igualito… No estoy llorando, es el humo. Desde hoy, {banda} es del barrio.
 sigue: bar3_listo
 
 # bar3_pierde
@@ -266,11 +229,11 @@ capitulo: CLUB-1 | empieza: club_concierto2
 capitulo: CLUB-2 | empieza: club_concierto3
 
 personaje: madre | nombre: La madre | figura: 83
-rival: madre | vida: 525 | ataque: 36 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: vela
+rival: madre | vida: 600 | ataque: 43 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: notas | nombre: Don notas | figura: 77
-rival: notas | vida: 525 | ataque: 36 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: copal
+rival: notas | vida: 600 | ataque: 43 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: motosimio | nombre: El motosimio | figura: 75
-rival: motosimio | vida: 525 | ataque: 36 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: cafe
+rival: motosimio | vida: 600 | ataque: 43 | velocidad: 11 | turnos: 2 | cada: 3
 
 # club_entrada
 fondo: CLUB-0
@@ -282,16 +245,11 @@ BATERISTA: Bajito no nos sale.
 madre: Yo cierro los ojos y solo pido una cosa: que alguien llegue con pan para los niños, y no con escándalo.
 LIDER: No venimos a faltarle al respeto a nadie.
 madre: Entonces no les va a doler una purificadita.
-pelea: madre | gana: club_gana | amigo: club_amigo | pierde: club_pierde
+pelea: madre | gana: club_gana | pierde: club_pierde
 
 # club_gana
 fondo: CLUB-0
 madre: No se les sale nada… Será que no traían nada malo. Toquen, pero a la hora de misa, ni una nota.
-sigue: club_listo
-
-# club_amigo
-fondo: CLUB-0
-madre: Los niños ya están comiendo. Dicen que si pueden ir a oírlos. Y yo… voy a cuidarlos.
 sigue: club_listo
 
 # club_pierde
@@ -313,17 +271,11 @@ VIENTOS: Qué bien suena. Lástima que nos quiera correr.
 notas: Ustedes gritan. Yo hago llorar. ¿Cuándo han hecho llorar a alguien?
 GUITARRISTA: Nuestro vecino lloraba.
 notas: Treinta años tocando, y los jóvenes ni me dejan una grabación de lo que hacen. ¡Pues que hable la música!
-pelea: notas | gana: club2_gana | amigo: club2_amigo | pierde: club2_pierde
+pelea: notas | gana: club2_gana | pierde: club2_pierde
 
 # club2_gana
 fondo: CLUB-1
 notas: Me ganaron en volumen. En sentimiento lo dejamos en empate.
-sigue: club2_listo
-
-# club2_amigo
-fondo: CLUB-1
-notas: A ver este demo… Aquí, en medio, falta un acordeón. ¿Me prestan el segundo coro?
-VOCALISTA: Le prestamos hasta el tercero.
 sigue: club2_listo
 
 # club2_pierde
@@ -346,17 +298,12 @@ motosimio: ¡Nadie le gana a mi escape! ¡Le quité el silenciador, el filtro y 
 BAJISTA: ¿Los frenos?
 motosimio: ¡Hacían ruido del aburrido! Llevo dando vueltas desde ayer. No he parado ni por un pan.
 LIDER: Hay gente cruzando la plaza. Hay que pararlo ya.
-pelea: motosimio | gana: club3_gana | amigo: club3_amigo | pierde: club3_pierde
+pelea: motosimio | gana: club3_gana | pierde: club3_pierde
 
 # club3_gana
 fondo: CLUB-2
 NARRADOR: La moto se apaga con un pujido. La plaza entera oye el silencio y le aplaude.
 motosimio: Nunca me habían aplaudido… y fue por callarme.
-sigue: club3_listo
-
-# club3_amigo
-fondo: CLUB-2
-motosimio: ¿Y si acelero en el coro? Una vez. Afinado. Lo prometo, con la boca llena.
 sigue: club3_listo
 
 # club3_pierde
@@ -379,11 +326,11 @@ capitulo: THEATER-1 | empieza: teatro_concierto2
 capitulo: THEATER-2 | empieza: teatro_concierto3
 
 personaje: uber | nombre: Uber | figura: 81
-rival: uber | vida: 595 | ataque: 39 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: cafe
+rival: uber | vida: 720 | ataque: 49 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: anasofi | nombre: Anasofi | figura: 80
-rival: anasofi | vida: 595 | ataque: 39 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: copal
+rival: anasofi | vida: 720 | ataque: 49 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: cobron | nombre: El cobrón | figura: 82
-rival: cobron | vida: 595 | ataque: 39 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: cafe
+rival: cobron | vida: 720 | ataque: 49 | velocidad: 11 | turnos: 2 | cada: 3
 
 # teatro_entrada
 fondo: THEATER-0
@@ -396,17 +343,11 @@ uber: ¿Por te-lé-fo-no? ¿Por APLICACIÓN?
 VIENTOS: Pero si usted se llama Uber…
 uber: ¡Uber me puso mi madre, treinta años antes que a ellos! ¡Base, base, tenemos un catorce!
 GUITARRISTA: El estéreo todavía traga casetes. Y no trae ninguno.
-pelea: uber | gana: teatro_gana | amigo: teatro_amigo | pierde: teatro_pierde
+pelea: uber | gana: teatro_gana | pierde: teatro_pierde
 
 # teatro_gana
 fondo: THEATER-0
 uber: Está bueno. Les cobro la dejada mínima, y porque me cayeron bien.
-sigue: teatro_listo
-
-# teatro_amigo
-fondo: THEATER-0
-NARRADOR: El demo suena en el taxi. Por la radio, toda la base pide que le suba.
-uber: ¡Atención, unidades! Hoy todos los viajes terminan en el teatro.
 sigue: teatro_listo
 
 # teatro_pierde
@@ -430,16 +371,11 @@ anasofi: Ay, no. Este camerino me lo prometió mi papi. Yo vine a grabarme, no a
 VOCALISTA: La función empieza en diez minutos.
 anasofi: ¡Estoy teniendo el peor día de mi vida! Nadie me da nunca nada exclusivo. ¡Ni una canción antes que a los demás!
 NARRADOR: Anasofi levanta el teléfono. Son dos peligros: lo que graba y a quién llama.
-pelea: anasofi | gana: teatro2_gana | amigo: teatro2_amigo | pierde: teatro2_pierde
+pelea: anasofi | gana: teatro2_gana | pierde: teatro2_pierde
 
 # teatro2_gana
 fondo: THEATER-1
 anasofi: Mi papi dice que no va a venir… que está oyendo el concierto en la fila tres.
-sigue: teatro2_listo
-
-# teatro2_amigo
-fondo: THEATER-1
-anasofi: ¿Un demo que nadie más tiene? O sea… ¿nadie, nadie? Okey. Me caen bien. No lo repitan.
 sigue: teatro2_listo
 
 # teatro2_pierde
@@ -463,17 +399,11 @@ BAJISTA: Después de esta función le pagamos, se lo juro.
 cobron: Todos juran. Nadie invita. Dieciséis años tocando puertas, y ni un pan me han ofrecido.
 cobron: Pago inmediato, o me llevo los amplificadores, las luces y el telón.
 LIDER: Sin amplificadores no hay función. Hay que negociar.
-pelea: cobron | gana: teatro3_gana | amigo: teatro3_amigo | pierde: teatro3_pierde
+pelea: cobron | gana: teatro3_gana | pierde: teatro3_pierde
 
 # teatro3_gana
 fondo: THEATER-2
 cobron: Queda reestructurada la deuda. En la próxima visita traigo audífonos.
-sigue: teatro3_listo
-
-# teatro3_amigo
-fondo: THEATER-2
-NARRADOR: El cobrón come en silencio. Luego arranca una hoja de la tabla y la dobla en forma de avioncito.
-cobron: El sistema perdió su expediente. Qué pena. Pasa muy seguido desde ahorita.
 sigue: teatro3_listo
 
 # teatro3_pierde
@@ -496,9 +426,9 @@ capitulo: ARENA-1 | empieza: arena_concierto2
 capitulo: ARENA-2 | empieza: arena_concierto3
 
 personaje: romina | nombre: Romina | figura: 84
-rival: romina | vida: 670 | ataque: 42 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: vela
+rival: romina | vida: 850 | ataque: 55 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: izquierda | nombre: A la izquierda | figura: 86
-rival: izquierda | vida: 670 | ataque: 42 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: pan | cada: 3 | premio: maiz
+rival: izquierda | vida: 850 | ataque: 55 | velocidad: 11 | turnos: 2 | cada: 3
 
 # arena_entrada
 fondo: ARENA-0
@@ -510,18 +440,12 @@ romina: ¿Ya oyeron? ¡Me gritó! Mándenme corazones, que estoy temblando.
 VOCALISTA: Está transmitiendo todo.
 romina: Dicen que soy pura queja. ¡Pues que alguien me dé algo bueno que estrenar! Un demo, algo. Pero no. Nadie piensa en Romina.
 romina: ¡Seguidores! ¡Ya saben qué hacer!
-pelea: romina | gana: arena_gana | amigo: arena_amigo | pierde: arena_pierde
+pelea: romina | gana: arena_gana | pierde: arena_pierde
 
 # arena_gana
 fondo: ARENA-0
 romina: Me quedé sin pila… ¿Y ahora con quién hablo? ¿Con ustedes? ¿En persona?
 BATERISTA: Duele al principio. Luego se quita.
-sigue: arena_listo
-
-# arena_amigo
-fondo: ARENA-0
-romina: ¡Gente, apaguen todo y oigan esto! Bueno, no apaguen. Pero oigan.
-NARRADOR: Por una vez, los comentarios dicen todos lo mismo: «otra, otra».
 sigue: arena_listo
 
 # arena_pierde
@@ -562,17 +486,11 @@ izquierda: A la izquierda. No, a la otra izquierda. Eso también es infracción.
 izquierda: Pero no soy malo. Esto se arregla con una mordida. Y no he cenado.
 BAJISTA: ¿Una mordida… de pan?
 NARRADOR: El oficial se queda pensando. Nunca se lo habían ofrecido así. Luego se acuerda de quién lo mandó y saca la macana.
-pelea: izquierda | gana: arena3_gana | amigo: arena3_amigo | pierde: arena3_pierde
+pelea: izquierda | gana: arena3_gana | pierde: arena3_pierde
 
 # arena3_gana
 fondo: ARENA-2
 izquierda: Aquí no vi nada, no oí nada y nunca vine. ¿Me firman una playera?
-sigue: arena3_listo
-
-# arena3_amigo
-fondo: ARENA-2
-NARRADOR: El oficial da la mordida más honrada de su carrera. Deja migajas en el acta y el acta ya no se lee.
-izquierda: Circulen, circulen. Y que sea fuerte.
 sigue: arena3_listo
 
 # arena3_pierde
@@ -596,9 +514,9 @@ capitulo: FESTIVAL-2 | empieza: festival_concierto3
 capitulo: FESTIVAL-2 | empieza: festival_jefe | cuando: despues
 
 personaje: inspector | nombre: El inspector | figura: 57
-rival: inspector | vida: 440 | ataque: 34 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | premio: copal
+rival: inspector | vida: 440 | ataque: 34 | velocidad: 11 | turnos: 2
 personaje: moreno | nombre: El Moreno | figura: 87
-rival: moreno | vida: 750 | ataque: 44 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo | cada: 3 | premio: copal
+rival: moreno | vida: 900 | ataque: 60 | velocidad: 11 | turnos: 2 | cada: 3
 
 # festival_entrada
 fondo: FESTIVAL-0
@@ -621,17 +539,11 @@ BAJISTA: Usted nos avisó. Usted ya se sabe las canciones.
 inspector: Me sé las canciones y me sé el reglamento. Y solo uno de los dos me paga la renta.
 VOCALISTA: ¿Y cuál tararea?
 inspector: Cien fojas escribiendo sobre su música, y ni una copia para mi casa… ¡Basta! ¡Procedo!
-pelea: inspector | gana: festival2_gana | amigo: festival2_amigo | pierde: festival2_pierde
+pelea: inspector | gana: festival2_gana | pierde: festival2_pierde
 
 # festival2_gana
 fondo: FESTIVAL-1
 inspector: Se me mojó la orden. Una orden mojada no vale. Artículo nueve.
-sigue: festival2_listo
-
-# festival2_amigo
-fondo: FESTIVAL-1
-NARRADOR: El inspector guarda el demo en la guayabera, del lado del corazón. Luego rompe la foja cien.
-inspector: Renuncio. ¿Dónde se aplaude?
 sigue: festival2_listo
 
 # festival2_pierde
@@ -666,7 +578,7 @@ GUITARRISTA: Todo esto… ¿por una canción?
 moreno: ¡Todo esto por el ORDEN! ¡Sellos! ¡Fuerza pública! ¡Mi micrófono!
 NARRADOR: Detrás de {banda}, alguien del público empieza a marcar el ritmo con las palmas. Luego otro. Luego todos.
 LIDER: Una más. La última.
-pelea: moreno | gana: final_gana | amigo: final_amigo | pierde: final_pierde
+pelea: moreno | gana: final_gana | pierde: final_pierde
 
 # final_gana
 fondo: FESTIVAL-2
@@ -674,14 +586,6 @@ NARRADOR: El sello más grande se rompe a la mitad. El Moreno busca su discurso,
 moreno: ¿Y ahora qué hacen?
 VOCALISTA: Ahora viene la otra.
 NARRADOR: El Moreno se queda de pie en medio de la gente. Sin querer, mueve la cabeza a tiempo.
-sigue: final_todos
-
-# final_amigo
-fondo: FESTIVAL-2
-NARRADOR: El Moreno le da vueltas al casete. Tiene su nombre, escrito a mano.
-moreno: No rima con nada, mi nombre… Y aun así lo intentaron.
-moreno: Queda sin efecto la clausura. Queda sin efecto todo. ¿Cómo va el coro?
-VIENTOS: Es fácil. Es puro grito.
 sigue: final_todos
 
 # final_pierde

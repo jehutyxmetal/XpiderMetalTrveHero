@@ -1,11 +1,12 @@
 package com.jehutyx.apps.trvehero.core.story
 
+import com.jehutyx.apps.trvehero.core.battle.Boss
 import com.jehutyx.apps.trvehero.core.battle.Rival
 import com.jehutyx.apps.trvehero.core.career.Gig
 import com.jehutyx.apps.trvehero.core.career.Post
 
 /** How a battle ended. A skipped one goes on as if it was won, but nothing is won with it. */
-enum class Ending { WON, FRIENDS, LOST, SKIPPED }
+enum class Ending { WON, LOST, SKIPPED }
 
 /** Who says something. */
 sealed interface Speaker {
@@ -60,13 +61,13 @@ data class StoryPlace(val chapter: String, val scene: String, val line: Int = 0)
  * ```
  * capitulo: GARAGE-0 | empieza: ensayo
  * personaje: vecino | nombre: El vecino | figura: 19
- * rival: vecino | vida: 200 | ataque: 18 | velocidad: 11 | turnos: 2 | simpatia: 100 | gusta: demo
+ * rival: vecino | vida: 200 | ataque: 18 | velocidad: 11 | turnos: 2
  *
  * # ensayo
  * fondo: GARAGE-0
  * NARRADOR: Es de noche.
  * LIDER: ¡Otra vez!
- * pelea: vecino | gana: silencio | amigo: invitado | pierde: desvelo
+ * pelea: vecino | gana: silencio | pierde: desvelo
  * ```
  *
  * A chapter with `cuando: despues` is told once its concert was played.
@@ -120,6 +121,10 @@ class Script(val chapters: List<Chapter>, val guests: Map<String, Guest>, val sc
         val rival = (steps.lastOrNull() as? Step.Battle)?.let { Speaker.Other(it.rivals.first()) }
         return speakers.lastOrNull { it is Speaker.Leader || it is Speaker.Player } to (rival ?: speakers.filterIsInstance<Speaker.Other>().lastOrNull())
     }
+
+    /** All the bosses, in the order in which they come. */
+    val bosses: List<Pair<Boss, Rival>>
+        get() = scenes.values.flatMap { scene -> (scene.steps.lastOrNull() as? Step.Battle)?.rivals.orEmpty() }.mapNotNull { id -> Boss.of(guests[id]?.figure)?.let { boss -> rivals[id]?.let { boss to it } } }.distinctBy { it.first }
 
     /** All but the words, to know whether it is the same in two languages. */
     val outline: List<String>

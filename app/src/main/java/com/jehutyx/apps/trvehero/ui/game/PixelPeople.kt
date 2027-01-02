@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalDensity
@@ -45,6 +46,12 @@ import kotlinx.coroutines.delay
 /** A drawing in 8 bits: each row is somebody, and each column is something that they do. They stand in the middle of their cell. */
 /** @param top where its first row is in the picture @param legs how tall they are, in dots */
 internal class PixelSheet(private val image: ImageBitmap, private val cell: IntSize, private val top: Int = 0, private val legs: Int = 10) {
+    /** From its floor to the first row of it with something more than a loose dot. */
+    fun heightOf(row: Int, column: Int): Int {
+        val dots = image.toPixelMap(column * cell.width, top + row * cell.height, cell.width, cell.height)
+        return cell.height - ((0 until cell.height).firstOrNull { y -> (0 until cell.width).count { dots[it, y].alpha > 0.5f } > 5 } ?: 0)
+    }
+
     /**
      * @param pixel how big each of its dots is, always whole so that all are the same
      * @param dip how many dots the body goes down over the legs, to breathe

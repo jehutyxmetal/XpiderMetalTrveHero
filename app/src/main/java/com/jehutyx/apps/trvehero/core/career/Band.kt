@@ -1,6 +1,5 @@
 package com.jehutyx.apps.trvehero.core.career
 
-import com.jehutyx.apps.trvehero.core.battle.Gift
 import com.jehutyx.apps.trvehero.core.battle.Level
 import com.jehutyx.apps.trvehero.core.battle.Spoils
 
@@ -96,14 +95,19 @@ data class Band(
     val isClassic: Boolean = true,
     /** Of the songs by chance. */
     val songLength: SongLength = SongLength.ANY,
-    /** For the battles of its story. */
-    val gifts: Map<Gift, Int> = Gift.first,
+    /** Each one raises somebody who fell in a battle. */
+    val beers: Int = FIRST_BEERS,
+    /** Those who fell and were not raised yet. */
+    val fallen: Set<Post> = emptySet(),
     /** What each post has learned in them. */
     val experience: Map<Post, Int> = emptyMap(),
     /** Each career has its own band. 0 until it is kept. */
     val id: Int = 0
 ) {
-    val bonus: Int get() = used.values.sumOf { it.bonus } + if (isClassic) 0 else lineup.bonus
+    val bonus: Int get() = used.values.sumOf { it.bonus } + if (isClassic) 0 else lineup.bonusWithout(absent)
+
+    /** Those who are not in the concerts. There is always somebody on the stage. */
+    val absent: Set<Post> get() = if (isClassic && fallen.containsAll(Post.entries - Post.WINDS)) fallen - Post.SINGER else fallen
 
     fun canBuy(gear: Gear): Boolean = gear !in owned && money >= gear.price
 
@@ -112,22 +116,30 @@ data class Band(
 
     fun use(gear: Gear): Band = if (gear in owned) copy(used = used + (gear.kind to gear)) else this
 
-    fun canBuy(gift: Gift): Boolean = money >= gift.price && (gifts[gift] ?: 0) < Gift.MOST
+    val canBuyBeer: Boolean get() = money >= BEER && beers < MOST_BEERS
 
     /** The same band if it can't be bought. */
-    fun buy(gift: Gift): Band = if (!canBuy(gift)) this else copy(money = money - gift.price).get(gift)
+    fun buyBeer(): Band = if (!canBuyBeer) this else copy(money = money - BEER, beers = beers + 1)
 
-    /** No more than what it can carry. */
-    fun get(gift: Gift): Band = copy(gifts = gifts + (gift to ((gifts[gift] ?: 0) + 1).coerceAtMost(Gift.MOST)))
+    /** Somebody who fell drinks one, and can play again. The same band if there is none left. */
+    fun raise(post: Post): Band = if (beers == 0 || post !in fallen) this else copy(beers = beers - 1, fallen = fallen - post)
 
-    /** After a battle. @param left the gifts that were not used */
-    fun after(spoils: Spoils, left: Map<Gift, Int>): Band {
-        val learned = copy(gifts = left, experience = Post.entries.associateWith { ((experience[it] ?: 0) + (spoils.experience[it] ?: 0)).coerceAtMost(Level.from(Level.LAST)) })
-        return if (spoils.gift == null) learned else learned.get(spoils.gift)
+    /** After a battle. If all of them fell, who leads gets up alone: a concert can always be played, and it pays for the rest. */
+    fun after(spoils: Spoils): Band {
+        val down = fallen + spoils.fallen
+        return copy(
+            beers = (beers + spoils.beers).coerceAtMost(MOST_BEERS), fallen = if (down.size == Post.entries.size) down - lineup.leader else down,
+            experience = Post.entries.associateWith { ((experience[it] ?: 0) + (spoils.experience[it] ?: 0)).coerceAtMost(Level.from(Level.LAST)) }
+        )
     }
 
     companion object {
         const val LONGEST_NAME = 24
+
+        /** What a beer costs, how many can be carried, and how many there are when the band begins. */
+        const val BEER = 60
+        const val MOST_BEERS = 9
+        const val FIRST_BEERS = 2
     }
 }
 
@@ -137,6 +149,9 @@ data class StageLook(val band: Band? = null, val gig: Gig? = null) {
 
     /** Null when the band is the one in full color. */
     val lineup: Lineup? get() = band?.takeIf { !it.isClassic }?.lineup
+
+    /** Those who fell in a battle are not in the concert. */
+    val absent: Set<Post> get() = if (gig == null) emptySet() else band?.absent.orEmpty()
 
     fun gear(kind: GearKind): Gear = band?.used?.get(kind) ?: Gear.first.first { it.kind == kind }
 }

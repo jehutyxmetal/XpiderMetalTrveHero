@@ -1,5 +1,6 @@
 package com.jehutyx.apps.trvehero.ui.career
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -20,6 +24,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +39,7 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -43,12 +49,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jehutyx.apps.trvehero.R
+import com.jehutyx.apps.trvehero.core.battle.Magic
 import com.jehutyx.apps.trvehero.core.career.Cast
+import com.jehutyx.apps.trvehero.core.career.Element
 import com.jehutyx.apps.trvehero.core.career.Evolution
 import com.jehutyx.apps.trvehero.core.career.Lineup
 import com.jehutyx.apps.trvehero.core.career.Member
@@ -62,7 +73,10 @@ import com.jehutyx.apps.trvehero.ui.components.Segments
 import com.jehutyx.apps.trvehero.ui.components.Sheet
 import com.jehutyx.apps.trvehero.ui.components.neonOption
 import com.jehutyx.apps.trvehero.ui.game.Unknown
+import com.jehutyx.apps.trvehero.ui.game.color
+import com.jehutyx.apps.trvehero.ui.game.icon
 import com.jehutyx.apps.trvehero.ui.game.pixelPlayers
+import com.jehutyx.apps.trvehero.ui.game.said
 import com.jehutyx.apps.trvehero.ui.theme.LocalMoves
 import com.jehutyx.apps.trvehero.ui.theme.Neon
 import kotlin.random.Random
@@ -97,12 +111,13 @@ private fun menuBeat(): Float {
 
 /** One of the band, playing. */
 @Composable
-internal fun PlayerView(member: Member, modifier: Modifier = Modifier, isLeft: Boolean = false, isLeader: Boolean = false) {
+internal fun PlayerView(member: Member, modifier: Modifier = Modifier, isLeft: Boolean = false, isLeader: Boolean = false, hasElement: Boolean = false) {
     val players = pixelPlayers()
     val beat = menuBeat()
     Canvas(modifier) {
         val half = minOf(size.width / 72f, size.height / 64f).toInt().coerceAtLeast(1)
-        with(players) { drawPlayer(member, size.width / 2 + half * if (isLeft) 8 else -8, size.height - half * 5, half, beat, energy = 0.5f, isLeft = isLeft, isLeader = isLeader) }
+        // With more of it, what they play would be the sacred one
+        with(players) { drawPlayer(member, size.width / 2 + half * if (isLeft) 8 else -8, size.height - half * 5, half, beat, energy = 0.5f, isLeft = isLeft, fury = if (hasElement) 0.49f else 0f, element = member.element, timeMs = beat * 560f, isLeader = isLeader) }
     }
 }
 
@@ -116,16 +131,16 @@ internal fun ToolView(tool: Tool, evolution: Evolution, modifier: Modifier = Mod
     }
 }
 
-/** The five of the band together, as on a stage. */
+/** The five of the band together, as on a stage, without the ones that are [absent]. */
 @Composable
-internal fun BandOnStage(lineup: Lineup, modifier: Modifier = Modifier) {
+internal fun BandOnStage(lineup: Lineup, modifier: Modifier = Modifier, absent: Set<Post> = emptySet()) {
     val players = pixelPlayers()
     val beat = menuBeat()
-    val said = Post.entries.map { post -> lineup.of(post).let { stringResource(R.string.lineup_said, post.said(), it.name, whoSaid(it.who), it.tool.said(it.evolution)) } }.joinToString(". ")
+    val said = (Post.entries - absent).map { post -> lineup.of(post).let { stringResource(R.string.lineup_said, post.said(), it.name, whoSaid(it.who), it.tool.said(it.evolution)) } }.joinToString(". ")
     Canvas(modifier.fillMaxWidth().semantics { contentDescription = said }) {
         val half = minOf(size.width / 184f, size.height / 78f).toInt().coerceAtLeast(1)
         // The one of the drums behind, and the singer before all
-        for ((post, x, floor) in Places) with(players) {
+        for ((post, x, floor) in Places) if (post !in absent) with(players) {
             drawPlayer(lineup.of(post), size.width / 2 + x * half, size.height - (5 + floor) * half, half, beat, energy = 0.5f, isLeft = post == Post.BASSIST, isLeader = post == lineup.leader)
         }
     }
@@ -145,12 +160,12 @@ internal fun LineupView(lineup: Lineup, modifier: Modifier = Modifier, onPick: (
             val member = lineup.of(post)
             val isLeader = post == lineup.leader
             val title = if (isLeader) "${post.said()} · ${stringResource(R.string.lineup_leader)}" else post.said()
-            val said = stringResource(R.string.lineup_said, title, member.name, whoSaid(member.who), member.tool.said(member.evolution))
+            val said = stringResource(R.string.lineup_said, title, member.name, whoSaid(member.who), "${member.tool.said(member.evolution)}, ${member.element.said()}")
             Column(Modifier.weight(1f).fillMaxHeight().neonOption(isOn = false, corner = 14.dp).clickable(role = Role.Button) { onPick(post) }.padding(8.dp).clearAndSetSemantics { contentDescription = said; role = Role.Button; onClick { onPick(post); true } }, horizontalAlignment = Alignment.CenterHorizontally) {
                 PlayerView(member, Modifier.fillMaxWidth().height(116.dp), isLeft = post == Post.BASSIST, isLeader)
                 Label(title, Modifier.padding(top = 6.dp), if (isLeader) Neon.Solar else Neon.Turquoise)
                 Text(member.name, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                SmallText("${whoSaid(member.who)} · ${member.tool.said(member.evolution)}")
+                SmallText("${whoSaid(member.who)} · ${member.tool.said(member.evolution)} · ${member.element.said()}")
             }
         }
     }
@@ -167,33 +182,69 @@ internal fun NameField(post: Post, lineup: Lineup, more: @Composable () -> Unit 
     }
 }
 
-/** To choose who is in a place of the band, and what it plays. */
+/** To choose who is in a place of the band, what it plays and its element. */
 @Composable
 internal fun MemberSheet(post: Post, lineup: Lineup, stars: Int, onChange: (Lineup) -> Unit, onDismiss: () -> Unit) {
-    var isTool by rememberSaveable { mutableStateOf(false) }
+    var part by rememberSaveable { mutableStateOf(MemberPart.WHO) }
     val member = lineup.of(post)
     Sheet(post.said(), Neon.Turquoise, onDismiss) {
         Column(Modifier.fillMaxHeight().imePadding().navigationBarsPadding().padding(horizontal = 20.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-            PlayerView(member, Modifier.fillMaxWidth().height(150.dp), isLeader = post == lineup.leader)
-            Text("${whoSaid(member.who)} · ${member.tool.said(member.evolution)}", color = Neon.Solar, textAlign = TextAlign.Center)
+            PlayerView(member, Modifier.fillMaxWidth().height(150.dp), isLeader = post == lineup.leader, hasElement = part == MemberPart.ELEMENT)
+            Text("${whoSaid(member.who)} · ${member.tool.said(member.evolution)} · ${member.element.said()}", color = Neon.Solar, textAlign = TextAlign.Center)
             NameField(post, lineup, more = {
                 if (post != lineup.leader) RoundButton(Icons.Outlined.Star, stringResource(R.string.lineup_make_leader), color = Neon.Solar) { onChange(lineup.copy(leader = post)) }
             }, onChange)
             if (post == lineup.leader) Hint(stringResource(R.string.lineup_leads))
-            Segments(listOf(false, true), isTool, { stringResource(if (it) R.string.lineup_plays else R.string.lineup_who) }) { isTool = it }
-            if (isTool) ToolGrid(post, lineup, stars, Modifier.weight(1f)) { tool, evolution -> onChange(lineup.play(post, tool, evolution, stars)) }
-            else LazyVerticalGrid(GridCells.Adaptive(88.dp), Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(Cast.order, key = { it }) { who ->
-                    val players = pixelPlayers()
-                    Tile(isOn = who == member.who, whoSaid(who), onClick = { onChange(lineup.cast(post, who)) }) {
-                        val dot = (size.height / 58f).toInt().coerceAtLeast(1)
-                        with(players) { drawWho(who, size.width / 2, size.height - dot / 2f, dot) }
+            Segments(MemberPart.entries, part, { stringResource(it.title) }) { part = it }
+            when (part) {
+                MemberPart.TOOL -> ToolGrid(post, lineup, stars, Modifier.weight(1f)) { tool, evolution -> onChange(lineup.play(post, tool, evolution, stars)) }
+                MemberPart.ELEMENT -> ElementList(member.element, Modifier.weight(1f)) { onChange(lineup.give(post, it)) }
+                MemberPart.WHO -> LazyVerticalGrid(GridCells.Adaptive(88.dp), Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(Cast.order, key = { it }) { who ->
+                        val players = pixelPlayers()
+                        Tile(isOn = who == member.who, whoSaid(who), onClick = { onChange(lineup.cast(post, who)) }) {
+                            val dot = (size.height / 58f).toInt().coerceAtLeast(1)
+                            with(players) { drawWho(who, size.width / 2, size.height - dot / 2f, dot) }
+                        }
                     }
                 }
             }
         }
     }
 }
+
+private enum class MemberPart(@StringRes val title: Int) { WHO(R.string.lineup_who), TOOL(R.string.lineup_plays), ELEMENT(R.string.lineup_element) }
+
+/** To choose an element, with all that can be done with each one. */
+@Composable
+private fun ElementList(chosen: Element, modifier: Modifier, onPick: (Element) -> Unit) {
+    val magics = stringArrayResource(R.array.magic_names)
+    val hints = stringArrayResource(R.array.magic_hints)
+    val fifths = stringArrayResource(R.array.fifth_names)
+    val leaves = stringArrayResource(R.array.fifth_hints)
+    LazyColumn(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { Hint(stringResource(R.string.lineup_element_why)) }
+        items(Element.entries, key = { it.name }) { element ->
+            Column(Modifier.fillMaxWidth().neonOption(element == chosen, 12.dp).selectable(element == chosen, role = Role.RadioButton) { onPick(element) }.padding(12.dp), Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(element.icon, null, Modifier.size(24.dp), element.color)
+                    Text(element.said(), color = element.color, style = MaterialTheme.typography.titleMedium)
+                }
+                for (magic in Magic.of(element)) Told(magics[magic.ordinal], hints[magic.ordinal], Neon.Text)
+                Told("${stringResource(R.string.battle_fifth)}: ${fifths[element.ordinal]}", leaves[element.ordinal], Neon.Marigold)
+                if (element == Element.EARTH) Told(stringResource(R.string.battle_bones), stringResource(R.string.battle_bones_hint), Neon.Marigold)
+                if (element == Element.FIRE) Told(stringResource(R.string.battle_rise), stringResource(R.string.battle_rise_hint), Neon.Marigold)
+                if (element == Element.SACRED) Told(stringResource(R.string.battle_summon), stringResource(R.string.battle_summon_hint), Neon.Marigold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Told(name: String, what: String, color: Color) = Text(buildAnnotatedString {
+    withStyle(SpanStyle(color)) { append(name) }
+    append(". $what")
+}, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
 
 @Composable
 private fun ToolGrid(post: Post, lineup: Lineup, stars: Int, modifier: Modifier, onPick: (Tool, Evolution) -> Unit) {

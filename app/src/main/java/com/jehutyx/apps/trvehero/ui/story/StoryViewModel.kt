@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jehutyx.apps.trvehero.core.battle.Battle
 import com.jehutyx.apps.trvehero.core.battle.Boss
+import com.jehutyx.apps.trvehero.core.battle.Meddler
 import com.jehutyx.apps.trvehero.core.battle.Rival
 import com.jehutyx.apps.trvehero.core.battle.Strength
 import com.jehutyx.apps.trvehero.core.career.Band
@@ -84,9 +85,8 @@ class StoryViewModel @Inject constructor(
         val fought = battle
         val spoils = fought?.spoils
         if (spoils == null) return change { finishBattle(it, ending) }
-        val left = fought.battle.gifts
-        state = state?.let { it.copy(band = it.band.after(spoils, left)) }
-        viewModelScope.launch { career.finishBattle(spoils, left) }
+        state = state?.let { it.copy(band = it.band.after(spoils)) }
+        viewModelScope.launch { career.finishBattle(spoils) }
         change { finishBattle(it, ending) }
     }
 
@@ -138,9 +138,11 @@ class StoryViewModel @Inject constructor(
     }
 
     private fun fight(now: StoryState, rivals: List<Rival>) {
-        battle = BattleRun(viewModelScope, Battle.begin(rivals, now.band.gifts, Strength(now.stars, now.band.lineup, now.band.experience, now.band.fans)), options.battlesToTheBeat, music::heardMs, { if (options.hears(it)) sounds.play(it) })
+        // Somebody may come to look, in the first places
+        val venue = now.progress.place?.let { place -> now.script.chapters.find { it.key == place.chapter } }?.gig?.venue
+        battle = BattleRun(viewModelScope, Battle.begin(rivals, Strength(now.stars, now.band.lineup, now.band.experience, now.band.fans), now.band.lineup.elements, now.progress.beaten(now.script), canMeddle = venue != null && Meddler.comesTo(venue)), options.battlesToTheBeat, music::heardMs, { if (options.hears(it)) sounds.play(it) })
         musicJob = viewModelScope.launch {
-            if (options.hasSounds) sounds.prepare()
+            if (options.hasSounds) sounds.prepare(isForBattle = true)
             if (options.hearsBattleMusic) music.begin()
         }
     }

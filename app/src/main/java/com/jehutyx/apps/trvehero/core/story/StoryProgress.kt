@@ -1,5 +1,6 @@
 package com.jehutyx.apps.trvehero.core.story
 
+import com.jehutyx.apps.trvehero.core.battle.Boss
 import com.jehutyx.apps.trvehero.core.career.Gig
 
 /**
@@ -46,6 +47,10 @@ data class StoryProgress(val place: StoryPlace? = null, val done: Set<String> = 
     }
 
     private fun go(next: StoryPlace?, chapter: String) = copy(place = next, done = if (next == null) done + chapter else done)
+
+    /** The bosses that the band has beaten, in the order of the story. One that was skipped was not. */
+    fun beaten(script: Script): List<Boss> = script.scenes.values.filter { endings[it.id] == Ending.WON }
+        .flatMap { (it.steps.lastOrNull() as? Step.Battle)?.rivals.orEmpty() }.mapNotNull { Boss.of(script.guests[it]?.figure) }.distinct()
 
     val doneText: String get() = done.joinToString(",")
     val endingsText: String get() = endings.entries.joinToString(",") { "${it.key}:${it.value}" }

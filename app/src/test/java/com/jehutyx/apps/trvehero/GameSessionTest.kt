@@ -20,6 +20,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.sqrt
 
 class GameSessionTest {
     private fun row(count: Int) = List(count) { GameNote(1_000 + it * 500, it % 3) }
@@ -260,6 +261,9 @@ class GameSessionTest {
             assertTrue(sound.name, samples.maxOf { abs(it.toInt()) } in 12_000..32_000)
             // No clicks at its ends
             assertTrue(sound.name, abs(samples.first().toInt()) < 800 && abs(samples.last().toInt()) < 800)
+            // The whole of it is heard, and not only a loose peak
+            val loudness = sqrt(samples.take(GameSound.RATE / 5).map { it.toDouble() * it }.average())
+            assertTrue("${sound.name} $loudness", loudness > 800)
         }
     }
 

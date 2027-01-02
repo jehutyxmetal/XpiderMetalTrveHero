@@ -1,8 +1,6 @@
 package com.jehutyx.apps.trvehero.core.story
 
 import com.jehutyx.apps.trvehero.core.battle.Boss
-import com.jehutyx.apps.trvehero.core.battle.Gift
-import com.jehutyx.apps.trvehero.core.battle.GiftKind
 import com.jehutyx.apps.trvehero.core.battle.Rival
 import com.jehutyx.apps.trvehero.core.battle.Stats
 import com.jehutyx.apps.trvehero.core.career.Cast
@@ -33,7 +31,7 @@ object ScriptReader {
     private const val MOST_RIVALS = 3
     private val own: Map<String, Speaker> = mapOf("narrador" to Speaker.Narrator, LEADER to Speaker.Leader) + posts.map { (post, name) -> name to Speaker.Player(post) }
     private val reserved = own.keys + setOf(BAND, CHAPTER, GUEST, RIVAL, PLACE, BATTLE, GO_TO, END)
-    private val ways = mapOf("gana" to Ending.WON, "amigo" to Ending.FRIENDS, "pierde" to Ending.LOST)
+    private val ways = mapOf("gana" to Ending.WON, "pierde" to Ending.LOST)
     private val accents = Regex("\\p{Mn}+")
 
     internal fun plain(text: String): String = accents.replace(Normalizer.normalize(text.trim(), Normalizer.Form.NFD), "").lowercase()
@@ -75,14 +73,11 @@ object ScriptReader {
                 if (value == null) wrong(number, "«$name» de «$id» tiene que ser un número mayor que 0")
                 return value ?: 1
             }
-            val likes = more["gusta"].orEmpty().split(',').map(::plain).filter { it.isNotEmpty() }.mapNotNull { name ->
-                Gift.entries.find { it.key == name && it.kind == GiftKind.FRIENDLY }.also { if (it == null) wrong(number, "a un rival no le puede gustar «$name»") }
-            }.toSet()
-            val prize = more["premio"]?.takeIf { it.isNotEmpty() }?.let { name -> Gift.entries.find { it.key == name }.also { if (it == null) wrong(number, "no hay un regalo «$name»") } }
-            val isBoss = Boss.of(guests[id]?.figure) != null
+            val boss = Boss.of(guests[id]?.figure)
+            val isBoss = boss != null
             val final = more["final"]?.takeIf { it.isNotEmpty() }
             if (isBoss && final != null) wrong(number, "«$id» es un jefe y ya trae sus ataques: no lleva «final»")
-            rivals[id] = Rival(id, Stats(number("vida"), number("ataque"), magic = 0, number("velocidad"), number("turnos", 1)), number("simpatia", 100), likes, final.takeIf { !isBoss }, number("cada", 3), prize, if (isBoss) Boss.ATTACKS else if (final != null) 1 else 0)
+            rivals[id] = Rival(id, Stats(number("vida"), number("ataque"), magic = 0, number("velocidad"), number("turnos", 1)), final.takeIf { !isBoss }, number("cada", 3), if (isBoss) Boss.ATTACKS else if (final != null) 1 else 0, boss?.weakness)
         }
         val marks = own.keys - "narrador" + BAND + guests.keys
 
@@ -136,7 +131,7 @@ object ScriptReader {
                     val all = first.split(',').map { it.trim() }
                     for (id in all) if (id !in rivals) wrong(number, "no hay un rival «$id»")
                     if (all.size > MOST_RIVALS) wrong(number, "en una pelea caben $MOST_RIVALS rivales")
-                    if (after.size < ways.size) wrong(number, "la pelea necesita gana, amigo y pierde")
+                    if (after.size < ways.size) wrong(number, "la pelea necesita gana y pierde")
                     if (all.all { it in rivals } && all.size <= MOST_RIVALS && after.size == ways.size) Step.Battle(all, after) else null
                 }
                 else -> {

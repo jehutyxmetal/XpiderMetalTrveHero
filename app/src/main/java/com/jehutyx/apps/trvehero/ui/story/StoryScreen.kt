@@ -101,15 +101,20 @@ fun StoryScreen(viewModel: StoryViewModel, onExit: () -> Unit) {
     // The ground goes up in a battle, for the whole band to stand on it. In a standing phone the commands hide what is missing under it
     val isBattle = step is Step.Battle
     val isStanding = LocalConfiguration.current.run { screenHeightDp > screenWidthDp }
+    val lens = remember(viewModel.battle) { Lens() }
     Box(Modifier.fillMaxSize().background(Neon.Obsidian)) {
-        PlaceView(state.script.scenes[place.scene]?.place ?: Gig.all.first(), Modifier.fillMaxSize().graphicsLayer {
+        PlaceView(state.script.scenes[place.scene]?.place ?: Gig.all.first(), Modifier.fillMaxSize().seenThrough(lens).graphicsLayer {
             if (isBattle && isStanding) translationY = -size.height * 0.26f
             if (isBattle && !isStanding) {
                 transformOrigin = TransformOrigin(0.5f, 1f)
                 scaleX = 1.45f
                 scaleY = 1.45f
+                translationY = -size.height * 0.24f
             }
         }, isAlive = true, fadesTo = Neon.Obsidian)
+        // When the phone lies down the battle needs all the height, and the buttons stay over it
+        val battle = viewModel.battle?.takeIf { step is Step.Battle && viewModel.bosses.isEmpty() }
+        if (!isStanding && battle != null) Box(Modifier.fillMaxSize().safeDrawingPadding()) { BattleView(battle, state, names, lens, viewModel::finishBattle) }
         Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.SpaceBetween) {
                 RoundButton(Icons.Outlined.Close, stringResource(R.string.story_leave), onClick = onExit)
@@ -117,7 +122,7 @@ fun StoryScreen(viewModel: StoryViewModel, onExit: () -> Unit) {
             }
             when (step) {
                 is Step.Say -> Saying(state, step, Script.fill(step.text, names), names, lineKey = place, onNext = viewModel::advance)
-                is Step.Battle -> if (viewModel.bosses.isNotEmpty()) BossCards(viewModel.bosses, viewModel::meetBosses) else viewModel.battle?.let { BattleView(it, state, names, viewModel::finishBattle) }
+                is Step.Battle -> if (viewModel.bosses.isNotEmpty()) BossCards(viewModel.bosses, viewModel::meetBosses) else battle?.takeIf { isStanding }?.let { BattleView(it, state, names, lens, viewModel::finishBattle) }
                 else -> Unit
             }
         }

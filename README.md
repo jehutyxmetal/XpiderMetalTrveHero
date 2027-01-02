@@ -33,14 +33,16 @@ Las canciones, bandas y portadas de las capturas son inventadas.
 - **Banda en 8 bits:** ponles nombre a sus cinco integrantes y elígelos entre 73 personajes, sus instrumentos y quién es el líder. Los instrumentos evolucionan
   con las estrellas que ganas. En la Furia los rodean los elementos, y el vocalista se transforma en guerrero azteca.
 - **Modo historia:** si lo eliges al crear la banda, hay diálogos antes de cada concierto y peleas por turnos contra 14 jefes. Ataca al ritmo, haz parry para
-  contraatacar, usa la magia de cada integrante u ofrece regalos para hacerte amigo del rival. Ganar, perder o hacer amigos cambia la escena que sigue.
+  contraatacar, usa las Vibes de cada elemento, suelta «El quinto», llama al huesero, levanta a los caídos con la ruleta del tarot o invoca a un jefe ya vencido. Ganar o perder cambia la escena que sigue, y quien
+  cae se pierde el concierto hasta que le des una caguama.
 - **Lugares con vida:** cada concierto tiene su luz y su clima, con público en 8 bits que baila con la música.
 - **Editor de notas:** corrige a mano lo que el juego no haya encontrado bien, y pruébalo al momento.
 - **Escenario 2.5D** dibujado por código, en tres calidades y con un interruptor para quitar los movimientos y los destellos.
 - **Personajes:** una banda de esqueletos con capa, un gallo que canta al empezar la Furia (se puede quitar), y un héroe y un ajolote que celebran al
   terminar la canción.
 - **Calibración** del retraso del sonido, aparte para Bluetooth.
-- **Respaldo** de los ritmos y de tus notas editadas en un archivo `.zip`.
+- **Biografías de los jefes:** desde el inicio, las de los que ya hayas vencido alguna vez.
+- **Respaldo** en un archivo `.zip`: tus bandas y carreras, récords, jefes vencidos, configuración, ritmos y notas editadas. No lleva la música.
 - **Conexión con XpiderMetal:** desde el menú del reproductor, *Jugar en Metal Hero* abre aquí la canción que suena. Hace
   falta XpiderMetal 1.0.127 o posterior.
 - En español y en inglés.
@@ -71,7 +73,7 @@ No tiene anuncios, compras ni cuentas.
 - En blast beats muy rápidos no se encuentran todas las cajas.
 - Los toms no tienen carril propio.
 - La primera vez que juegas una canción hay que esperar a que se analice, más cuanto más dura. Después se abre al momento.
-- Si desinstalas el juego se pierden los récords y la banda: el respaldo solo lleva los ritmos y las notas editadas.
+- Si desinstalas el juego se pierde todo lo que no esté en un respaldo. Al restaurar en otro teléfono, copia antes la música: las canciones se reconocen por su título, artista y duración.
 
 ## Compilar
 

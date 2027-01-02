@@ -1,6 +1,5 @@
 package com.jehutyx.apps.trvehero.ui.career
 
-import com.jehutyx.apps.trvehero.core.battle.Gift
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.jehutyx.apps.trvehero.core.career.Band
 import com.jehutyx.apps.trvehero.core.career.Gear
 import com.jehutyx.apps.trvehero.core.career.Gig
+import com.jehutyx.apps.trvehero.core.career.Post
 import com.jehutyx.apps.trvehero.core.career.Setlist
 import com.jehutyx.apps.trvehero.core.career.SongLength
 import com.jehutyx.apps.trvehero.core.story.Chapter
@@ -171,8 +171,12 @@ class CareerViewModel @Inject constructor(private val career: CareerRepository, 
         viewModelScope.launch { career.buy(gear) }
     }
 
-    fun buy(gift: Gift) {
-        viewModelScope.launch { career.buy(gift) }
+    fun buyBeer() {
+        viewModelScope.launch { career.buyBeer() }
+    }
+
+    fun raise(post: Post) {
+        viewModelScope.launch { career.raise(post) }
     }
 
     fun use(gear: Gear) {
@@ -214,6 +218,10 @@ class GigViewModel @Inject constructor(private val career: CareerRepository, pri
             theme = chosen.theme
             songs = chosen.tracks.map { PosterSong(it, ratings[it.id]) }
         }
+    }
+
+    fun raise(post: Post) {
+        viewModelScope.launch { career.raise(post) }
     }
 
     fun choose(instrument: Instrument) {

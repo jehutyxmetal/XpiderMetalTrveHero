@@ -156,7 +156,7 @@ internal val Instrument.label: Int
 
 /** Plays a song as notes to touch. It begins with the last songs, unless it was opened for one. */
 @Composable
-fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onOpenOptions: () -> Unit, onOpenRecords: () -> Unit, onOpenCareer: () -> Unit, onEdit: (Track, Instrument, GameLevel) -> Unit) {
+fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onOpenOptions: () -> Unit, onOpenRecords: () -> Unit, onOpenBosses: () -> Unit, onOpenCareer: () -> Unit, onEdit: (Track, Instrument, GameLevel) -> Unit) {
     var isPicking by rememberSaveable { mutableStateOf(false) }
     var isChangingButtons by rememberSaveable { mutableStateOf(false) }
     val options by viewModel.options.collectAsStateWithLifecycle()
@@ -207,7 +207,7 @@ fun GameScreen(viewModel: GameViewModel, onExit: () -> Unit, onOpenOptions: () -
                 isRunning -> Unit
                 phase == GamePhase.Booed -> Boo(viewModel::endBoo)
                 isHome ->
-                    GameHome(viewModel.isSongMissing, isCalm = !options.movesStage, onPickSong = { isPicking = true }, onOpenCareer = onOpenCareer, onOpenOptions = onOpenOptions, onOpenRecords = onOpenRecords, onExit = onExit)
+                    GameHome(viewModel.isSongMissing, isCalm = !options.movesStage, onPickSong = { isPicking = true }, onOpenCareer = onOpenCareer, onOpenOptions = onOpenOptions, onOpenRecords = onOpenRecords, onOpenBosses = onOpenBosses, onExit = onExit)
                 else -> Panel(viewModel, phase, onExit, onChangeButtons = { isChangingButtons = true }, onEdit)
             }
         }
@@ -692,7 +692,6 @@ private fun GigResult(end: GigEnd) {
     Column(Modifier.padding(bottom = 20.dp)) {
         Figure(stringResource(R.string.gig_money), "+${end.reward.money.withThousands()} $")
         Figure(stringResource(R.string.gig_fans), "+${end.reward.fans.withThousands()}")
-        if (end.gifts.isNotEmpty()) stringArrayResource(R.array.gift_names).let { names -> Figure(stringResource(R.string.gig_gifts), end.gifts.joinToString(", ") { names[it.ordinal] }) }
         if (end.timesOut > 0) Figure(stringResource(R.string.gig_times_out), end.timesOut.toString())
     }
     for ((tool, evolution) in end.evolved) NewTool(tool, evolution, stringResource(R.string.gig_evolved, tool.said(evolution)))

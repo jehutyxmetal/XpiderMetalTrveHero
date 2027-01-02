@@ -4,12 +4,14 @@ import java.net.URLDecoder
 import java.net.URLEncoder
 import kotlin.random.Random
 
-/** What surrounds somebody of the band while the fury lasts. */
+/** What surrounds somebody of the band while the fury lasts, and the magic that they have in the battles. */
 enum class Element { FIRE, WATER, EARTH, AIR, SACRED }
 
 /**
  * The five of a band: four that play, each one with its own kind of instruments and its element of nature, and the one that sings,
  * whose element is the sacred one.
+ *
+ * @property element the one it has until the player gives it another
  */
 enum class Post(val element: Element) {
     GUITARIST(Element.FIRE), BASSIST(Element.WATER), SINGER(Element.SACRED), DRUMMER(Element.EARTH), WINDS(Element.AIR)
@@ -84,8 +86,9 @@ object Cast {
 /**
  * @property who one of [Cast]
  * @property name what the player calls them. Empty until there is one
+ * @property element any of them, also one that somebody else has
  */
-data class Member(val who: Int, val tool: Tool, val evolution: Evolution = Evolution.COMMON, val name: String = "")
+data class Member(val who: Int, val tool: Tool, val evolution: Evolution = Evolution.COMMON, val name: String = "", val element: Element = tool.post.element)
 
 /**
  * Who is in the band and what each one plays.
@@ -99,15 +102,22 @@ data class Lineup(val members: Map<Post, Member> = Usual, val won: Map<Tool, Int
 
     fun best(tool: Tool): Evolution = Evolution.of(won[tool] ?: 0)
 
-    val bonus: Int get() = Post.entries.sumOf { of(it).evolution.bonus } + of(leader).evolution.bonus
+    val bonus: Int get() = bonusWithout(emptySet())
 
-    /** Nobody is in the band twice: who was there takes the other place, with their name. */
+    /** Only what is on the stage brings people. */
+    fun bonusWithout(absent: Set<Post>): Int = (Post.entries - absent).sumOf { of(it).evolution.bonus * if (it == leader) 2 else 1 }
+
+    /** Nobody is in the band twice: who was there takes the other place, with their name and their element. */
     fun cast(post: Post, who: Int): Lineup {
         val before = of(post).who
         val other = Post.entries.find { it != post && of(it).who == who }
         if (other == null) return put(post, of(post).copy(who = who))
-        return put(post, of(post).copy(who = who, name = of(other).name)).put(other, of(other).copy(who = before, name = of(post).name))
+        return put(post, of(post).copy(who = who, name = of(other).name, element = of(other).element)).put(other, of(other).copy(who = before, name = of(post).name, element = of(post).element))
     }
+
+    fun give(post: Post, element: Element): Lineup = put(post, of(post).copy(element = element))
+
+    val elements: Map<Post, Element> get() = Post.entries.associateWith { of(it).element }
 
     /** Others in all the places, which keep their names. */
     fun shuffled(chance: Random): Lineup {
@@ -139,7 +149,7 @@ data class Lineup(val members: Map<Post, Member> = Usual, val won: Map<Tool, Int
     }
 
     /** To keep them in one line, with the leader at the end. */
-    val membersText: String get() = Post.entries.joinToString(",") { of(it).run { "$who:$tool:$evolution:${URLEncoder.encode(name, CODE)}" } } + ",$LEADER:$leader"
+    val membersText: String get() = Post.entries.joinToString(",") { of(it).run { "$who:$tool:$evolution:${URLEncoder.encode(name, CODE)}:$element" } } + ",$LEADER:$leader"
     val wonText: String get() = won.entries.filter { it.value > 0 }.joinToString(",") { "${it.key}:${it.value}" }
 
     companion object {
@@ -164,13 +174,13 @@ data class Lineup(val members: Map<Post, Member> = Usual, val won: Map<Tool, Int
                 parts.getOrNull(1)?.toIntOrNull()?.let { tool to it }
             }.toMap()
             val kept = members.split(',').mapIndexedNotNull { index, text ->
-                // The name came later
-                val parts = text.split(':').takeIf { it.size in 3..4 } ?: return@mapIndexedNotNull null
+                // The name came later, and then the element
+                val parts = text.split(':').takeIf { it.size in 3..5 } ?: return@mapIndexedNotNull null
                 val (who, tool, evolution) = parts
                 val post = Post.entries.getOrNull(index) ?: return@mapIndexedNotNull null
                 val played = Tool.entries.find { it.name == tool && it.post == post } ?: return@mapIndexedNotNull null
                 val number = who.toIntOrNull()?.takeIf { it in 0 until Cast.SIZE } ?: return@mapIndexedNotNull null
-                post to Member(number, played, Evolution.entries.find { it.name == evolution } ?: Evolution.COMMON, nameOf(parts.getOrElse(3) { "" }))
+                post to Member(number, played, Evolution.entries.find { it.name == evolution } ?: Evolution.COMMON, nameOf(parts.getOrElse(3) { "" }), Element.entries.find { it.name == parts.getOrNull(4) } ?: post.element)
             }.toMap()
             val leader = members.split(',').firstNotNullOfOrNull { text -> text.split(':').takeIf { it.size == 2 && it[0] == LEADER }?.let { parts -> Post.entries.find { it.name == parts[1] } } }
             return Lineup(Usual + kept, stars, leader ?: Post.SINGER)

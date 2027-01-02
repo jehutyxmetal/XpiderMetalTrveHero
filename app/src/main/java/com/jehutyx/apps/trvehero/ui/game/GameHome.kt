@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Leaderboard
 import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.SportsMma
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -42,13 +43,13 @@ import com.jehutyx.apps.trvehero.ui.components.RoundButton
 import com.jehutyx.apps.trvehero.ui.theme.Neon
 
 /**
- * The first screen of the game: its name, the career, a song, the records and the options.
+ * The first screen of the game: its name, the career, a song, the records, the bosses and the options.
  *
  * @param isSongMissing whether another app asked for one that is not here
  * @param isCalm whether nothing moves by itself
  */
 @Composable
-internal fun GameHome(isSongMissing: Boolean, isCalm: Boolean, onPickSong: () -> Unit, onOpenCareer: () -> Unit, onOpenOptions: () -> Unit, onOpenRecords: () -> Unit, onExit: () -> Unit) = Column(Modifier.fillMaxSize()) {
+internal fun GameHome(isSongMissing: Boolean, isCalm: Boolean, onPickSong: () -> Unit, onOpenCareer: () -> Unit, onOpenOptions: () -> Unit, onOpenRecords: () -> Unit, onOpenBosses: () -> Unit, onExit: () -> Unit) = Column(Modifier.fillMaxSize()) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
         RoundButton(Icons.Outlined.Close, stringResource(R.string.close), onClick = onExit)
     }
@@ -58,6 +59,7 @@ internal fun GameHome(isSongMissing: Boolean, isCalm: Boolean, onPickSong: () ->
         Choice(stringResource(R.string.game_pick_song), isMain = true, icon = Icons.Outlined.MusicNote, onClick = onPickSong)
         ActionRow(listOf(
             Action(Icons.Outlined.Leaderboard, stringResource(R.string.records_title), Neon.Solar, onClick = onOpenRecords),
+            Action(Icons.Outlined.SportsMma, stringResource(R.string.bosses_title), Neon.Crimson, onClick = onOpenBosses),
             Action(Icons.Outlined.Tune, stringResource(R.string.options_title), onClick = onOpenOptions)
         ))
     }

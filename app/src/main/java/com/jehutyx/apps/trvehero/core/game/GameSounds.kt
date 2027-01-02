@@ -30,8 +30,38 @@ enum class GameSound {
     /** A blow lands, in a battle. */
     BLOW,
 
-    /** And one that was stopped just in time. */
-    PARRY;
+    /** And a critical one, or what is as strong. */
+    CRITICAL,
+
+    /** One of several blows was stopped. */
+    CLANG,
+
+    /** All of it was, just in time, and it goes back. */
+    PARRY,
+
+    /** The magic of each element. */
+    FIRE, WATER, EARTH, AIR, SACRED,
+
+    /** A boss comes from the sky. */
+    SUMMON,
+
+    /** A bone creaks until it goes back to its place. */
+    BONES,
+
+    /** The cards go round in their wheel. It is heard again and again until it stops. */
+    ROULETTE,
+
+    /** It stopped, and a card comes out. */
+    TAROT,
+
+    /** Somebody comes to look where nobody called them. */
+    GOSSIP,
+
+    /** A boss gathers all that it has, and then all of it bursts. */
+    WRATH, DOOM;
+
+    /** Whether it is only heard in the battles of the story. */
+    val isOfBattle: Boolean get() = this >= BLOW
 
     /** One channel of [RATE] samples a second. */
     fun samples(): ShortArray = toSamples(
@@ -42,11 +72,25 @@ enum class GameSound {
             CROW -> crow()
             BOO -> boo()
             CHEER -> cheer()
-            BLOW -> blow()
-            PARRY -> parry()
+            BLOW -> BattleSounds.blow()
+            CRITICAL -> BattleSounds.critical()
+            CLANG -> BattleSounds.clang()
+            PARRY -> BattleSounds.parry()
+            FIRE -> BattleSounds.fire()
+            WATER -> BattleSounds.water()
+            EARTH -> BattleSounds.earth()
+            AIR -> BattleSounds.air()
+            SACRED -> BattleSounds.sacred()
+            SUMMON -> BattleSounds.summon()
+            BONES -> BattleSounds.bones()
+            ROULETTE -> BattleSounds.roulette()
+            TAROT -> BattleSounds.tarot()
+            GOSSIP -> BattleSounds.gossip()
+            WRATH -> BattleSounds.wrath()
+            DOOM -> BattleSounds.doom()
         },
         // The crow is heard over the song, which has to go on being heard
-        peak = if (this == BOO || this == CHEER) 0.8f else 0.5f
+        peak = if (this == PARRY || this == CRITICAL || this == DOOM) 0.95f else if (this == BOO || this == CHEER || isOfBattle && this != CLANG) 0.75f else 0.5f
     )
 
     companion object {
@@ -63,20 +107,6 @@ enum class GameSound {
             val time = it / RATE.toFloat()
             // Rises at once but not from one sample to the next, which would be a click
             (time / 0.004f).coerceAtMost(1f) * exp(-time * 5f / seconds) * (sin(TURN * pitch * time) + 0.3f * sin(TURN * pitch * 2 * time))
-        }
-
-        private fun blow(): FloatArray {
-            val noise = Random(3)
-            return FloatArray(RATE / 6) {
-                val time = it / RATE.toFloat()
-                (time / 0.002f).coerceAtMost(1f) * (sin(TURN * (70f * time + 5f * (1f - exp(-time * 30f)))) * exp(-time * 18f) + (noise.nextFloat() - 0.5f) * exp(-time * 45f))
-            }
-        }
-
-        /** Metal against metal. */
-        private fun parry() = FloatArray(RATE / 3) {
-            val time = it / RATE.toFloat()
-            (time / 0.002f).coerceAtMost(1f) * (sin(TURN * 2_093f * time) + 0.7f * sin(TURN * 3_137f * time) + 0.5f * sin(TURN * 4_699f * time)) * exp(-time * 14f)
         }
 
         /** Three short cries and a long one that falls: "ki-ki-ri-kí". */

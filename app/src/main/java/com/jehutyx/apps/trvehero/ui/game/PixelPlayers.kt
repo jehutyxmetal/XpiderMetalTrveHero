@@ -21,6 +21,8 @@ import com.jehutyx.apps.trvehero.core.career.Member
 import com.jehutyx.apps.trvehero.core.career.Tool
 import com.jehutyx.apps.trvehero.ui.theme.Neon
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -62,6 +64,28 @@ private val Tool.hold: Hold
     }
 
 private val Tool.hasSticks: Boolean get() = this == Tool.CANS || this == Tool.XYLOPHONE || this == Tool.DRUMS
+
+/**
+ * How somebody hits with an instrument. In the dots of its picture, from its corner.
+ *
+ * @property gripX where it is held, and [headX] what hits
+ * @property size how much bigger it is than when it is played
+ */
+private class Grip(val gripX: Int, val gripY: Int, val headX: Int, val headY: Int, val size: Float = 1f)
+
+private val Tool.grip: Grip
+    get() = when (this) {
+        // By the neck, as an axe
+        Tool.GUITAR, Tool.BASS -> Grip(57, 14, 14, 34)
+        Tool.VIOLIN -> Grip(54, 6, 18, 34)
+        Tool.FLUTE -> Grip(11, 40, 58, 20, size = 1.25f)
+        Tool.TRUMPET -> Grip(5, 31, 58, 32, size = 1.25f)
+        // The heavy ones are lifted with both hands, over the head
+        Tool.HARP, Tool.CANS, Tool.XYLOPHONE, Tool.DRUMS, Tool.ACCORDION, Tool.ORGAN -> Grip(34, 45, 34, 20)
+        Tool.MICROPHONE -> Grip(39, 45, 33, 37, size = 1.6f)
+    }
+
+private val Tool.isHeavy: Boolean get() = grip.gripX == grip.headX
 
 /** The ones of the template and those of the game, playing in 8 bits. */
 internal class PixelPlayers(private val cast: ImageBitmap, private val tools: ImageBitmap, private val warrior: ImageBitmap) {
@@ -130,6 +154,74 @@ internal class PixelPlayers(private val cast: ImageBitmap, private val tools: Im
         }
     }
 
+    /**
+     * Who hits with what it plays: a guitar is an axe, the drums fall on the others, and a microphone is a whip.
+     *
+     * @param part until 1 it runs with it up and brings it down. It lands at 1, and goes on a bit after it
+     */
+    fun DrawScope.drawBlow(member: Member, x: Float, floor: Float, half: Int, part: Float, isLeft: Boolean = false, filter: ColorFilter? = null) {
+        val tool = member.tool
+        val grip = tool.grip
+        val isUp = part < SWINGS_AT
+        // Slow first, and then all of it at once
+        val swing = ((part - SWINGS_AT) / (1f - SWINGS_AT)).coerceIn(0f, 1f).let { it * it }
+        val after = (part - 1f).coerceIn(0f, 0.4f)
+        val step = if (isUp && (part * 8).toInt() % 2 != 0) half * 2 else 0
+        val dot = (half * tool.hold.size * grip.size).roundToInt().coerceAtLeast(1)
+        // Where the hands are, and to where what they hold points
+        val handX = (if (isUp) 13f else 13f + 7f * swing) * half
+        // As high as its head, for an axolotl is not as tall as a viking
+        val top = Tall[member.who] - 8f
+        val handY = (-top + (top - 19f) * swing) * half - step
+        val up = -125f - 14f * sin((part / SWINGS_AT).coerceAtMost(1f) * Math.PI.toFloat())
+        fun turnAt(swing: Float) = up + (28f - up) * swing + after * 45f
+
+        withTransform({
+            translate(x.roundToInt().toFloat(), floor.roundToInt().toFloat())
+            if (isLeft) scale(-1f, 1f, Offset.Zero)
+        }) {
+            drawCell(cast, WHO, if (isUp) ARMS_UP else PLAY, member.who, (4 * swing).roundToInt() * half, half * 2 - step, half.toFloat(), filter)
+            val rest = Math.toDegrees(atan2((grip.headY - grip.gripY).toDouble(), (grip.headX - grip.gripX).toDouble())).toFloat()
+            fun held(handX: Float, handY: Float, turn: Float, alpha: Float) = withTransform({
+                translate(handX.roundToInt().toFloat(), handY.roundToInt().toFloat())
+                // In steps, as what is drawn by hand
+                rotate((turn / 7.5f).roundToInt() * 7.5f - rest, Offset.Zero)
+            }) { drawCell(tools, TOOL, member.evolution.ordinal, tool.ordinal, (TOOL.width / 2 - grip.gripX) * dot, (TOOL.height - grip.gripY) * dot, dot.toFloat(), filter, alpha) }
+            val isFalling = swing > 0f && after < 0.12f
+            when {
+                tool == Tool.MICROPHONE -> {
+                    // It turns over the head, and then the cable is stretched
+                    val turn = if (isUp) part * 4f * Math.PI.toFloat() else 0f
+                    val far = if (isUp) 17f else 17f + 27f * swing - after * 30f
+                    val headX = handX + cos(turn) * far * half
+                    val headY = handY + (if (isUp) sin(turn) * 7f - 8f else 0f) * half
+                    for (at in 0..14) {
+                        val share = at / 14f
+                        val sag = sin(share * Math.PI.toFloat()) * (if (isUp) 3f else 7f * (1f - swing)) * half
+                        val corner = Offset(((handX + (headX - handX) * share) / half).roundToInt() * half.toFloat(), ((handY + (headY - handY) * share + sag) / half).roundToInt() * half.toFloat())
+                        drawRect(Ink, corner - Offset(half.toFloat(), half.toFloat()), Size(half * 4f, half * 3f))
+                        drawRect(Cable, corner, Size(half * 2f, half.toFloat()), colorFilter = filter)
+                    }
+                    held(headX, headY, if (isUp) Math.toDegrees(turn.toDouble()).toFloat() else 0f, 1f)
+                }
+                tool.isHeavy -> {
+                    // From over the head to in front of the feet, turning as it falls
+                    fun put(swing: Float, alpha: Float) = held((2f + 30f * sin(swing * Math.PI.toFloat() / 2)) * half, (-top - 1f + (top - 10f) * swing * swing) * half - step, -90f + 55f * swing + after * 20f, alpha)
+                    if (isFalling) for (ghost in 2 downTo 1) put((swing - ghost * 0.22f).coerceAtLeast(0f), 0.3f / ghost)
+                    put(swing, 1f)
+                }
+                else -> {
+                    if (isFalling) for (ghost in 3 downTo 1) held(handX, handY, turnAt((swing - ghost * 0.16f).coerceAtLeast(0f)), 0.36f / ghost)
+                    held(handX, handY, turnAt(swing), 1f)
+                }
+            }
+            if (!isUp || tool == Tool.MICROPHONE) {
+                val at = if (tool.isHeavy) Offset((2f + 26f * sin(swing * Math.PI.toFloat() / 2)) * half, (-top + 2f + (top - 16f) * swing) * half) else Offset(handX, handY)
+                drawCell(cast, WHO, HAND, member.who, at.x.roundToInt(), at.y.roundToInt() + half * 6, half.toFloat(), filter)
+            }
+        }
+    }
+
     private fun DrawScope.drawCrown(x: Int, floor: Int, half: Int) = Crown.forEachIndexed { row, dots ->
         dots.forEachIndexed { column, dot ->
             val color = when (dot) { '#' -> Ink; 'o' -> Neon.Solar; 'r' -> Neon.Peyote; else -> null }
@@ -138,7 +230,7 @@ internal class PixelPlayers(private val cast: ImageBitmap, private val tools: Im
     }
 
     /** Only who it is, standing. */
-    fun DrawScope.drawWho(who: Int, x: Float, floor: Float, dot: Int, filter: ColorFilter? = null) = drawCell(cast, WHO, 0, who, x.roundToInt(), floor.roundToInt(), dot.toFloat(), filter)
+    fun DrawScope.drawWho(who: Int, x: Float, floor: Float, dot: Int, filter: ColorFilter? = null, isHappy: Boolean = false) = drawCell(cast, WHO, if (isHappy) ARMS_UP else 0, who, x.roundToInt(), floor.roundToInt(), dot.toFloat(), filter)
 
     /** @param filter to show what can't be played yet */
     fun DrawScope.drawTool(tool: Tool, evolution: Evolution, x: Float, floor: Float, dot: Int, filter: ColorFilter? = null) =
@@ -157,9 +249,9 @@ internal class PixelPlayers(private val cast: ImageBitmap, private val tools: Im
     }
 
     /** @param x of its middle, and [floor] of its lowest part */
-    private fun DrawScope.drawCell(image: ImageBitmap, cell: IntSize, column: Int, row: Int, x: Int, floor: Int, dot: Float, filter: ColorFilter?) {
+    private fun DrawScope.drawCell(image: ImageBitmap, cell: IntSize, column: Int, row: Int, x: Int, floor: Int, dot: Float, filter: ColorFilter?, alpha: Float = 1f) {
         val size = IntSize((cell.width * dot).roundToInt(), (cell.height * dot).roundToInt())
-        drawImage(image, IntOffset(column * cell.width, row * cell.height), cell, IntOffset(x - size.width / 2, floor - size.height), size, colorFilter = filter, filterQuality = FilterQuality.None)
+        drawImage(image, IntOffset(column * cell.width, row * cell.height), cell, IntOffset(x - size.width / 2, floor - size.height), size, alpha, colorFilter = filter, filterQuality = FilterQuality.None)
     }
 
     /** From the hand to what it hits: flat when it is up. */
@@ -181,12 +273,16 @@ internal class PixelPlayers(private val cast: ImageBitmap, private val tools: Im
 
     private companion object {
         const val LIGHT = 100f
+
+        /** When what is held up begins to fall. */
+        const val SWINGS_AT = 0.72f
         const val FLUTE_TALL = 28
         val Ink = Color(0xFF0D0A12)
 
         /** An instant, while one becomes the other. */
         val Change = ColorFilter.tint(Color(0xFFFFF0B0), BlendMode.SrcIn)
         val Wood = Color(0xFFE8CE96)
+        val Cable = Color(0xFF8C8CA0)
         val Hair = Color(0xFFF0E6D2)
         val Crown = listOf("#.##.##.#", "#o##o##o#", "#oo#o#oo#", "#oorrroo#", "#########")
         val Bow = Color(0xFF5A321E)

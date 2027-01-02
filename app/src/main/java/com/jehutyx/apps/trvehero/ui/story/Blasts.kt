@@ -29,6 +29,7 @@ private val Sheet = Bit("0000", "0220", "0000", "0220", "0000")
 private val Bill = Bit("111111", "120021", "120021", "111111")
 private val Coin = Bit(".33.", "3003", "3003", ".33.")
 private val Puff = Bit("..00..", ".0000.", "000001", "000011", ".0011.", "..11..")
+private val Stone = Bit(".33.", "3222", "2221", ".11.")
 private val Leaf = Bit("0..", ".00", "..1")
 
 /** What a blast is made of. @property weight how fast it falls, or goes up when it is less than 0 */
@@ -48,6 +49,7 @@ private fun matterOf(blast: Blast): Matter = when (blast) {
     Blast.LIGHT -> Light
     Blast.LIGHTNING -> Lightning
     Blast.WIND -> Wind
+    Blast.STONES -> Stones
 }
 
 private val Sparks = Matter(colors(0xFFFFFFFF, 0xFFFFE46B, 0xFFFF9A1F, 0xFFE0401C), 0.5f, Crumb, Star, Crumb)
@@ -62,7 +64,9 @@ private val Light = Matter(colors(0xFFFFFFFF, 0xFFFFF4B8, 0xFFFFD84A, 0xFFF2A61C
 private val Lightning = Matter(colors(0xFFFFFFFF, 0xFFFFB3E8, 0xFFFF4FB0, 0xFF9E6BFF), 0.2f, Crumb, Star)
 private val Wind = Matter(colors(0xFFFFFFFF, 0xFFD9F4FF, 0xFFA6D4F0, 0xFFC9B48C), -0.1f, Leaf, Crumb)
 
-/** The effects of the attacks of the bosses, in the same dots as they are. All of them only need to know the time, in seconds. */
+private val Stones = Matter(colors(0xFFE8D2A6, 0xFF6E4526, 0xFFB07A45, 0xFF8FD14F), 1.2f, Stone, Crumb, Stone)
+
+/** The effects of the magic and of the attacks of the bosses, in the same dots as they are. All of them only need to know the time, in seconds. */
 internal object Blasts {
     private val chance = Random(21)
     private val first = FloatArray(BITS) { chance.nextFloat() }

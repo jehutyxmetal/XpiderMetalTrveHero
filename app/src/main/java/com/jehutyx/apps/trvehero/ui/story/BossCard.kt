@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SportsMma
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,12 +49,15 @@ import com.jehutyx.apps.trvehero.ui.components.Choice
 import com.jehutyx.apps.trvehero.ui.components.Hint
 import com.jehutyx.apps.trvehero.ui.components.neonCard
 import com.jehutyx.apps.trvehero.ui.components.neonPanel
+import com.jehutyx.apps.trvehero.ui.game.color
+import com.jehutyx.apps.trvehero.ui.game.icon
+import com.jehutyx.apps.trvehero.ui.game.said
 import com.jehutyx.apps.trvehero.ui.theme.LocalMoves
 import com.jehutyx.apps.trvehero.ui.theme.Neon
 
-/** Who the bosses of a battle are and what they can do, before it begins. */
+/** Who some bosses are and what they can do. @param onFight null when they are only read about */
 @Composable
-internal fun BossCards(bosses: List<Pair<Boss, Rival>>, onFight: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
+internal fun BossCards(bosses: List<Pair<Boss, Rival>>, onFight: (() -> Unit)?) = BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
     val isWide = maxWidth > maxHeight
     Column(Modifier.widthIn(max = if (isWide) 960.dp else 640.dp).fillMaxSize().padding(horizontal = 16.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
@@ -64,8 +69,10 @@ internal fun BossCards(bosses: List<Pair<Boss, Rival>>, onFight: () -> Unit) = B
                 Attacks(boss, Modifier)
             }
         }
-        Choice(stringResource(R.string.boss_fight), isMain = true, icon = Icons.Outlined.SportsMma, onClick = onFight)
-        Spacer(Modifier.height(12.dp))
+        if (onFight != null) {
+            Choice(stringResource(R.string.boss_fight), isMain = true, icon = Icons.Outlined.SportsMma, onClick = onFight)
+            Spacer(Modifier.height(12.dp))
+        }
     }
 }
 
@@ -105,6 +112,13 @@ private fun WhoItIs(boss: Boss, rival: Rival, modifier: Modifier) = Column(modif
     }
     Text(stringArrayResource(R.array.boss_about)[boss.ordinal], Modifier.fillMaxWidth(), Neon.Text)
     Hint(stringResource(R.string.boss_weapon, stringArrayResource(R.array.boss_weapons)[boss.ordinal]), Modifier.fillMaxWidth())
+    Row(Modifier.fillMaxWidth().neonPanel().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Icon(boss.weakness.icon, null, Modifier.size(28.dp), boss.weakness.color)
+        Column {
+            Text(stringResource(R.string.boss_weakness, boss.weakness.said()), color = boss.weakness.color, style = MaterialTheme.typography.titleMedium)
+            Hint(stringArrayResource(R.array.boss_weaknesses)[boss.ordinal])
+        }
+    }
 }
 
 @Composable
