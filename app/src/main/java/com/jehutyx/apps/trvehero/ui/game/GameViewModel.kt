@@ -1,5 +1,6 @@
 package com.jehutyx.apps.trvehero.ui.game
 
+import com.jehutyx.apps.trvehero.core.battle.Lesson
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -95,7 +96,9 @@ sealed interface GamePhase {
         /** The crowd had enough before the end of a song alone. */
         val isFailed: Boolean = false,
         /** The crowd had enough in a concert, but it went on. */
-        val wasFedUp: Boolean = false
+        val wasFedUp: Boolean = false,
+        /** What the band learned with it, or with all the concert once it is over. Null if it doesn't learn. */
+        val lesson: Lesson? = null
     ) : GamePhase
 }
 
@@ -217,8 +220,15 @@ class GameViewModel @Inject constructor(
     /** Whether the notes of this game were changed by hand. */
     private var isEdited = false
 
+    private var sight: Int? = null
+
     /** The band of the player plays always, also out of its concerts. */
-    val look: StateFlow<StageLook> = career.band.map { StageLook(it, savedState.get<String>(GIG)?.let(Gig::of)) }
+    val look: StateFlow<StageLook> = career.band.map { band ->
+        val gig = savedState.get<String>(GIG)?.let(Gig::of)
+        // Once it is played it goes somewhere else, but what is seen doesn't change until the player leaves
+        if (sight == null && band != null && gig != null) sight = band.sightOf(gig)
+        StageLook(band, gig, sight ?: 0)
+    }
         .stateIn(viewModelScope, SharingStarted.Eagerly, StageLook())
 
     /** What the stage does with this song. */
@@ -405,13 +415,19 @@ class GameViewModel @Inject constructor(
         playNext()
     }
 
+    /** With all the songs of this concert. */
+    private var gigLesson: Lesson? = null
+
+    /** With its songs, and for having played it. */
+    private val GigEnd.learned: Lesson? get() = listOfNotNull(gigLesson, lesson).reduceOrNull(Lesson::plus)
+
     /** After the last songs could not be played: what was played counts. */
     private suspend fun endGig() {
         val run = gig ?: return
         gamePlayer.release()
         val end = withContext(NonCancellable) { career.finish(run) }
         finishedAtNs = System.nanoTime()
-        phase = GamePhase.Finished(GameResult(run.score, 0f, 0, 0, 0, 0, null), gigEnd = end)
+        phase = GamePhase.Finished(GameResult(run.score, 0f, 0, 0, 0, 0, null), gigEnd = end, lesson = end.learned)
     }
 
     /** Goes back to the songs. */
@@ -680,10 +696,12 @@ class GameViewModel @Inject constructor(
         run?.finishSong(result)
         viewModelScope.launch {
             // Also if the player leaves at once
-            val (isRecord, end) = withContext(NonCancellable) {
-                records.save(song, instrument, level, frets, style, isEdited, result) to run?.takeIf { it.isOver }?.let { career.finish(it) }
+            val (isRecord, lesson, end) = withContext(NonCancellable) {
+                val learned = if (isTest) null else career.learn(result.accuracy, level, isGig = run != null)
+                if (run != null && learned != null) gigLesson = gigLesson?.plus(learned) ?: learned
+                Triple(records.save(song, instrument, level, frets, style, isEdited, result), learned, run?.takeIf { it.isOver }?.let { career.finish(it) })
             }
-            if (phase == finished) phase = finished.copy(isRecord = isRecord, gigEnd = end)
+            if (phase == finished) phase = finished.copy(isRecord = isRecord, gigEnd = end, lesson = if (end == null) lesson else end.learned)
         }
     }
 

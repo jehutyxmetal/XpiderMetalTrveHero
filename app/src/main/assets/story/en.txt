@@ -2,7 +2,7 @@
 
 // ---------- Garage ----------
 
-capitulo: GARAGE-0 | empieza: ensayo
+capitulo: GARAGE-0 | empieza: cartel
 capitulo: GARAGE-1 | empieza: garaje_concierto2
 capitulo: GARAGE-2 | empieza: garaje_concierto3
 
@@ -12,6 +12,48 @@ personaje: chilaquil | nombre: El chilaquil | figura: 74
 rival: chilaquil | vida: 400 | ataque: 32 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: iker | nombre: Don Iker | figura: 85
 rival: iker | vida: 400 | ataque: 32 | velocidad: 11 | turnos: 2 | cada: 3
+
+# cartel
+fondo: BAR-0
+NARRADOR: Before {banda} there was no band. There was a paper stuck on a pole, across from the bar.
+NARRADOR: “Metal band forming. It doesn't matter if you can play. It matters that you can't stop. Empty lot, tonight at nine.”
+BAJISTA: It doesn't say who put it up. There's no phone number, either.
+VOCALISTA: METAL BAND FORMING!
+NARRADOR: It was read so loud that the bar's jukebox went quiet.
+BAJISTA: With that voice, you don't need a microphone.
+VOCALISTA: And with that calm, you need a band. Shall we?
+sigue: plaza
+
+# plaza
+fondo: CLUB-0
+NARRADOR: That afternoon, in the square, {baterista} keeps the beat on a bench. The bench has already asked for help.
+NARRADOR: From the other side of the church, somebody answers with a melody.
+BATERISTA: Who is following me?
+VIENTOS: I'm not following you. I'm ahead.
+NARRADOR: They play until the bells give up. On the ground there is a paper, just like the one by the bar.
+VIENTOS: “It matters that you can't stop.” They are describing us.
+sigue: portal
+
+# portal
+fondo: THEATER-0
+NARRADOR: At that hour, downtown, {guitarrista} is being asked to leave an instrument store.
+GUITARRISTA: I was only testing the volume!
+NARRADOR: That was four hours ago. It was all one song.
+NARRADOR: The wind slaps a paper on {guitarrista}'s face. One look, one smile, and then: which way is the empty lot?
+sigue: baldio
+
+# baldio
+fondo: GARAGE-0
+NARRADOR: At nine, five of them arrive, each from a different street. Nobody knows anybody, and everybody asks who put up the paper.
+LIDER: It was me. I played dumb to see who would really come.
+NARRADOR: Nobody leaves. Somebody plugs in the first cable, and it sounds awful. It sounds perfect.
+BATERISTA: We need a name.
+NARRADOR: They argue over eleven names and almost fight over three. The last one wins: {banda}.
+GUITARRISTA: And where do we rehearse?
+LIDER: There's a garage across the way that nobody uses. I already got the key.
+VIENTOS: What about the neighbors?
+LIDER: They won't even notice.
+sigue: ensayo
 
 # ensayo
 fondo: GARAGE-0

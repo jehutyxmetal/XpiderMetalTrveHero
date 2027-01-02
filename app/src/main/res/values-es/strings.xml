@@ -150,7 +150,7 @@
     <string name="gig_money">Dinero</string>
     <string name="gig_fans">Fans</string>
     <string name="gig_times_out">Veces que el público se hartó</string>
-    <string name="gig_back">Volver a la carrera</string>
+    <string name="gig_back">Volver al mapa</string>
     <string name="stars_said">%1$d de 5 estrellas</string>
     <string name="difficulty_said">Dificultad %1$d de 5</string>
     <string name="shop">Tienda</string>
@@ -570,6 +570,11 @@
         <item>Velación</item>
         <item>Rayo de luz</item>
         <item>Bendición</item>
+        <item>Arma en llamas</item>
+        <item>Arma de marea</item>
+        <item>Arma de obsidiana</item>
+        <item>Arma de viento</item>
+        <item>Arma sagrada</item>
     </string-array>
     <string-array name="magic_hints">
         <item>Golpe fuerte a un rival</item>
@@ -587,6 +592,11 @@
         <item>Levanta a un caído, o cura a todos</item>
         <item>Golpe fuerte a un rival</item>
         <item>Los rivales pegan la mitad por un rato</item>
+        <item>Tus golpes llevan fuego y dejan ardiendo</item>
+        <item>Tus golpes llevan agua y te curan</item>
+        <item>Tus golpes llevan tierra y te protegen</item>
+        <item>Tus golpes llevan aire y dejan al rival al final</item>
+        <item>Tus golpes llevan luz y salen más críticos</item>
     </string-array>
     <string-array name="element_names">
         <item>Fuego</item>
@@ -624,17 +634,19 @@
     <string name="game_battle_music_desc">Marca el ritmo de los golpes.</string>
     <string name="strength">Fuerza de la banda</string>
     <string name="strength_short">Fuerza</string>
-    <string name="strength_why">Así pelea cada quien en la historia. Las estrellas de los conciertos dan vida, los instrumentos que evolucionan dan ataque y Vibes, y las peleas suben el nivel de cada puesto.</string>
+    <string name="strength_why">Así pelea cada quien en la historia y en la calle. Las peleas y las canciones que terminan con 70 % de aciertos o más dan experiencia, y cada nivel da vida, ataque, poder y Vibes. También ayudan las estrellas de los conciertos y los instrumentos que evolucionan.</string>
+    <string name="song_learned">Experiencia para la banda: +%1$d</string>
+    <string name="song_not_learned">Con %1$d %% de aciertos o más, la banda gana experiencia.</string>
+    <string name="song_level">¡Nivel %1$d! %2$s</string>
     <string name="strength_level">Nivel %1$d</string>
     <string name="strength_life">Vida %1$d</string>
     <string name="strength_attack">Ataque %1$d</string>
-    <string name="strength_magic">Vibes %1$d</string>
+    <string name="strength_magic">Poder %1$d</string>
     <string name="strength_fans">Tus fans: una vez por pelea, el público cura a todos el %1$d %% de su vida.</string>
     <string name="strength_no_fans">Con %1$d fans, el público podrá ayudar una vez por pelea.</string>
     <string name="battle_cheer">Público</string>
     <string name="battle_cheers">¡El público apoya a %1$s!</string>
     <string name="battle_learned">Experiencia: +%1$d</string>
-    <string name="battle_level">¡Nivel %1$d! %2$s</string>
 
     <!-- The bosses, in the order of their drawings -->
     <string-array name="boss_states">
@@ -878,6 +890,8 @@
     <string name="battle_critical">¡Crítico!</string>
     <string name="battle_burning">Arde</string>
     <string name="battle_fervent">Fervor</string>
+    <string name="battle_edge">¡Arma imbuida!</string>
+    <string name="battle_edged">arma imbuida: %1$s</string>
     <string name="battle_energized">Vibes +%1$d</string>
     <string name="lineup_element">Elemento</string>
     <string name="lineup_element_why">Sus Vibes en las peleas de la historia y lo que le rodea en la furia. El quinto se llena con el daño que recibe. Varios pueden tener el mismo, pero conviene combinarlos.</string>
@@ -908,4 +922,258 @@
     <string name="battle_which_attack">¿Qué ataque de %1$s?</string>
     <string name="battle_summons">%1$s invoca a %2$s</string>
     <string name="battle_now_summon">%1$s ya puede ser invocado</string>
+    <string name="game_bass">Bajo</string>
+    <string name="battle_items">Objetos</string>
+    <string name="battle_which_item">¿Qué objeto?</string>
+    <string name="battle_uses">%1$s usa: %2$s</string>
+    <string name="battle_money">Ganaste $%1$s</string>
+    <string name="battle_item">Encontraste: %1$s</string>
+    <string name="battle_special">Objeto especial: %1$s</string>
+    <plurals name="item_count"><item quantity="one">Queda %1$d</item><item quantity="many">Quedan %1$d</item><item quantity="other">Quedan %1$d</item></plurals>
+    <string-array name="item_names">
+        <item>Guajolota</item>
+        <item>Café de olla</item>
+        <item>Mezcal</item>
+        <item>Paloma de pólvora</item>
+        <item>Púa maldita</item>
+    </string-array>
+    <string-array name="item_hints">
+        <item>Le devuelve a alguien el 60% de su vida</item>
+        <item>Todas las Vibes para quienes están de pie</item>
+        <item>Levanta a un caído con el 70% de su vida</item>
+        <item>Les truena a todos los rivales</item>
+        <item>Llena la Furia de quien la usa</item>
+    </string-array>
+    <string-array name="foe_names">
+        <item>Reguetonero</item>
+        <item>Malandro del barrio</item>
+        <item>Huachicolero</item>
+        <item>Encapuchado</item>
+        <item>Revendedor</item>
+        <item>Cadenero</item>
+        <item>Cobrador</item>
+        <item>Norteño pesado</item>
+        <item>Charro negro</item>
+        <item>Mariachi celoso</item>
+        <item>Pandillero</item>
+        <item>Borracho</item>
+        <item>Carnicero</item>
+        <item>Perro bravo</item>
+        <item>Gato arisco</item>
+    </string-array>
+    <string name="strength_energy">Vibes %1$d</string>
+    <string name="strength_next">Faltan %1$d de experiencia para el siguiente nivel</string>
+    <string name="strength_last">El nivel más alto</string>
+    <string name="battle_level_up">¡Suben de nivel! Quedan como nuevos.</string>
+    <string name="gain_life">+%1$d vida</string>
+    <string name="gain_attack">+%1$d ataque</string>
+    <string name="gain_power">+%1$d poder</string>
+    <string name="gain_energy">+%1$d Vibes</string>
+    <string name="tour">Conciertos</string>
+    <string name="map_stop">%1$s · %2$s</string>
+    <string name="map_level">Nivel %1$d</string>
+    <string name="career_locked_story">Termina los tres conciertos de %1$s para tocar aquí</string>
+    <string name="gig_street">Tocada</string>
+    <string name="gig_street_pay">Una sola canción: da experiencia y un objeto.</string>
+    <string name="gig_how_street">Una canción al azar. No da dinero ni fans, ni cuenta para abrir el siguiente lugar. Después habrá otra en otro lado.</string>
+    <string name="gig_street_finished">¡Tocada terminada!</string>
+    <string name="gig_street_item">Objeto</string>
+    <plurals name="map_closed_story">
+        <item quantity="one">%1$s se abre al terminar los tres conciertos de %2$s. Falta %3$d.</item>
+        <item quantity="many">%1$s se abre al terminar los tres conciertos de %2$s. Faltan %3$d.</item>
+        <item quantity="other">%1$s se abre al terminar los tres conciertos de %2$s. Faltan %3$d.</item>
+    </plurals>
+    <string name="store">Tiendita</string>
+    <string name="store_why">Cigarros, cerveza y comida para quien busca pelea.</string>
+    <string name="store_buy">Comprar</string>
+    <string name="store_how">Dales algo y se van sin pelear. Se gasta al darlo.</string>
+    <string name="store_have">Tienes %1$d de %2$d</string>
+    <string name="deal_who">¡%1$s te cerró el paso!</string>
+    <string name="deal_why">Se va si le das algo. Si no, toca pelear.</string>
+    <string name="deal_why_client">Se va si le recomiendas un cliente. Si no, toca pelear.</string>
+    <string name="deal_pesos">Dar %1$d $</string>
+    <string name="deal_gift">Dar %1$s (%2$d)</string>
+    <string name="deal_client">Recomendarlo a un fan</string>
+    <string name="deal_fight">Pelear</string>
+    <string name="deal_done">%1$s aceptó y te dejó pasar.</string>
+    <string-array name="good_names">
+        <item>Cigarro</item>
+        <item>Cerveza</item>
+        <item>Croquetas</item>
+    </string-array>
+    <string-array name="good_uses">
+        <item>Para pandilleros y malandros</item>
+        <item>Para borrachos</item>
+        <item>Para perros y gatos bravos</item>
+    </string-array>
+    <string-array name="good_given">
+        <item>cigarro</item>
+        <item>cerveza</item>
+        <item>croquetas</item>
+    </string-array>
+    <string name="map_moved">El siguiente concierto en %1$s ya está en otro lado: busca su escenario. La banda recuperó toda su vida y sus Vibes.</string>
+    <string name="map_opened">¡Ya se abrió %1$s! Ahí hay conciertos nuevos.</string>
+    <string name="map_preparing">Todavía se preparan sus canciones.</string>
+    <string name="map_fallen">Faltan: %1$d</string>
+    <string name="map_play">Tocar</string>
+    <string name="map_how">Desliza el dedo para caminar, o toca a dónde quieres ir.</string>
+    <string name="map_how_foes">Desliza el dedo para caminar, o toca a dónde quieres ir. Los diamantes son los tres conciertos que abren el siguiente lugar, y las estrellas, tocadas de una canción. Los que traen un ! rojo buscan pelea.</string>
+    <string name="map_flee">Huir de la pelea</string>
+    <string name="map_enter">Entrar</string>
+    <string name="map_closed">%1$s abre con %2$d estrellas más.</string>
+    <string name="map_go">Ir a %1$s</string>
+    <string name="map_said">Mapa. Estás en %1$s.</string>
+    <string name="map_near">¡%1$s busca pelea!</string>
+    <string name="map_fight">Buscar pelea</string>
+    <string name="map_stand">Quesadillas</string>
+    <string name="map_eat">Ir por quesadillas</string>
+    <string name="map_eaten">¡Quesadillas! La banda recuperó su vida y sus Vibes.</string>
+    <string name="map_hungry">A la banda le falta vida. Busca un puesto de quesadillas: es el cuadro naranja del mapa chico.</string>
+    <string name="map_left">La banda tiene %1$d%% de vida y %2$d%% de Vibes</string>
+    <string-array name="map_lines">
+        <item>¡Súbanle!</item>
+        <item>¿Cuándo tocan?</item>
+        <item>A mi abuelita le encanta su banda.</item>
+        <item>Aguas con los del ! rojo.</item>
+        <item>Todavía oigo la batería de anoche.</item>
+        <item>¿Te sobra una púa?</item>
+        <item>El revendedor me vendió un boleto falso.</item>
+        <item>¿Con queso o sin queso?</item>
+        <item>¿Es tu pelo de verdad?</item>
+        <item>Tóquense una lenta. No es cierto.</item>
+    </string-array>
+    <string-array name="map_pet_lines">
+        <item>¡Guau!</item>
+        <item>Miau.</item>
+        <item>…</item>
+    </string-array>
+    <string name="battle_skills">Habilidades</string>
+    <string name="battle_which_skill">¿Qué habilidad?</string>
+    <string name="battle_skill_ready">Lista</string>
+    <string name="battle_skill_rests">Descansa</string>
+    <string name="battle_exposed">Sin defensa</string>
+    <string name="battle_stunned">Pierde su turno</string>
+    <string name="battle_confused">¡Confundido!</string>
+    <string name="battle_sharp">Filo</string>
+    <string name="battle_quick">¡Primero!</string>
+    <string name="battle_mending">Se cura</string>
+    <string name="battle_loud">¡Escándalo!</string>
+    <string name="battle_skill_again">¡Lista!</string>
+    <string name="battle_fan">Un fan</string>
+    <string name="battle_fan_ambush">¡Tus fans pegaron primero!</string>
+    <string name="battle_fan_hits">¡Un fan ataca por su cuenta!</string>
+    <string name="battle_fan_joins">¡Un fan pelea con ustedes! Ataca solo en cada ronda.</string>
+    <string name="taught_title">¡La banda aprendió algo nuevo!</string>
+    <string name="taught_from">Por vencer a %1$s</string>
+    <string name="taught_played">Por tocar en todos los conciertos del lugar</string>
+    <string name="taught_fifth">El quinto: cuando la furia de alguien se llena, suelta su golpe más fuerte.</string>
+    <string name="taught_master">La banda domina sus instrumentos: todas las habilidades descansan una ronda menos.</string>
+    <string name="map_boss">Revancha: %1$s</string>
+    <string name="map_boss_teaches_magic">Si le ganan, aprenden una Vibe nueva.</string>
+    <string name="map_boss_teaches_fifth">Si le ganan, aprenden el quinto.</string>
+    <string name="map_boss_why">No pierden nada por intentarlo.</string>
+    <string name="map_boss_fight">Pelear</string>
+    <string name="map_gift">Un fan te regaló: %1$s</string>
+    <string name="map_lesson">Un fan animó a la banda: +%1$d de experiencia</string>
+    <string name="map_distract">¡Un fan lo entretuvo! Aprovecha para irte.</string>
+    <string name="map_scare">¡Tus fans lo ahuyentaron!</string>
+    <string name="strength_learned">Lo que sabe la banda</string>
+    <string name="strength_taught_by">%1$s: lo enseña %2$s</string>
+    <string name="strength_step_2">Segunda Vibe</string>
+    <string name="strength_step_3">Tercera Vibe</string>
+    <string name="strength_step_4">Arma imbuida</string>
+    <string name="strength_fifth">El quinto</string>
+    <string name="strength_known">%1$s: aprendido</string>
+    <string name="strength_magics">Vibes: %1$s</string>
+    <string name="strength_skills">Habilidades: %1$s</string>
+    <string name="strength_next_skill">Siguiente habilidad: al tocar sus tres conciertos en %1$s</string>
+    <plurals name="battle_rest">
+        <item quantity="one">%d ronda</item>
+        <item quantity="many">%d rondas</item>
+        <item quantity="other">%d rondas</item>
+    </plurals>
+    <string-array name="skill_names">
+        <item>Riff demoledor</item>
+        <item>Palm mute</item>
+        <item>Solo endemoniado</item>
+        <item>Arco afilado</item>
+        <item>Trémolo</item>
+        <item>Danza macabra</item>
+        <item>Lluvia de cuerdas</item>
+        <item>Arrullo</item>
+        <item>Arpegio celestial</item>
+        <item>Slap</item>
+        <item>Línea firme</item>
+        <item>Frecuencia infernal</item>
+        <item>Fuellazo</item>
+        <item>Redova</item>
+        <item>Zapateado</item>
+        <item>Acorde fúnebre</item>
+        <item>Coral</item>
+        <item>Tocata infernal</item>
+        <item>Soplo cortante</item>
+        <item>Hipnosis</item>
+        <item>Canto del viento</item>
+        <item>Trompetazo</item>
+        <item>Toque de ataque</item>
+        <item>Fanfarria</item>
+        <item>Doble bombo</item>
+        <item>Redoble</item>
+        <item>Blast beat</item>
+        <item>Botazo</item>
+        <item>Escándalo</item>
+        <item>Cascarazo</item>
+        <item>Baquetazo</item>
+        <item>Campanitas</item>
+        <item>Danza de huesos</item>
+        <item>Grito gutural</item>
+        <item>Coro del público</item>
+        <item>Muro de la muerte</item>
+    </string-array>
+    <string-array name="skill_hints">
+        <item>Golpe fuerte a un rival</item>
+        <item>Golpe ligero, y ese rival pega menos por un rato</item>
+        <item>Cinco golpes seguidos a un rival</item>
+        <item>Un corte que casi siempre es crítico</item>
+        <item>Golpea a un rival y lo manda al final de la ronda</item>
+        <item>Golpea a todos y cura a quien toca</item>
+        <item>Golpes ligeros a todos</item>
+        <item>Duerme a un rival, que pierde su turno</item>
+        <item>Cura a toda la banda</item>
+        <item>Golpea a un rival y le baja la defensa</item>
+        <item>La banda recibe menos daño por un rato</item>
+        <item>Golpea a todos y les baja la defensa</item>
+        <item>Golpea a un rival y lo retrasa</item>
+        <item>La banda actúa primero en la ronda siguiente</item>
+        <item>Dos golpes a cada rival</item>
+        <item>Golpe fuerte que le baja el ataque</item>
+        <item>Cura a la banda poco a poco</item>
+        <item>El golpe más fuerte a todos</item>
+        <item>Dos golpes rápidos a un rival</item>
+        <item>Un rival golpea a otro. Si está solo, pega menos</item>
+        <item>Cura y da Vibes a la banda</item>
+        <item>Golpe fuerte que puede quitarle el turno</item>
+        <item>La banda pega más fuerte por un rato</item>
+        <item>Golpea a todos, y la banda da más críticos</item>
+        <item>Tres golpes a un rival</item>
+        <item>El siguiente golpe de cada quien es crítico</item>
+        <item>Ocho golpes repartidos entre todos</item>
+        <item>Golpea a un rival y rebota en otro</item>
+        <item>Los rivales van por quien toca, que recibe menos daño</item>
+        <item>Golpea a todos, y puede quitarles el turno</item>
+        <item>Pega más si el rival ya está debilitado</item>
+        <item>Las habilidades de los demás dejan de descansar</item>
+        <item>Seis golpes al azar</item>
+        <item>Golpea a todos y los asusta: pegan menos</item>
+        <item>La banda recupera algo de vida y Vibes</item>
+        <item>Toda la banda golpea junta a un rival</item>
+    </string-array>
+    <string-array name="map_fan_lines">
+        <item>¡Son %1$s! ¡No lo puedo creer!</item>
+        <item>¡%1$s! Traigo la playera desde ayer.</item>
+        <item>¿Me firman la playera?</item>
+        <item>Mi mamá ya se sabe todas las de %1$s.</item>
+        <item>¡Otra, otra!</item>
+        <item>Yo los vi cuando tocaban en el garaje.</item>
+    </string-array>
 </resources>

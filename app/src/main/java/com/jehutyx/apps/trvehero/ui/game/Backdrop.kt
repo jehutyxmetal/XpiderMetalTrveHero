@@ -33,26 +33,30 @@ import kotlinx.coroutines.withContext
  * @property ground where the buildings end and the floor begins: upright, the band stands there
  * @property sky what is out of the screen lying down, where only a strip fits over the stage
  * @property dim how much darker it is, for the notes and the band to be seen over it. More by day
+ * @property isWritten there is something to read in it, so it can't be mirrored
  */
-internal enum class Backdrop(@param:DrawableRes val picture: Int, val focus: Float, val ground: Float, val sky: Float, val dim: Float) {
+internal enum class Backdrop(@param:DrawableRes val picture: Int, val focus: Float, val ground: Float, val sky: Float, val dim: Float, val isWritten: Boolean = false) {
     GARAGE(R.drawable.stage_garage, focus = 0.5f, ground = 0.48f, sky = 0.12f, dim = 0.10f),
-    BAR(R.drawable.stage_bar, focus = 0.504f, ground = 0.82f, sky = 0.2f, dim = 0.16f),
+    BAR(R.drawable.stage_bar, focus = 0.504f, ground = 0.82f, sky = 0.2f, dim = 0.16f, isWritten = true),
     CLUB(R.drawable.stage_club, focus = 0.36f, ground = 0.82f, sky = 0.04f, dim = 0.22f),
-    THEATER(R.drawable.stage_theater, focus = 0.45f, ground = 0.73f, sky = 0.02f, dim = 0.22f),
+    THEATER(R.drawable.stage_theater, focus = 0.45f, ground = 0.73f, sky = 0.02f, dim = 0.22f, isWritten = true),
     ARENA(R.drawable.stage_arena, focus = 0.5f, ground = 0.53f, sky = 0.06f, dim = 0.06f),
-    FESTIVAL(R.drawable.stage_festival, focus = 0.5f, ground = 0.64f, sky = 0.08f, dim = 0.10f);
+    FESTIVAL(R.drawable.stage_festival, focus = 0.5f, ground = 0.64f, sky = 0.08f, dim = 0.10f, isWritten = true);
 
     /** Where the whole [picture] goes for its floor to be at [floor], with no hole at any side. */
-    fun place(picture: Size, screen: Size, floor: Float): Rect {
+    fun place(picture: Size, screen: Size, floor: Float, sight: Sight? = null): Rect {
         val isWide = screen.width > screen.height
         // It moves a little with the music
         val width = screen.width * (1f + 2 * SPARE)
-        val scale = maxOf(width / picture.width, if (isWide) 0f else floor * (1f + SPARE) / (picture.height * ground))
+        val scale = maxOf(width / picture.width, if (isWide) 0f else floor * (1f + SPARE) / (picture.height * ground)) * (sight?.near ?: 1f)
         val size = picture * scale
         val spare = screen.width * SPARE
-        val left = (screen.width / 2 - focus * size.width).coerceAtLeast(screen.width + spare - size.width).coerceAtMost(-spare)
+        val left = (screen.width / 2 - focusOf(sight) * size.width).coerceAtLeast(screen.width + spare - size.width).coerceAtMost(-spare)
         return Rect(Offset(left, if (isWide) -sky * size.height else floor - ground * size.height), size)
     }
+
+    /** What stays in the middle one time, from the side from where it is seen. */
+    fun focusOf(sight: Sight?): Float = ((if (sight?.isMirrored == true) 1f - focus else focus) + (sight?.aside ?: 0f)).coerceIn(0f, 1f)
 
     companion object {
         const val SPARE = 0.02f

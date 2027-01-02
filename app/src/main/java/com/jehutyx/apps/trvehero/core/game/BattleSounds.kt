@@ -248,6 +248,62 @@ internal object BattleSounds {
         }.inAHall(0.4f)
     }
 
+    /** Distorted strings that run up and hold the last note. */
+    fun shred(): FloatArray {
+        val notes = listOf(329.63f, 392f, 440f, 493.88f, 587.33f, 659.26f)
+        return make(0.95f) { time ->
+            val step = (time / 0.06f).toInt().coerceAtMost(notes.lastIndex)
+            val since = time - step * 0.06f
+            val pitch = notes[step] * (1f + 0.008f * sin(TURN * 6f * time) * (time - 0.4f).coerceIn(0f, 0.3f) * 3f)
+            var strings = 0f
+            for (many in listOf(0.5f, 1f, 1.004f, 1.5f)) strings += 2f * (pitch * many * time % 1f) - 1f
+            tanh(strings * 1.6f) * exp(-since * if (step == notes.lastIndex) 3.2f else 5f) * 0.8f
+        }.inAHall(0.3f)
+    }
+
+    /** Low strings that make all shake. */
+    fun rumble(): FloatArray {
+        val snap = Wind(131, 1f)
+        return make(1f) { time ->
+            var strings = 0f
+            for (many in listOf(1f, 2.003f, 2.997f, 4.01f)) strings += (2f * (73.42f * many * time % 1f) - 1f) / many.coerceAtMost(2f)
+            tanh(1.8f * strings) * exp(-time * 2.8f) * (0.8f + 0.2f * sin(TURN * 9f * time)) + 0.9f * snap.next(2_400f) * exp(-time * 50f) + 0.8f * thump(time, 210f, 55f, 20f, 0.15f)
+        }
+    }
+
+    /** A call of two notes. */
+    fun brass() = make(0.9f) { time ->
+        var sound = 0f
+        for ((at, pitch) in listOf(0f to 440f, 0.13f to 659.26f)) (time - at).let {
+            if (it > 0f && (at > 0f || it < 0.13f)) for (many in 1..6) sound += sin(TURN * pitch * many * it + 0.4f * sin(TURN * 5.5f * it)) / many * (it / 0.02f).coerceAtMost(1f) * exp(-it * 2.6f)
+        }
+        sound
+    }.inAHall(0.3f)
+
+    /** A roll that ends in a crash. */
+    fun drums(): FloatArray {
+        val skin = Wind(141, 1f)
+        val crash = Wind(142, 0.7f)
+        return make(1f) { time ->
+            val rattle = skin.next(1_700f)
+            var sound = 0f
+            for (hit in 0 until 8) (time - hit * 0.05f).let { if (it > 0f) sound += (0.5f + 0.08f * hit) * (thump(it, 260f - hit * 14f, 90f, 40f, 0.05f) + 0.9f * rattle * exp(-it * 48f)) }
+            (time - 0.4f).let { if (it > 0f) sound += 1.1f * crash.next(4_800f) * exp(-it * 6f) + 1.3f * thump(it, 190f, 46f, 24f, 0.16f) }
+            tanh(1.5f * sound)
+        }
+    }
+
+    /** A voice from the throat, that opens and closes. */
+    fun growl(): FloatArray {
+        val throat = Wind(151, 2.5f)
+        val breath = Wind(152, 1f)
+        return make(1.05f) { time ->
+            val open = sin(PI.toFloat() * (time / 1.05f).pow(0.55f)).coerceAtLeast(0f)
+            val cords = (2f * ((92f - 24f * time) * time % 1f) - 1f) * (0.6f + 0.4f * sin(TURN * 31f * time))
+            tanh(2.6f * (cords + 1.1f * throat.next(520f + 480f * open) + 0.5f * breath.next(2_100f))) * open
+        }.inAHall(0.35f)
+    }
+
     /** Steps that come near and stop, and a question of two notes. */
     fun gossip(): FloatArray {
         val floor = Wind(111, 1.2f)
@@ -303,5 +359,48 @@ internal object BattleSounds {
             for ((many, loudness) in bell) sound += 0.45f * loudness * sin(TURN * 196f * many * time) * exp(-time * (0.9f + many * 0.5f))
             sound + 0.6f * debris.next(1_400f) * exp(-time * 2f) * (if (sin(TURN * 13f * time + 3f * sin(TURN * 2.3f * time)) > 0.3f) 1f else 0.15f)
         }.inAHall(0.45f)
+    }
+
+    /** How long each eighth of the tune is. */
+    private const val EIGHTH = 0.19f
+
+    /** Two trumpets that go up together, as in the festivals of the towns, over guitars and drums that answer them. */
+    fun victory(): FloatArray {
+        // When each note begins and how long it is, in eighths, and its pitch for both
+        val tune = listOf(
+            Triple(0f, 1f, 440f to 370f), Triple(1f, 1f, 587.33f to 440f), Triple(2f, 1f, 739.99f to 587.33f), Triple(3f, 2f, 880f to 739.99f),
+            Triple(5f, 1f, 739.99f to 587.33f), Triple(6f, 1f, 783.99f to 659.26f), Triple(7f, 1f, 987.77f to 783.99f), Triple(8f, 1f, 880f to 739.99f), Triple(9f, 1f, 783.99f to 659.26f),
+            Triple(10f, 1f, 880f to 739.99f), Triple(11f, 7f, 1_174.66f to 880f)
+        )
+        val chords = listOf(Triple(0f, 3f, 73.42f), Triple(3f, 3f, 73.42f), Triple(6f, 2f, 98f), Triple(8f, 3f, 110f), Triple(11f, 7f, 73.42f))
+        val crash = Wind(121, 0.7f)
+        val snare = Wind(122, 1f)
+        val whole = 18 * EIGHTH
+        return make(whole) { time ->
+            var sound = 0f
+            for ((at, lasts, pitches) in tune) (time - at * EIGHTH).let { since ->
+                val long = lasts * EIGHTH
+                if (since in 0f..long) for (pitch in listOf(pitches.first, pitches.second)) {
+                    // It shakes once the note has settled
+                    val turn = TURN * pitch * since + 0.9f * sin(TURN * 5.6f * since) * (since - 0.2f).coerceIn(0f, 0.3f)
+                    var brass = 0f
+                    for (many in 1..7) brass += sin(turn * many) / many * (if (many < 4) 1f else exp(-since * 3f))
+                    sound += 0.34f * brass * (since / 0.018f).coerceAtMost(1f) * ((long - since) / 0.05f).coerceIn(0f, 1f) * (0.75f + 0.25f * exp(-since * 8f))
+                }
+            }
+            for ((at, lasts, root) in chords) (time - at * EIGHTH).let { since ->
+                if (since in 0f..lasts * EIGHTH) {
+                    var strings = 0f
+                    for (many in listOf(1f, 1.498f, 2f)) for (off in listOf(0.997f, 1.003f)) strings += 2f * (root * many * off * since % 1f) - 1f
+                    sound += 0.42f * tanh(strings * 0.9f) * (since / 0.01f).coerceAtMost(1f) * exp(-since * 0.9f) * ((lasts * EIGHTH - since) / 0.03f).coerceIn(0f, 1f)
+                    sound += 0.9f * thump(since, 190f, 52f, 24f, 0.14f)
+                }
+            }
+            val noise = snare.next(1_900f)
+            for (at in listOf(2f, 5f, 9f, 9.5f, 10f, 10.5f)) (time - at * EIGHTH).let { if (it > 0f) sound += 0.9f * noise * exp(-it * 24f) }
+            val ringing = crash.next(5_000f)
+            for (at in listOf(0f, 11f)) (time - at * EIGHTH).let { if (it > 0f) sound += 0.55f * ringing * exp(-it * 2.6f) }
+            sound
+        }.inAHall(0.3f)
     }
 }

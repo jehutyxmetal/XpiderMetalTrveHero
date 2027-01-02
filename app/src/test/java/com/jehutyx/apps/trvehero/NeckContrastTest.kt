@@ -19,14 +19,14 @@ class NeckContrastTest {
     /** Even over pure white, the light edge of each note has the 3 to 1 that is asked for what isn't text. */
     @Test
     fun theNotesAreSeenOverEachPlace() {
-        for (backdrop in Backdrop.entries) for (number in 0 until Gig.IN_EACH) {
+        for (backdrop in Backdrop.entries) for (number in 0 until Gig.IN_EACH) for (time in 0 until Atmosphere.TIMES) {
             val venue = Venue.entries.first { Backdrop.of(it) == backdrop }
-            val tint = Atmosphere.of(Gig(venue, number)).tint
+            val tint = Atmosphere.of(Gig(venue, number), time).tint
             val place = Neon.Obsidian.copy(alpha = backdrop.dim).compositeOver(tint)
             val neck = Neon.Obsidian.copy(alpha = FAR_NECK).compositeOver(place)
             for (glass in NeonLanes) {
                 val contrast = (glass.light.luminance() + 0.05f) / (neck.luminance() + 0.05f)
-                assertTrue("$backdrop $number ${glass.base}: $contrast", contrast >= 3f)
+                assertTrue("$backdrop $number $time ${glass.base}: $contrast", contrast >= 3f)
             }
         }
     }
@@ -34,9 +34,12 @@ class NeckContrastTest {
     @Test
     fun noTwoConcertsOfAPlaceAreAlike() {
         for (venue in Venue.entries) {
-            val all = (0 until Gig.IN_EACH).map { Atmosphere.of(Gig(venue, it)) }
-            assertEquals(Gig.IN_EACH, all.map { it.weather }.toSet().size)
-            assertEquals(Gig.IN_EACH, all.map { it.tint }.toSet().size)
+            val all = (0 until Gig.IN_EACH).flatMap { number -> (0 until Atmosphere.TIMES).map { Atmosphere.of(Gig(venue, number), it) } }
+            assertEquals("$venue", all.size, all.map { it.weather to it.tint }.toSet().size)
+            for (time in all.chunked(Atmosphere.TIMES).let { byNumber -> (0 until Atmosphere.TIMES).map { at -> byNumber.map { it[at] } } }) {
+                assertEquals(Gig.IN_EACH, time.map { it.weather }.toSet().size)
+                assertEquals(Gig.IN_EACH, time.map { it.tint }.toSet().size)
+            }
         }
     }
 

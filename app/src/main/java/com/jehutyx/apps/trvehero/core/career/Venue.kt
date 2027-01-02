@@ -20,27 +20,53 @@ enum class Venue(val stars: Int, val demand: Float, val pay: Int, val fans: Int,
     FESTIVAL(stars = 43, demand = 1.35f, pay = 1_000, fans = 8_000, crowd = 3, songs = 6)
 }
 
-/** One of the concerts of a place. */
+/** One of the concerts of a place. Those that are not main are of a single song in the street: they take the band nowhere, but it learns with them. */
 data class Gig(val venue: Venue, val number: Int) {
     /** To keep it, and to say which one is played. */
     val key: String get() = "${venue.name}-$number"
 
     /** From 0 for the first concert to 1 for the last one. */
-    val place: Float get() = (venue.ordinal * IN_EACH + number) / (Venue.entries.size * IN_EACH - 1f)
+    val place: Float get() = order / (Venue.entries.size * IN_EACH - 1f)
 
-    val songs: Int get() = venue.songs
+    /** From 0, in the order of the tour. One of the street is in the middle of its place. */
+    val order: Int get() = venue.ordinal * IN_EACH + if (isMain) number else 1
 
-    fun isOpen(stars: Int): Boolean = stars >= venue.stars
+    val isMain: Boolean get() = number < IN_EACH
+
+    val songs: Int get() = if (isMain) venue.songs else 1
 
     companion object {
         const val IN_EACH = 3
+
+        /** How many of the street there are in each place. */
+        const val IN_STREET = 2
 
         /** The songs of the shortest ones, which is what [Venue.pay] is for. */
         const val SONGS = 3
         val all: List<Gig> = Venue.entries.flatMap { venue -> List(IN_EACH) { Gig(venue, it) } }
 
-        fun of(key: String): Gig? = all.find { it.key == key }
+        val street: List<Gig> = Venue.entries.flatMap { venue -> List(IN_STREET) { Gig(venue, IN_EACH + it) } }
+
+        fun of(key: String): Gig? = (all + street).find { it.key == key }
     }
+}
+
+/** How far the band can go. */
+object Tour {
+    /**
+     * How many places are open, from the first one.
+     *
+     * @param stars the ones of each concert
+     * @param isStory whether the three concerts of each place open the next one, and not the stars. Where the band has already played stays open
+     */
+    fun open(stars: Map<Gig, Int>, isStory: Boolean): Int {
+        if (!isStory) return stars.values.sum().let { all -> Venue.entries.count { it.stars <= all } }
+        val played = stars.filterValues { it > 0 }.keys
+        return 1 + Venue.entries.drop(1).indexOfLast { venue -> played.any { it.venue >= venue } || Gig.all.filter { it.venue.ordinal == venue.ordinal - 1 }.all(played::contains) } + 1
+    }
+
+    /** How many of its concerts are left to open the next place. */
+    fun left(stars: Map<Gig, Int>, venue: Venue): Int = Gig.all.count { it.venue == venue && (stars[it] ?: 0) == 0 }
 }
 
 /** What a band gets for a concert. */

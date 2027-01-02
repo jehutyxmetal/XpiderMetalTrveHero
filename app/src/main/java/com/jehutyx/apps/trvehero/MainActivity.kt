@@ -1,5 +1,9 @@
 package com.jehutyx.apps.trvehero
 
+import com.jehutyx.apps.trvehero.ui.map.MapRoads
+import com.jehutyx.apps.trvehero.ui.career.TourScreen
+import com.jehutyx.apps.trvehero.ui.career.CareerViewModel
+import com.jehutyx.apps.trvehero.core.career.Gig
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -89,6 +93,7 @@ import com.jehutyx.apps.trvehero.ui.game.OptionsScreen
 import com.jehutyx.apps.trvehero.ui.game.Wordmark
 import com.jehutyx.apps.trvehero.ui.story.BossScreen
 import com.jehutyx.apps.trvehero.ui.story.BossesScreen
+import com.jehutyx.apps.trvehero.ui.map.MapScreen
 import com.jehutyx.apps.trvehero.ui.story.StoryScreen
 import com.jehutyx.apps.trvehero.ui.story.StoryViewModel
 import com.jehutyx.apps.trvehero.ui.theme.LocalBackstage
@@ -172,6 +177,10 @@ private fun Screens(requests: SongRequests, preparer: SongPreparer, onExit: () -
 
 @Composable
 private fun Destinations(navigation: NavHostController, open: (String) -> Unit, onExit: () -> Unit) {
+    // After a concert the band is in the map
+    val toMap: () -> Unit = { navigation.popBackStack(CAREER, inclusive = false) }
+    val toStory: (Gig?) -> Unit = { gig -> open(if (gig == null) STORY else "$STORY?${StoryViewModel.GIG}=${gig.key}") }
+    val toGig: (Gig) -> Unit = { open("$GIG/${it.key}") }
     NavHost(navigation, startDestination = GAME) {
         composable(GAME) { GameScreen(hiltViewModel(), onExit = onExit, onOpenOptions = { open(OPTIONS) }, onOpenRecords = { open(RECORDS) }, onOpenBosses = { open(BOSSES) }, onOpenCareer = { open(CAREER) }, onEdit = { track, instrument, level -> open("$EDITOR/${track.id}/${instrument.name}/${level.name}") }) }
         composable("$EDITOR/{${EditorViewModel.TRACK}}/{${EditorViewModel.INSTRUMENT}}/{${EditorViewModel.LEVEL}}") {
@@ -185,7 +194,14 @@ private fun Destinations(navigation: NavHostController, open: (String) -> Unit, 
             GameScreen(hiltViewModel(), onExit = { if (navigation.currentDestination?.route?.startsWith(TEST) == true) navigation.popBackStack() }, onOpenOptions = {}, onOpenRecords = {}, onOpenBosses = {}, onOpenCareer = {}, onEdit = { _, _, _ -> })
         }
         composable(CAREER) {
-            CareerScreen(hiltViewModel(), { open("$GIG/${it.key}") }, onOpenShop = { open(SHOP) }, onOpenBand = { open(BAND) }, onOpenCareers = { open(CAREERS) }, onOpenStory = { gig -> open(if (gig == null) STORY else "$STORY?${StoryViewModel.GIG}=${gig.key}") }, onBack = { navigation.popBackStack(CAREER, inclusive = true) })
+            val career = hiltViewModel<CareerViewModel>()
+            val onBack: () -> Unit = { navigation.popBackStack(CAREER, inclusive = true) }
+            CareerScreen(career, onOpenBand = { open(BAND) }, onOpenCareers = { open(CAREERS) }, onBeginStory = { toStory(null) }, onBack) {
+                MapScreen(hiltViewModel(), career, MapRoads(toGig, toStory, toTour = { open(TOUR) }, toShop = { open(SHOP) }, toBand = { open(BAND) }, toCareers = { open(CAREERS) }, onBack))
+            }
+        }
+        composable(TOUR) {
+            TourScreen(hiltViewModel(), toGig, onOpenShop = { open(SHOP) }, onOpenBand = { open(BAND) }, onOpenCareers = { open(CAREERS) }, toStory, onBack = { navigation.popBackStack(TOUR, inclusive = true) })
         }
         composable(SHOP) { ShopScreen(hiltViewModel(), onBack = { navigation.popBackStack(SHOP, inclusive = true) }) }
         composable(BAND) {
@@ -206,10 +222,10 @@ private fun Destinations(navigation: NavHostController, open: (String) -> Unit, 
             StoryScreen(hiltViewModel(), onExit = { if (navigation.currentDestination?.route?.startsWith(STORY) == true) navigation.popBackStack() })
         }
         composable("$GIG/{${GigViewModel.GIG}}") {
-            GigScreen(hiltViewModel(), onPlay = { gig, level -> open("$STAGE/${gig.key}/${level.name}") }, onBack = { navigation.popBackStack(CAREER, inclusive = false) })
+            GigScreen(hiltViewModel(), onPlay = { gig, level -> open("$STAGE/${gig.key}/${level.name}") }, onBack = { navigation.popBackStack("$GIG/{${GigViewModel.GIG}}", inclusive = true) })
         }
         composable("$STAGE/{${GameViewModel.GIG}}/{${GameViewModel.LEVEL}}") {
-            GameScreen(hiltViewModel(), onExit = { navigation.popBackStack(CAREER, inclusive = false) }, onOpenOptions = {}, onOpenRecords = {}, onOpenBosses = {}, onOpenCareer = {}, onEdit = { _, _, _ -> })
+            GameScreen(hiltViewModel(), onExit = toMap, onOpenOptions = {}, onOpenRecords = {}, onOpenBosses = {}, onOpenCareer = {}, onEdit = { _, _, _ -> })
         }
         composable(OPTIONS) { OptionsScreen(hiltViewModel(), onOpenFolders = { open(FOLDERS) }, onOpenBackup = { open(BACKUP) }, onBack = { navigation.popBackStack(OPTIONS, inclusive = true) }) }
         composable(RECORDS) { GameRecordsScreen(hiltViewModel(), onBack = { navigation.popBackStack(RECORDS, inclusive = true) }) }
@@ -261,6 +277,7 @@ private const val BOSS = "boss"
 private const val FOLDERS = "folders"
 private const val BACKUP = "backup"
 private const val CAREER = "career"
+private const val TOUR = "tour"
 private const val SHOP = "shop"
 private const val BAND = "band"
 private const val CAREERS = "careers"

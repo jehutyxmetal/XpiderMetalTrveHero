@@ -33,10 +33,10 @@ private val colors = mapOf('k' to Color(0xFF14101E), 'W' to Color(0xFFFDFBF2), '
 
 /** It points to who has the turn, from its side, and comes and goes. */
 @Composable
-internal fun TurnHand(isBoss: Boolean, modifier: Modifier) {
+internal fun TurnHand(isBoss: Boolean, bandDot: () -> Int, modifier: Modifier) {
     val sway = if (LocalMoves.current) rememberInfiniteTransition(label = "hand").animateFloat(0f, 1f, infiniteRepeatable(tween(700, easing = LinearEasing)), label = "sway") else null
     Canvas(modifier) {
-        val body = if (isBoss) bossDot(size) else personDot(size)
+        val body = if (isBoss) bossDot(size) else bandDot()
         val dot = (size.height / 64f).roundToInt().coerceIn(3, 6)
         // The finger ends where the body begins
         val step = ((1f - abs(1f - 2f * (sway?.value ?: 0f))) * 3f).roundToInt()

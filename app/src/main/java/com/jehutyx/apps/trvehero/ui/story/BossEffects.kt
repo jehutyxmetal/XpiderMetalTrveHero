@@ -1,5 +1,7 @@
 package com.jehutyx.apps.trvehero.ui.story
 
+import kotlin.math.roundToInt
+import com.jehutyx.apps.trvehero.core.career.Cast
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +31,21 @@ import com.jehutyx.apps.trvehero.ui.theme.LocalMoves
 internal class Spots(private val feet: MutableMap<Int, Offset> = HashMap()) : MutableMap<Int, Offset> by feet {
     val rooms = HashMap<Int, Size>()
     var card: Rect? by mutableStateOf(null)
+
+    /** How big the dots of somebody are. All are as tall as the band, and only the bosses are bigger: those of the towns have fewer dots, and each one is bigger. */
+    fun dotOf(id: Int, who: Int): Int {
+        val dot = bandDot(id)
+        return if (who < Cast.HERO || who in Cast.FOLK until Cast.BOSSES) (dot * BAND_TALL / TOWN_TALL).roundToInt() else dot
+    }
+
+    /** The same with the dots of the band, which the place of a rival doesn't change. */
+    fun bandDot(id: Int): Int = rooms[if (id < Battle.BAND) id else 0]?.let(::personDot) ?: 1
+
+    private companion object {
+        /** In dots, standing. */
+        const val BAND_TALL = 54f
+        const val TOWN_TALL = 40f
+    }
 }
 
 /** What fills the screen goes behind what is told, for it to be read. */
@@ -51,7 +68,7 @@ internal fun personDot(room: Size): Int = minOf(room.width / 40f, room.height / 
 internal fun StoryState.bossOf(battle: Battle, id: Int): Boss? = if (id < Battle.BAND) null else Boss.of(rivalFigure(battle, id))
 
 /** Who is drawn for a rival: one of the story, or who only came to look. */
-internal fun StoryState.rivalFigure(battle: Battle, id: Int): Int? = battle.rival(id).let { it.meddler?.figure ?: figureOf(Speaker.Other(it.id)) }
+internal fun StoryState.rivalFigure(battle: Battle, id: Int): Int? = battle.rival(id).let { it.meddler?.figure ?: it.foe?.figure ?: figureOf(Speaker.Other(it.id)) }
 
 /** What flies around the bosses while they get ready, when they attack and where they hit. */
 @Composable

@@ -2,6 +2,7 @@ package com.jehutyx.apps.trvehero.core.story
 
 import com.jehutyx.apps.trvehero.core.battle.Boss
 import com.jehutyx.apps.trvehero.core.career.Gig
+import com.jehutyx.apps.trvehero.core.career.Tour
 
 /**
  * What a band has lived.
@@ -21,11 +22,11 @@ data class StoryProgress(val place: StoryPlace? = null, val done: Set<String> = 
         val at = Gig.all.indexOf(chapter.gig)
         // Who began with a later one is not left behind
         fun isPlayedFrom(first: Int) = Gig.all.drop(first).any { (stars[it] ?: 0) > 0 }
-        if (chapter.isAfter) isPlayedFrom(at) else chapter.gig.isOpen(stars.values.sum()) && (at == 0 || isPlayedFrom(at - 1))
+        if (chapter.isAfter) isPlayedFrom(at) else chapter.gig.venue.ordinal < Tour.open(stars, isStory = true) && (at == 0 || isPlayedFrom(at - 1))
     }
 
-    /** What has to be told before playing a concert, also if the band goes ahead to it. Null if all of it was. */
-    fun before(script: Script, gig: Gig): Chapter? = script.chapters.find { it.key !in done }?.takeIf { if (it.isAfter) it.gig.place < gig.place else it.gig.place <= gig.place }
+    /** What has to be told before playing a concert, also if the band goes ahead to it. Null if all of it was, and for those of the street. */
+    fun before(script: Script, gig: Gig): Chapter? = if (!gig.isMain) null else script.chapters.find { it.key !in done }?.takeIf { if (it.isAfter) it.gig.place < gig.place else it.gig.place <= gig.place }
 
     /** Where it stopped, or the beginning if the script has changed since. A chapter with nothing in it is over at once. */
     fun open(script: Script, chapter: Chapter): StoryProgress {
@@ -51,6 +52,12 @@ data class StoryProgress(val place: StoryPlace? = null, val done: Set<String> = 
     /** The bosses that the band has beaten, in the order of the story. One that was skipped was not. */
     fun beaten(script: Script): List<Boss> = script.scenes.values.filter { endings[it.id] == Ending.WON }
         .flatMap { (it.steps.lastOrNull() as? Step.Battle)?.rivals.orEmpty() }.mapNotNull { Boss.of(script.guests[it]?.figure) }.distinct()
+
+    /** The bosses that were not beaten when they came, and wait for the band in the map. */
+    fun waiting(script: Script): List<Encounter> = script.encounters.filter { endings[it.scene].let { ending -> ending == Ending.LOST || ending == Ending.SKIPPED } }
+
+    /** One of them was beaten later. What was told because of it doesn't change. */
+    fun avenge(scene: String): StoryProgress = if (scene in endings) copy(endings = endings + (scene to Ending.WON)) else this
 
     val doneText: String get() = done.joinToString(",")
     val endingsText: String get() = endings.entries.joinToString(",") { "${it.key}:${it.value}" }

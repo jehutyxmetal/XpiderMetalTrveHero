@@ -17,6 +17,9 @@ object Setlist {
     /** Of the songs of the right difficulty, how many more than needed there are for the chance to choose. */
     private const val CHOICE = 3
 
+    /** One of the street is played many times. */
+    private const val STREET_CHOICE = 12
+
     /** A song of the concert before is the last choice, as if it were this much harder. */
     private const val JUST_PLAYED = 1f
 
@@ -92,7 +95,7 @@ object Setlist {
         val isFestival = gig.venue == Venue.FESTIVAL
         /** How near the nearest concert with each song is: 1 for the one beside this, and a half for the next one. */
         val near = HashMap<Long, Float>()
-        for ((other, songs) in played) for (id in songs) near.merge(id, 1f / abs(Gig.all.indexOf(other) - Gig.all.indexOf(gig)).coerceAtLeast(1), ::maxOf)
+        for ((other, songs) in played) for (id in songs) near.merge(id, 1f / abs(other.order - gig.order).coerceAtLeast(1), ::maxOf)
         val isNew = { song: MeasuredSong -> song.id !in near }
         val isThemed = { song: MeasuredSong -> theme in song.genres }
         val groups = listOf<(MeasuredSong) -> Boolean>(
@@ -112,7 +115,7 @@ object Setlist {
             val group = all.filter { it !in chosen && belongs(it) }
                 .sortedWith(compareBy({ abs(it.difficulty - wantedOf(gig)) + (near[it.id] ?: 0f) * JUST_PLAYED }, { it.id }))
             // Of the repeated ones, only the best
-            val choice = if (group.any(isNew)) wanted * CHOICE else wanted
+            val choice = if (group.any(isNew)) wanted * (if (gig.isMain) CHOICE else STREET_CHOICE) else wanted
             chosen += group.take(choice).shuffled(chance).take(wanted)
         }
         return chosen.sortedWith(compareBy({ it.difficulty }, { it.id })).map { it.id }

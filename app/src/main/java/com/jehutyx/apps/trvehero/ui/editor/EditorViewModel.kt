@@ -220,7 +220,7 @@ class EditorViewModel @Inject constructor(
     }
 
     /** Drums are only hit. */
-    val hasLongNotes: Boolean get() = instrument == Instrument.GUITAR
+    val hasLongNotes: Boolean get() = instrument.hasFrets
 
     private fun replace(how: (GameNote) -> GameNote) {
         val note = selected ?: return

@@ -204,9 +204,9 @@ internal fun Timeline(viewModel: EditorViewModel, isWide: Boolean, modifier: Mod
         drawWave(view, viewModel.wave, loudest, viewModel.songMs, ink)
         drawLines(view, viewModel, lanes, ink)
         val selected = viewModel.selected
-        notes.forEach { if (it != selected && it.endMs > view.fromMs - 200 && it.timeMs < view.toMs + 200) drawNote(view, it, ink, isSelected = false, viewModel.hasLongNotes, hasMark = instrument == Instrument.GUITAR || it.lane != Drum.KICK.ordinal) }
+        notes.forEach { if (it != selected && it.endMs > view.fromMs - 200 && it.timeMs < view.toMs + 200) drawNote(view, it, ink, isSelected = false, viewModel.hasLongNotes, hasMark = instrument.hasFrets || it.lane != Drum.KICK.ordinal) }
         // Over the others, for its handle to be seen
-        selected?.let { drawNote(view, it, ink, isSelected = true, viewModel.hasLongNotes, hasMark = instrument == Instrument.GUITAR || it.lane != Drum.KICK.ordinal) }
+        selected?.let { drawNote(view, it, ink, isSelected = true, viewModel.hasLongNotes, hasMark = instrument.hasFrets || it.lane != Drum.KICK.ordinal) }
         drawLine(signal, view.point(viewModel.cursorMs, 0f), view.point(viewModel.cursorMs, size.maxDimension), 2.dp.toPx())
         drawTexts(view, measurer, style, names, viewModel.songMs, ink)
     }

@@ -1,5 +1,6 @@
 package com.jehutyx.apps.trvehero.ui.game
 
+import com.jehutyx.apps.trvehero.core.battle.Lesson
 import androidx.compose.ui.res.stringArrayResource
 import android.app.Activity
 import android.content.pm.ActivityInfo
@@ -151,6 +152,7 @@ internal val GameLevel.label: Int
 internal val Instrument.label: Int
     get() = when (this) {
         Instrument.GUITAR -> R.string.game_guitar
+        Instrument.BASS -> R.string.game_bass
         Instrument.DRUMS -> R.string.game_drums
     }
 
@@ -629,11 +631,20 @@ private fun InstrumentPicker(viewModel: GameViewModel) {
 internal fun PanelColumn(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) =
     Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).then(modifier), Arrangement.spacedBy(12.dp), content = content)
 
+/** What the band learned, or what it needs to. */
+@Composable
+private fun Learned(lesson: Lesson) {
+    if (lesson.experience == 0) return Hint(stringResource(R.string.song_not_learned, Lesson.ENOUGH))
+    Text(stringResource(R.string.song_learned, lesson.experience), color = Neon.Solar, style = MaterialTheme.typography.titleMedium)
+    for ((level, posts) in lesson.levels.entries.groupBy({ it.value }, { it.key })) Text(stringResource(R.string.song_level, level, posts.map { it.said() }.joinToString(", ")), color = Neon.Green)
+}
+
 @Composable
 private fun Result(viewModel: GameViewModel, finished: GamePhase.Finished) {
     val result = finished.result
     finished.gigEnd?.let {
-        GigResult(it)
+        GigResult(it, viewModel.gig?.gig?.isMain != false)
+        finished.lesson?.let { lesson -> Learned(lesson) }
         return GigPoster(viewModel)
     }
     if (finished.isFailed) {
@@ -654,6 +665,7 @@ private fun Result(viewModel: GameViewModel, finished: GamePhase.Finished) {
         }
         SegmentBar({ result.accuracy }, Modifier.height(16.dp))
     }
+    finished.lesson?.let { Learned(it) }
     Column {
         Figure(stringResource(R.string.game_best_combo), result.bestCombo.withThousands())
         Figure(stringResource(R.string.game_perfect), result.perfect.withThousands())
@@ -685,13 +697,16 @@ private fun NewTool(tool: Tool, evolution: Evolution, text: String) = Row(Modifi
 
 /** What the band got for a concert. */
 @Composable
-private fun GigResult(end: GigEnd) {
-    Label(R.string.gig_finished)
+private fun GigResult(end: GigEnd, isMain: Boolean) {
+    Label(if (isMain) R.string.gig_finished else R.string.gig_street_finished)
     Stars(end.stars, stringResource(R.string.stars_said, end.stars), Modifier.padding(vertical = 16.dp), size = 40.dp)
     if (end.stars > end.before && end.before > 0) NewRecord()
     Column(Modifier.padding(bottom = 20.dp)) {
-        Figure(stringResource(R.string.gig_money), "+${end.reward.money.withThousands()} $")
-        Figure(stringResource(R.string.gig_fans), "+${end.reward.fans.withThousands()}")
+        if (isMain) {
+            Figure(stringResource(R.string.gig_money), "+${end.reward.money.withThousands()} $")
+            Figure(stringResource(R.string.gig_fans), "+${end.reward.fans.withThousands()}")
+        }
+        end.item?.let { Figure(stringResource(R.string.gig_street_item), stringArrayResource(R.array.item_names)[it.ordinal]) }
         if (end.timesOut > 0) Figure(stringResource(R.string.gig_times_out), end.timesOut.toString())
     }
     for ((tool, evolution) in end.evolved) NewTool(tool, evolution, stringResource(R.string.gig_evolved, tool.said(evolution)))

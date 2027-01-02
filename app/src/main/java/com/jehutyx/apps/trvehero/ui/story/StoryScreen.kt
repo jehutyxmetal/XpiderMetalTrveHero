@@ -1,5 +1,8 @@
 package com.jehutyx.apps.trvehero.ui.story
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Animatable
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.Canvas
@@ -61,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import com.jehutyx.apps.trvehero.R
 import com.jehutyx.apps.trvehero.core.battle.Boss
 import com.jehutyx.apps.trvehero.core.career.Gig
+import com.jehutyx.apps.trvehero.core.story.Ending
 import com.jehutyx.apps.trvehero.core.story.Script
 import com.jehutyx.apps.trvehero.core.story.ScriptReader
 import com.jehutyx.apps.trvehero.core.story.Speaker
@@ -102,16 +106,12 @@ fun StoryScreen(viewModel: StoryViewModel, onExit: () -> Unit) {
     val isBattle = step is Step.Battle
     val isStanding = LocalConfiguration.current.run { screenHeightDp > screenWidthDp }
     val lens = remember(viewModel.battle) { Lens() }
+    val moves = LocalMoves.current
+    // A battle is discovered when a curtain opens
+    val cover = remember(viewModel.battle) { Animatable(if (moves && viewModel.battle?.count == 0) 1f else 0f) }
+    LaunchedEffect(cover) { cover.animateTo(0f, tween(OPENS_MS, easing = LinearEasing)) }
     Box(Modifier.fillMaxSize().background(Neon.Obsidian)) {
-        PlaceView(state.script.scenes[place.scene]?.place ?: Gig.all.first(), Modifier.fillMaxSize().seenThrough(lens).graphicsLayer {
-            if (isBattle && isStanding) translationY = -size.height * 0.26f
-            if (isBattle && !isStanding) {
-                transformOrigin = TransformOrigin(0.5f, 1f)
-                scaleX = 1.45f
-                scaleY = 1.45f
-                translationY = -size.height * 0.24f
-            }
-        }, isAlive = true, fadesTo = Neon.Obsidian)
+        StagePlace(state.script.scenes[place.scene]?.place ?: Gig.all.first(), place.scene.hashCode(), isBattle, lens)
         // When the phone lies down the battle needs all the height, and the buttons stay over it
         val battle = viewModel.battle?.takeIf { step is Step.Battle && viewModel.bosses.isEmpty() }
         if (!isStanding && battle != null) Box(Modifier.fillMaxSize().safeDrawingPadding()) { BattleView(battle, state, names, lens, viewModel::finishBattle) }
@@ -126,11 +126,51 @@ fun StoryScreen(viewModel: StoryViewModel, onExit: () -> Unit) {
                 else -> Unit
             }
         }
+        Curtain({ cover.value }, Modifier.fillMaxSize())
+    }
+}
+
+/** What is behind those who speak, and behind those who fight, for whom the ground goes up. */
+@Composable
+private fun StagePlace(gig: Gig, sight: Int, isBattle: Boolean, lens: Lens) {
+    val isStanding = LocalConfiguration.current.run { screenHeightDp > screenWidthDp }
+    PlaceView(gig, sight, Modifier.fillMaxSize().seenThrough(lens).graphicsLayer {
+        if (isBattle && isStanding) translationY = -size.height * 0.26f
+        if (isBattle && !isStanding) {
+            transformOrigin = TransformOrigin(0.5f, 1f)
+            scaleX = 1.45f
+            scaleY = 1.45f
+            translationY = -size.height * 0.24f
+        }
+    }, isAlive = true, fadesTo = Neon.Obsidian, top = if (!isBattle) 0f else if (isStanding) 0.28f else 0.5f)
+}
+
+/** A battle that is not of the story, with [leave] in its corner. Once it is won and celebrated it ends by itself. */
+@Composable
+internal fun BattleStage(battle: BattleRun, state: StoryState, names: Map<String, String>, place: Gig, sight: Int, onEnd: (Ending) -> Unit, leave: @Composable () -> Unit) {
+    val lens = remember(battle) { Lens() }
+    // Who listens to the screen needs the time that it takes to read what was won
+    val isListened = isListened()
+    val end by rememberUpdatedState(onEnd)
+    LaunchedEffect(battle, battle.isCelebrating) {
+        // And what a boss taught needs to be read
+        if (!battle.isCelebrating || isListened || state.teachingOf(battle.battle) != null) return@LaunchedEffect
+        delay(if (battle.spoils?.let(state.band::levelsUp).isNullOrEmpty()) CELEBRATES_MS else CELEBRATES_MS + LEVELS_MS)
+        end(Ending.WON)
+    }
+    val isStanding = LocalConfiguration.current.run { screenHeightDp > screenWidthDp }
+    Box(Modifier.fillMaxSize().background(Neon.Obsidian)) {
+        StagePlace(place, sight, isBattle = true, lens)
+        if (!isStanding) Box(Modifier.fillMaxSize().safeDrawingPadding()) { BattleView(battle, state, names, lens, onEnd) }
+        Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { leave() }
+            if (isStanding) BattleView(battle, state, names, lens, onEnd)
+        }
     }
 }
 
 /** What goes instead of each mark of the script. */
-private fun StoryState.names(): Map<String, String> = buildMap {
+internal fun StoryState.names(): Map<String, String> = buildMap {
     for (guest in script.guests.values) put(guest.id, guest.name)
     for ((post, name) in ScriptReader.posts) put(name, band.lineup.of(post).name)
     put(ScriptReader.LEADER, band.lineup.of(band.lineup.leader).name)
@@ -237,6 +277,12 @@ private fun SkipSheet(isBattle: Boolean, hasBattle: Boolean, onSkip: () -> Unit,
 }
 
 private const val LETTER_MS = 22L
+
+/** The tune of who won, and a while to read what it gave. */
+private const val CELEBRATES_MS = 5_500L
+
+/** More, for what each level gives. */
+private const val LEVELS_MS = 2_500L
 
 /** For who listens. */
 private val Shade = dimmed(0.5f)

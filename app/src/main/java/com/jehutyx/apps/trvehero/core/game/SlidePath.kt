@@ -17,7 +17,7 @@ enum class PlayStyle {
     MIXED;
 
     /** What it means there: the kick of the drums goes across all the neck, so nothing can be followed in it. */
-    fun on(instrument: Instrument): PlayStyle = if (instrument == Instrument.DRUMS) TAPS else this
+    fun on(instrument: Instrument): PlayStyle = if (instrument.hasFrets) this else TAPS
 
     /** What the name of a record has after its level. The ones of the taps are as they always were. */
     val suffix: String get() = if (this == TAPS) "" else "_$name"

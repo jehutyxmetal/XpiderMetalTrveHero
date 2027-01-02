@@ -57,6 +57,7 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+import androidx.compose.ui.graphics.drawscope.scale
 
 /**
  * The concert behind the neck: flat layers, each at its depth. The far ones move less than the near ones, and that is what
@@ -158,14 +159,17 @@ private class StagePlace(val size: Size, quality: StageQuality, val unit: Float,
 
     val logoCenters = (if (isWide) listOf(0.82f) else listOf(0.17f, 0.83f)).map { Offset(size.width * it, size.height * if (isWide) 0.085f else 0.17f) }
 
-    /** Where the picture of the place goes. */
-    val area: Rect? = picture?.let { backdrop?.place(Size(it.far.width.toFloat(), it.far.height.toFloat()), size, floor) }
+    val sight = look.gig?.let { Sight.of(it, look.sight) }
 
-    val atmosphere = look.gig?.let(Atmosphere::of)
+    /** Where the picture of the place goes. */
+    val area: Rect? = picture?.let { backdrop?.place(Size(it.far.width.toFloat(), it.far.height.toFloat()), size, floor, sight) }
+
+    val atmosphere = sight?.atmosphere
     val air = atmosphere?.let { Air(it, Air.countOf(quality), unit) }
 
     /** Where the weather is seen. */
     val sky = Rect(-size.width * 0.05f, 0f, size.width * 1.05f, size.height * if (isWide) 0.62f else 0.5f)
+    val hung = sight?.let { Hung(it.dress, sky) }
 
     /** From the farthest to the nearest. The ones in 8 bits have what they play at their side, and need other places. */
     val spots = (if (look.lineup != null) pixelSpots(isWide) else if (isWide) listOf(
@@ -322,21 +326,26 @@ private fun isLit(gear: Gear, angle: Float, reach: Float, gap: Float, now: Stage
     else -> false
 }
 
+/** A picture from its other side. */
+internal inline fun DrawScope.seenFrom(isMirrored: Boolean, area: Rect, draw: DrawScope.() -> Unit) = if (isMirrored) scale(-1f, 1f, area.center, draw) else draw()
+
 /** The place where they play. The music gives it light, and the fury its color. */
 private fun DrawScope.drawPicture(backdrop: Backdrop, picture: PlacePicture, area: Rect, place: StagePlace, tools: StageTools, now: StageMoment) {
     val filter = place.atmosphere?.filter
-    drawImage(
+    val isMirrored = place.sight?.isMirrored == true
+    seenFrom(isMirrored, area) { drawImage(
         picture.far, dstOffset = IntOffset(area.left.toInt(), area.top.toInt()), dstSize = IntSize(area.width.toInt() + 1, area.height.toInt() + 1),
         colorFilter = filter, filterQuality = FilterQuality.Medium
-    )
+    ) }
     // Nearer than the buildings, so it goes farther when the camera moves
     val near = if (now.isCalm) 0f else sin(now.timeMs / 5_200f * TURN) * size.width * 0.006f
     val top = area.top + area.height * picture.nearTop
-    drawImage(
+    seenFrom(isMirrored, area) { drawImage(
         picture.near, dstOffset = IntOffset((area.left + near).toInt(), top.toInt()), dstSize = IntSize(area.width.toInt() + 1, (area.bottom - top).toInt() + 1),
         colorFilter = filter, filterQuality = FilterQuality.Medium
-    )
-    place.air?.run { drawLamps(backdrop, area, now.beat, now.pulse, now.energy) }
+    ) }
+    place.air?.run { drawLamps(backdrop, area, now.beat, now.pulse, now.energy, isMirrored) }
+    place.hung?.run { drawHung(now.timeMs, now.pulse, now.isCalm) }
     val margin = Offset(size.width * StageTools.MARGIN, size.height * StageTools.MARGIN)
     val all = Size(size.width + 2 * margin.x, size.height + 2 * margin.y)
     val light = 0.10f * now.energy + 0.06f * now.pulse

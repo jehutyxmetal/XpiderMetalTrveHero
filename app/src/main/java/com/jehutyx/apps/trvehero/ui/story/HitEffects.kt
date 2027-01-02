@@ -55,6 +55,10 @@ private const val CRITICAL_S = 0.95f
 private const val SPELL_S = 1f
 private const val FIFTH_S = 2f
 
+/** Between the blows of a skill with several, and where each one is. */
+private const val EACH_S = 0.1f
+private val Around = floatArrayOf(-0.9f, 0.6f, 0f, 0.9f, -0.4f, -0.8f, 0.7f, 0.2f)
+
 /** The impact of each blow, a big one for the critical ones, and the one of each element for the magic. */
 @Composable
 internal fun HitEffects(run: BattleRun, state: StoryState, spots: Spots, modifier: Modifier) {
@@ -75,15 +79,18 @@ internal fun HitEffects(run: BattleRun, state: StoryState, spots: Spots, modifie
             val feet = (spots[id] ?: return null) - corner
             val room = spots.rooms[id] ?: return null
             val isBoss = state.bossOf(run.battle, id) != null
-            val half = if (isBoss) 52f * bossDot(room) else 25f * personDot(room)
+            val half = if (isBoss) 52f * bossDot(room) else 25f * spots.bandDot(id)
             return feet - Offset(0f, half) to half
         }
         val element = played.element()
-        val blast = element?.blast
+        val skill = (played.act as? Act.Performance)?.skill
+        val blast = skill?.blast ?: element?.blast
         if (!run.hasLanded) {
             if (!moves || blast == null) return@Canvas
+            if (played.act.isRun) return@Canvas
             val (from, half) = bodyOf(played.who) ?: return@Canvas
-            val to = played.effects.filterIsInstance<Effect.Hurt>().mapNotNull { bodyOf(it.who)?.first }.ifEmpty { return@Canvas }.let { all -> Offset(all.map { it.x }.average().toFloat(), all.map { it.y }.average().toFloat()) }
+            if (skill?.isBlow == false) return@Canvas with(Blasts) { drawCharge(blast, from, half * 1.6f, dot, clock, (time / (played.act.actMs / 1000f) * 2f).coerceIn(0f, 1f)) }
+            val to = played.effects.filter { if (skill == null) it is Effect.Hurt else it.who >= Battle.BAND }.distinctBy { it.who }.mapNotNull { bodyOf(it.who)?.first }.ifEmpty { return@Canvas }.let { all -> Offset(all.map { it.x }.average().toFloat(), all.map { it.y }.average().toFloat()) }
             val part = time / (played.act.actMs / 1000f)
             with(Blasts) { if (part < 0.5f) drawCharge(blast, from, half * 1.6f, dot, clock, (part * 3f).coerceIn(0f, 1f)) else drawStream(blast, from, to, half * 1.5f, dot, clock, (part - 0.5f) * 2f) }
             return@Canvas
@@ -101,7 +108,23 @@ internal fun HitEffects(run: BattleRun, state: StoryState, spots: Spots, modifie
             if (played.act == Act.Strike || played.act == Act.Rampage || played.act == Act.Recruit || isCounter) {
                 val blow = hurts.find { !it.isBurn }
                 if (blow == null && effects.none { it is Effect.Left }) continue
+                // What hit was full of an element, and it bursts too
+                val edge = played.edge?.takeIf { isRival }
+                if (edge != null && moves) with(Blasts) { drawBurst(edge.blast, at, half * 1.5f, dot, time, SPELL_S) }
                 if (blow?.isCritical == true) drawImpact(critical, at, time, CRITICAL_S, moves) else drawImpact(usual, at, time, USUAL_S, moves)
+            } else if (skill != null && hurts.any { !it.isBurn }) {
+                if (moves) with(Blasts) {
+                    played.edge?.takeIf { isRival }?.let { drawBurst(it.blast, at, half * 1.5f, dot, time, SPELL_S) }
+                    drawBurst(skill.blast, at, half * 1.35f, dot, time, SPELL_S)
+                }
+                // One after another, around it
+                val blows = hurts.filter { !it.isBurn }
+                for ((index, blow) in blows.withIndex()) {
+                    val since = time - index * EACH_S
+                    if (since < 0f || !moves && index > 0) continue
+                    val place = if (blows.size == 1) at else at + Offset(Around[index % Around.size] * half * 0.5f, Around[(index + 3) % Around.size] * half * 0.5f)
+                    if (blow.isCritical) drawImpact(critical, place, since, CRITICAL_S, moves) else drawImpact(usual, place, since, USUAL_S, moves)
+                }
             } else if (blast != null && moves && played.act !is Act.Summon) with(Blasts) {
                 val isHurt = hurts.any { !it.isBurn }
                 when {

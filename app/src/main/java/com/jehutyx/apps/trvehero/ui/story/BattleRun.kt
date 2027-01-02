@@ -13,6 +13,8 @@ import com.jehutyx.apps.trvehero.core.battle.Boss
 import com.jehutyx.apps.trvehero.core.battle.Command
 import com.jehutyx.apps.trvehero.core.battle.Effect
 import com.jehutyx.apps.trvehero.core.battle.Played
+import com.jehutyx.apps.trvehero.core.battle.Item
+import com.jehutyx.apps.trvehero.core.battle.Prize
 import com.jehutyx.apps.trvehero.core.battle.Pulse
 import com.jehutyx.apps.trvehero.core.battle.Roulette
 import com.jehutyx.apps.trvehero.core.battle.Spoils
@@ -21,12 +23,16 @@ import com.jehutyx.apps.trvehero.core.battle.Timing
 import com.jehutyx.apps.trvehero.core.career.Element
 import com.jehutyx.apps.trvehero.core.game.BattleSounds
 import com.jehutyx.apps.trvehero.core.game.GameSound
+import com.jehutyx.apps.trvehero.core.story.Ending
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.jehutyx.apps.trvehero.core.battle.Reach
+import com.jehutyx.apps.trvehero.core.battle.Skill
+import com.jehutyx.apps.trvehero.core.career.Tool
 
 /** How a blow was touched. @property count tells two equal ones apart */
 data class Judged(val timing: Timing, val targets: List<Int>, val isParry: Boolean, val count: Int)
@@ -35,11 +41,14 @@ data class Judged(val timing: Timing, val targets: List<Int>, val isParry: Boole
  * A battle while it is seen: each turn takes its time, and the rivals act by themselves. Blows land in the beat of the
  * music, unless it is not [isToTheBeat].
  *
+ * @param prize what is won with it
+ * @param isHigher whether somebody gets to another level with it
+ * @param onWon when the band celebrates it, for the music to leave room for its tune
  * @param musicMs where the music is heard, or null while it doesn't sound
  */
 class BattleRun(
     private val scope: CoroutineScope, begun: Battle, private val isToTheBeat: Boolean = false, private val musicMs: () -> Float? = { null },
-    private val onSound: (GameSound) -> Unit = {}, private val chance: Random = Random.Default
+    private val onSound: (GameSound) -> Unit = {}, private val chance: Random = Random.Default, private val prize: Prize = Prize(), private val isHigher: (Spoils) -> Boolean = { false }, private val onWon: () -> Unit = {}
 ) {
     var battle by mutableStateOf(begun)
         private set
@@ -87,8 +96,15 @@ class BattleRun(
     var judged by mutableStateOf<Judged?>(null)
         private set
 
+    /** Whether somebody had already hit the rivals when it began. */
+    val isAmbush = begun.others.any { it.life < it.stats.life }
+
     /** What the band gets for it. Null until it is over. */
     var spoils by mutableStateOf<Spoils?>(null)
+        private set
+
+    /** Whether the band has won, and celebrates it. */
+    var isCelebrating by mutableStateOf(false)
         private set
 
     /** The time of the beat. */
@@ -137,13 +153,13 @@ class BattleRun(
     fun choose(command: Command) {
         if (!isWaiting || !battle.can(command)) return
         if (command is Command.Rise) return spin()
-        val beat = hasBeat && command is Command.Fight
+        val beat = hasBeat && (command is Command.Fight || command is Command.Perform && command.skill.isBlow)
         // What can't be touched is played at once
         val first = battle.play(command, chance) ?: return
         job = scope.launch {
             if (beat) {
-                val target = (command as Command.Fight).target
-                strike(Aim(battle.turn!!.id, listOf(target), listOf(Pulse.beatFrom(nowMs + LEAD_MS))), Act.Strike) { battle.play(command, chance, it.single())!! }
+                val target = (command as? Command.Fight)?.target ?: (command as? Command.Perform)?.target
+                strike(Aim(battle.turn!!.id, target?.let(::listOf) ?: battle.targets, listOf(Pulse.beatFrom(nowMs + LEAD_MS))), first.act) { battle.play(command, chance, it.single())!! }
             } else show(first)
             playRivals()
         }
@@ -179,6 +195,8 @@ class BattleRun(
 
     private suspend fun playRivals() {
         while (true) {
+            // Who helps the band doesn't wait to be told
+            battle.playFan(chance)?.let { show(it) }
             val threat = battle.threaten(chance) ?: return
             if (threat.act == Act.Prepare || threat.act == Act.Recruit || !hasBeat) show(battle.playRival(chance, threat, listOf(Timing.NONE))!!)
             else strike(aimOf(battle.turn!!.id, threat), threat.act, threat.power) { battle.playRival(chance, threat, it)!! }
@@ -200,6 +218,7 @@ class BattleRun(
         hasLanded = false
         hits = 0
         if (act == Act.Wrath) onSound(GameSound.WRATH)
+        if (act is Act.Performance) onSound(act.skill.sound)
         // Only who goes to whom: the rest is not known yet
         played = Played(aim.who, act, aim.targets.map { Effect.Parried(it) }, battle, power = power)
         for ((index, blow) in aim.blows.withIndex()) {
@@ -222,6 +241,7 @@ class BattleRun(
             delay(MIRROR_MS)
             mirror = null
             onSound(if (act == Act.Wrath) GameSound.DOOM else GameSound.CRITICAL)
+            turn.edge?.let { onSound(it.sound) }
         } else if (aim.who < Battle.BAND || act == Act.Wrath || aim.timings.last() != Timing.PERFECT) sound(turn)
         land(turn)
     }
@@ -238,6 +258,7 @@ class BattleRun(
         hits = 0
         if (turn.act is Act.Summon) onSound(GameSound.SUMMON)
         if (turn.act is Act.Bones) onSound(GameSound.BONES)
+        if (turn.act is Act.Performance) onSound(turn.act.skill.sound)
         if (turn.act is Act.Rise) onSound(GameSound.TAROT)
         if (turn.act == Act.Wrath) onSound(GameSound.WRATH)
         delay(turn.act.actMs)
@@ -257,14 +278,29 @@ class BattleRun(
         if (act == Act.Wrath) return onSound(GameSound.DOOM)
         // They feel much better
         if (act is Act.Bones || act is Act.Rise) return onSound(GameSound.SACRED)
+        if (act is Act.Use && act.item != Item.FIREWORK) return onSound(if (act.item == Item.PICK) GameSound.FIRE else GameSound.SACRED)
+        // What it plays is already heard
+        if (act is Act.Performance && !act.skill.isBlow && turn.effects.none { it is Effect.Hurt }) return if (turn.effects.any { it is Effect.Healed }) onSound(GameSound.SACRED) else Unit
         val element = when (act) {
             is Act.Summon -> act.blast.element
             else -> turn.element()
         }
-        if (element != null) onSound(element.sound)
+        (element ?: turn.edge)?.let { onSound(it.sound) }
         val isGreat = act is Act.Fifth || act is Act.Summon || act == Act.Final || turn.effects.any { it is Effect.Hurt && it.isCritical }
         if (isGreat) onSound(GameSound.CRITICAL) else if (element == null && turn.effects.any { it is Effect.Hurt || it is Effect.Left }) onSound(GameSound.BLOW)
     }
+
+    private val Skill.sound: GameSound
+        get() = if (this == Skill.CHOIR) GameSound.CHEER else when (tool) {
+            Tool.GUITAR, Tool.VIOLIN -> GameSound.SHRED
+            Tool.BASS, Tool.ORGAN -> GameSound.RUMBLE
+            Tool.TRUMPET, Tool.ACCORDION -> GameSound.BRASS
+            Tool.DRUMS, Tool.CANS -> GameSound.DRUMS
+            Tool.MICROPHONE -> GameSound.GROWL
+            Tool.FLUTE -> GameSound.AIR
+            Tool.HARP -> GameSound.SACRED
+            Tool.XYLOPHONE -> GameSound.CLANG
+        }
 
     private val Element.sound: GameSound
         get() = when (this) {
@@ -281,11 +317,21 @@ class BattleRun(
         if (comes) isNoticing = true
         played = turn
         battle = turn.after
-        if (spoils == null) spoils = Spoils.of(battle)
+        if (spoils == null) spoils = Spoils.of(battle, prize)
         hasLanded = true
         delay(turn.act.landMs)
         played = null
         judged = null
+        if (turn.after.ending == Ending.WON && !isCelebrating) {
+            isCelebrating = true
+            onWon()
+            onSound(GameSound.VICTORY)
+            // After the tune
+            if (spoils?.let(isHigher) == true) scope.launch {
+                delay(LEVEL_MS)
+                onSound(GameSound.SACRED)
+            }
+        }
         if (comes) {
             onSound(GameSound.GOSSIP)
             delay(NOTICE_MS)
@@ -294,7 +340,8 @@ class BattleRun(
     }
 
     private companion object {
-        const val OPENING_MS = 900L
+        const val OPENING_MS = 1_350L
+        private const val LEVEL_MS = 3_450L
 
         /** How long it is told that somebody came to look. */
         const val NOTICE_MS = 2_600L
@@ -309,9 +356,12 @@ class BattleRun(
     }
 }
 
+/** Whether who does it runs to who it hits. */
+internal val Act.isRun: Boolean get() = this == Act.Strike || this == Act.Rampage || this == Act.Recruit || this is Act.Performance && skill.isBlow && skill.reach == Reach.RIVAL
+
 /** How long a parry is seen before the blow goes back. */
 internal const val MIRROR_MS = 950L
 
 /** How long it is seen who acts, and then what it did. */
-internal val Act.actMs: Long get() = if (this is Act.Rise) 2_500 else if (this is Act.Summon || this is Act.Bones || this == Act.Wrath) 2_600 else if (this == Act.Final || this is Act.Fifth) 1_000 else if (this == Act.Prepare) 300 else 450
-internal val Act.landMs: Long get() = if (this == Act.Wrath) 3_000 else if (this == Act.Final || this is Act.Summon) 2_400 else if (this is Act.Fifth) 2_100 else if (this is Act.Bones) 1_600 else if (this is Act.Rise || this == Act.Recruit) 1_900 else if (this == Act.Prepare) 1_400 else 1_150
+internal val Act.actMs: Long get() = if (this is Act.Performance) (if (isRun) 450 else 700) else if (this is Act.Rise) 2_500 else if (this is Act.Summon || this is Act.Bones || this == Act.Wrath) 2_600 else if (this == Act.Final || this is Act.Fifth) 1_000 else if (this == Act.Prepare) 300 else 450
+internal val Act.landMs: Long get() = if (this is Act.Performance) 1_500 else if (this == Act.Wrath) 3_000 else if (this == Act.Final || this is Act.Summon) 2_400 else if (this is Act.Fifth) 2_100 else if (this is Act.Bones) 1_600 else if (this is Act.Rise || this == Act.Recruit) 1_900 else if (this == Act.Prepare) 1_400 else 1_150

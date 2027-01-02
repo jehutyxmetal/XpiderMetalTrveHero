@@ -127,19 +127,51 @@ class BattleTest {
     private fun Battle.with(post: Post, how: (Fighter) -> Fighter) = copy(fighters = fighters.map { if (it.id == post.ordinal) how(it) else it })
 
     @Test
-    fun eachElementHasThreeMagicsAndAllOfThemDoSomething() {
+    fun eachElementHasFourMagicsAndAllOfThemDoSomething() {
         for (element in Element.entries) {
             val magics = Magic.of(element)
             assertEquals(Magic.EACH, magics.size)
             // Somebody is hurt and tired
             val now = Battle.begin(listOf(weak), elements = Post.entries.associateWith { element }).let { begun -> begun.copy(fighters = begun.fighters.map { if (it.isOurs) it.copy(life = 20, energy = 12) else it }) }
-            assertEquals(magics, now.magics)
+            assertEquals(magics.sortedBy { it.step }, now.magics)
             for (magic in magics) {
                 assertTrue(magic.cost in 1..12)
                 val played = now.play(Command.Cast(magic, now.targetsOf(magic.reach).firstOrNull()), chance)!!
                 assertTrue("$magic", played.effects.isNotEmpty())
                 assertTrue("$magic", played.effects.any { (it.who == rival) == (magic.reach == Reach.RIVAL || magic.reach == Reach.RIVALS) })
             }
+        }
+    }
+
+    private val edges = mapOf(Element.FIRE to Magic.FIRE_EDGE, Element.WATER to Magic.WATER_EDGE, Element.EARTH to Magic.EARTH_EDGE, Element.AIR to Magic.AIR_EDGE, Element.SACRED to Magic.SACRED_EDGE)
+
+    @Test
+    fun whatIsFullOfAnElementHitsWithIt() {
+        for ((element, magic) in edges) {
+            val all = Post.entries.associateWith { element }
+            fun hits(weakness: Element?, isEdged: Boolean) = (1..300).map { seed ->
+                val begun = Battle.begin(listOf(weak.copy(weakness = weakness)), elements = all).let { it.copy(fighters = it.fighters.map { one -> if (one.isOurs) one.copy(life = 20, edged = if (isEdged) 1 else 0) else one }) }
+                begun.play(Command.Fight(rival), Random(seed), Timing.NEAR)!!
+            }
+            fun List<com.jehutyx.apps.trvehero.core.battle.Played>.mean() = map { turn -> turn.effects.filterIsInstance<Effect.Hurt>().first { !it.isBurn }.amount }.average()
+            val usual = hits(null, false)
+            val edged = hits(null, true)
+            assertTrue("$element", usual.all { it.edge == null } && edged.all { it.edge == element })
+            assertTrue("$element", edged.mean() > usual.mean() * 1.2)
+            assertTrue("$element", hits(element, true).mean() > edged.mean() * 1.3)
+            val who = edged.first().who
+            when (element) {
+                Element.FIRE -> assertTrue(edged.all { it.after[rival].burn > 0 })
+                Element.WATER -> assertTrue(edged.all { it.after[who].life > 20 })
+                Element.EARTH -> assertTrue(edged.all { it.after[who].guarded >= 1 })
+                Element.AIR -> assertTrue(edged.all { it.after[rival].isLate })
+                Element.SACRED -> assertTrue(edged.count { turn -> turn.effects.any { it is Effect.Hurt && it.isCritical } } > usual.count { turn -> turn.effects.any { it is Effect.Hurt && it.isCritical } } + 40)
+            }
+            // It is cast on oneself, and ends after a while
+            val cast = Battle.begin(listOf(weak), elements = all).play(Command.Cast(magic), chance)!!
+            assertEquals(listOf(Effect.Edged(cast.who)), cast.effects)
+            assertEquals(element, cast.after[cast.who].edge(3))
+            assertNull(cast.after[cast.who].edge(4))
         }
     }
 

@@ -4,6 +4,7 @@ import com.jehutyx.apps.trvehero.core.battle.Boss
 import com.jehutyx.apps.trvehero.core.battle.Rival
 import com.jehutyx.apps.trvehero.core.career.Gig
 import com.jehutyx.apps.trvehero.core.career.Post
+import com.jehutyx.apps.trvehero.core.career.Venue
 
 /** How a battle ended. A skipped one goes on as if it was won, but nothing is won with it. */
 enum class Ending { WON, LOST, SKIPPED }
@@ -51,6 +52,9 @@ data class Chapter(val gig: Gig, val scene: String, val isAfter: Boolean = false
     /** To keep it. */
     val key: String get() = if (isAfter) "${gig.key}-AFTER" else gig.key
 }
+
+/** A fight with a boss. @property scene the one that ends with it */
+data class Encounter(val scene: String, val boss: Boss, val rival: Rival, val venue: Venue)
 
 /** Where the story is. @property chapter its key */
 data class StoryPlace(val chapter: String, val scene: String, val line: Int = 0)
@@ -125,6 +129,22 @@ class Script(val chapters: List<Chapter>, val guests: Map<String, Guest>, val sc
     /** All the bosses, in the order in which they come. */
     val bosses: List<Pair<Boss, Rival>>
         get() = scenes.values.flatMap { scene -> (scene.steps.lastOrNull() as? Step.Battle)?.rivals.orEmpty() }.mapNotNull { id -> Boss.of(guests[id]?.figure)?.let { boss -> rivals[id]?.let { boss to it } } }.distinctBy { it.first }
+
+    /** All the fights with a boss, and where each one is. */
+    val encounters: List<Encounter> by lazy {
+        chapters.flatMap { chapter ->
+            val reached = LinkedHashSet<String>()
+            val left = ArrayDeque(listOf(chapter.scene))
+            while (left.isNotEmpty()) left.removeFirst().let { id ->
+                if (reached.add(id)) when (val last = scenes[id]?.steps?.lastOrNull()) {
+                    is Step.Battle -> left += last.ways.values
+                    is Step.GoTo -> left += last.scene
+                    else -> Unit
+                }
+            }
+            reached.mapNotNull { id -> (scenes[id]?.steps?.lastOrNull() as? Step.Battle)?.rivals?.firstNotNullOfOrNull { name -> Boss.of(guests[name]?.figure)?.let { boss -> rivals[name]?.let { Encounter(id, boss, it, chapter.gig.venue) } } } }
+        }.distinctBy { it.scene }
+    }
 
     /** All but the words, to know whether it is the same in two languages. */
     val outline: List<String>

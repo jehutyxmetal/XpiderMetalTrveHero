@@ -13,6 +13,7 @@ import com.jehutyx.apps.trvehero.core.career.MeasuredSong
 import com.jehutyx.apps.trvehero.core.career.Rewards
 import com.jehutyx.apps.trvehero.core.career.Setlist
 import com.jehutyx.apps.trvehero.core.career.SongLength
+import com.jehutyx.apps.trvehero.core.career.Tour
 import com.jehutyx.apps.trvehero.core.career.Venue
 import com.jehutyx.apps.trvehero.core.game.Drum
 import com.jehutyx.apps.trvehero.core.game.GameLevel
@@ -82,8 +83,36 @@ class CareerTest {
             assertTrue("$venue needs ${venue.stars} and there are $stars", stars >= venue.stars)
             stars += 3 * Gig.IN_EACH
         }
-        assertFalse(Gig(Venue.FESTIVAL, 0).isOpen(Venue.FESTIVAL.stars - 1))
+        assertEquals(5, Tour.open(mapOf(Gig.all.first() to Venue.FESTIVAL.stars - 1), isStory = false))
+        assertEquals(6, Tour.open(mapOf(Gig.all.first() to Venue.FESTIVAL.stars), isStory = false))
         assertTrue(Gig.all.all { Gig.of(it.key) == it } && Gig.of("GARAGE-9") == null)
+    }
+
+    @Test
+    fun inTheStoryThreeConcertsOpenTheNextPlace() {
+        fun open(vararg gigs: Gig, stars: Int = 1) = Tour.open(gigs.associateWith { stars }, isStory = true)
+        val (one, two, three) = Gig.all
+        assertEquals(1, open())
+        // Many stars are not enough
+        assertEquals(1, open(one, two, stars = 5))
+        assertEquals(2, open(one, two, three))
+        assertEquals(1, Tour.open(mapOf(one to 5, two to 5, three to 0), isStory = true))
+        for (count in 0..Gig.all.size) assertEquals((1 + count / Gig.IN_EACH).coerceAtMost(Venue.entries.size), open(*Gig.all.take(count).toTypedArray()))
+        // Who was already farther doesn't go back
+        assertEquals(3, open(one, Gig(Venue.CLUB, 1)))
+        assertEquals(1, Tour.left(mapOf(one to 1, three to 2), Venue.GARAGE))
+    }
+
+    @Test
+    fun oneOfTheStreetIsASingleSong() {
+        assertEquals(Venue.entries.size * Gig.IN_STREET, Gig.street.size)
+        assertTrue(Gig.street.all { !it.isMain && it.songs == 1 && Gig.of(it.key) == it } && Gig.all.all { it.isMain })
+        val songs = List(40) { MeasuredSong(it.toLong(), it / 40f) }
+        val played = mapOf(Gig.all.first() to listOf(1L, 2L, 3L))
+        for (gig in Gig.street) {
+            val chosen = (1..60).map { Setlist.choose(songs, gig, "", played, Random(it)).single() }.toSet()
+            assertTrue("$gig $chosen", chosen.size > 8 && chosen.none { it in 1L..3L })
+        }
     }
 
     @Test
@@ -105,11 +134,11 @@ class CareerTest {
 
     @Test
     fun theShopNeverSellsWhatCannotBePaid() {
-        val poor = Band("Trve", Logo.samples[0], BandColor.RED, money = 249)
+        val poor = Band("Trve", Logo.samples[0], BandColor.RED, money = Gear.CLASSIC.price - 1L)
         assertEquals(poor, poor.buy(Gear.CLASSIC))
         assertEquals(poor, poor.use(Gear.CLASSIC))
         val rich = poor.copy(money = 1_000).buy(Gear.CLASSIC)
-        assertEquals(750, rich.money)
+        assertEquals(1_000L - Gear.CLASSIC.price, rich.money)
         assertEquals(Gear.CLASSIC, rich.used[GearKind.GUITAR])
         assertEquals(rich, rich.buy(Gear.CLASSIC))
         assertEquals(5, rich.bonus)

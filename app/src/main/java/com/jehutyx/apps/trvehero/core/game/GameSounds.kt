@@ -58,7 +58,13 @@ enum class GameSound {
     GOSSIP,
 
     /** A boss gathers all that it has, and then all of it bursts. */
-    WRATH, DOOM;
+    WRATH, DOOM,
+
+    /** The skills of each kind of instrument. */
+    SHRED, RUMBLE, BRASS, DRUMS, GROWL,
+
+    /** The tune of the band when it wins a battle. */
+    VICTORY;
 
     /** Whether it is only heard in the battles of the story. */
     val isOfBattle: Boolean get() = this >= BLOW
@@ -85,9 +91,15 @@ enum class GameSound {
             BONES -> BattleSounds.bones()
             ROULETTE -> BattleSounds.roulette()
             TAROT -> BattleSounds.tarot()
+            SHRED -> BattleSounds.shred()
+            RUMBLE -> BattleSounds.rumble()
+            BRASS -> BattleSounds.brass()
+            DRUMS -> BattleSounds.drums()
+            GROWL -> BattleSounds.growl()
             GOSSIP -> BattleSounds.gossip()
             WRATH -> BattleSounds.wrath()
             DOOM -> BattleSounds.doom()
+            VICTORY -> BattleSounds.victory()
         },
         // The crow is heard over the song, which has to go on being heard
         peak = if (this == PARRY || this == CRITICAL || this == DOOM) 0.95f else if (this == BOO || this == CHEER || isOfBattle && this != CLANG) 0.75f else 0.5f

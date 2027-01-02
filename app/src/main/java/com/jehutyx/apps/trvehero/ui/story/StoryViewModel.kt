@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.jehutyx.apps.trvehero.core.battle.Battle
 import com.jehutyx.apps.trvehero.core.battle.Boss
 import com.jehutyx.apps.trvehero.core.battle.Meddler
+import com.jehutyx.apps.trvehero.core.battle.Prize
 import com.jehutyx.apps.trvehero.core.battle.Rival
 import com.jehutyx.apps.trvehero.core.battle.Strength
 import com.jehutyx.apps.trvehero.core.career.Band
@@ -25,12 +26,20 @@ import com.jehutyx.apps.trvehero.player.BattleMusic
 import com.jehutyx.apps.trvehero.player.GameSoundPlayer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlin.random.Random
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.jehutyx.apps.trvehero.core.battle.Known
 
-/** @property progress without a place once the chapter is over @property stars of all the concerts of the band */
-data class StoryState(val band: Band, val script: Script, val progress: StoryProgress, val stars: Int)
+/** @property progress without a place once the chapter is over @property gigs the stars of each concert of the band */
+data class StoryState(val band: Band, val script: Script, val progress: StoryProgress, val gigs: Map<Gig, Int>) {
+    val stars: Int = gigs.values.sum()
+    val beaten: List<Boss> by lazy { progress.beaten(script) }
+
+    /** What the band has learned. */
+    val known: Known by lazy { Known.of(beaten, gigs, band.lineup) }
+}
 
 @HiltViewModel
 class StoryViewModel @Inject constructor(
@@ -66,7 +75,7 @@ class StoryViewModel @Inject constructor(
             val stars = career.stars.first()
             val chapter = if (wanted != null) story?.before(wanted) else story?.due(stars)
             if (band == null || story == null || chapter == null) isOver = true
-            else go(StoryState(band, story.script, story.progress, stars.values.sum())) { it.open(story.script, chapter) }
+            else go(StoryState(band, story.script, story.progress, stars)) { it.open(story.script, chapter) }
         }
     }
 
@@ -140,7 +149,9 @@ class StoryViewModel @Inject constructor(
     private fun fight(now: StoryState, rivals: List<Rival>) {
         // Somebody may come to look, in the first places
         val venue = now.progress.place?.let { place -> now.script.chapters.find { it.key == place.chapter } }?.gig?.venue
-        battle = BattleRun(viewModelScope, Battle.begin(rivals, Strength(now.stars, now.band.lineup, now.band.experience, now.band.fans), now.band.lineup.elements, now.progress.beaten(now.script), canMeddle = venue != null && Meddler.comesTo(venue)), options.battlesToTheBeat, music::heardMs, { if (options.hears(it)) sounds.play(it) })
+        val isBoss = rivals.any { it.hasFifth }
+        val prize = if (venue == null) Prize() else if (isBoss) Prize.ofBoss(venue, Random.Default) else Prize.ofRival(venue, Random.Default)
+        battle = BattleRun(viewModelScope, Battle.begin(rivals, Strength(now.stars, now.band.lineup, now.band.experience, now.band.fans), now.band.lineup.elements, now.beaten, canMeddle = venue != null && Meddler.comesTo(venue), bag = now.band.items, known = now.known), options.battlesToTheBeat, music::heardMs, { if (options.hears(it)) sounds.play(it) }, prize = prize, isHigher = { now.band.levelsUp(it).isNotEmpty() }, onWon = music::end)
         musicJob = viewModelScope.launch {
             if (options.hasSounds) sounds.prepare(isForBattle = true)
             if (options.hearsBattleMusic) music.begin()

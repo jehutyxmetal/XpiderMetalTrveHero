@@ -2,7 +2,7 @@
 
 Las claves, los comandos y el formato están en [LEEME.md](LEEME.md).
 
-> Lo escribió Claude y lo aprobaste. **Ya está en el juego.** Si cambias algo aquí, pide que lo pase al juego, que lee `app/src/main/assets/story/es.txt` y `en.txt`.
+> Lo escribió Claude y lo aprobaste, menos [el inicio](#el-inicio-cómo-se-reunió-la-banda), que es un borrador **para que lo reescribas**. **Ya está en el juego.** Si cambias algo aquí, pide que lo pase al juego, que lee `app/src/main/assets/story/es.txt` y `en.txt`.
 
 ## El lugar
 
@@ -19,7 +19,7 @@ Las claves, los comandos y el formato están en [LEEME.md](LEEME.md).
 
 | Pregunta | Escribe aquí |
 | --- | --- |
-| ¿Cómo está la banda al llegar? | Recién formada. Ensaya de noche y nadie la conoce |
+| ¿Cómo está la banda al llegar? | No existe. Cinco desconocidos encuentran el mismo papel en un poste; lo puso quien lidera, y no lo dice hasta que llegan todos. Así sirve con cualquier líder |
 | ¿Qué quiere conseguir aquí? | Dar su primer concierto |
 | ¿Quién o qué se lo impide? | El vecino, el perro del terreno y la plática de don Iker |
 | ¿Qué cambia en la banda al salir? | Aprende que puede tocar aunque algo salga mal |
@@ -94,7 +94,7 @@ Opcional. Si este lugar no tiene jefe, escribe «sin jefe» en la clave y borra 
 Lo que el juego necesita saber antes de las escenas.
 
 ```
-capitulo: GARAGE-0 | empieza: ensayo
+capitulo: GARAGE-0 | empieza: cartel
 capitulo: GARAGE-1 | empieza: garaje_concierto2
 capitulo: GARAGE-2 | empieza: garaje_concierto3
 
@@ -104,6 +104,72 @@ personaje: chilaquil | nombre: El chilaquil | figura: 74
 rival: chilaquil | vida: 400 | ataque: 32 | velocidad: 11 | turnos: 2 | cada: 3
 personaje: iker | nombre: Don Iker | figura: 85
 rival: iker | vida: 400 | ataque: 32 | velocidad: 11 | turnos: 2 | cada: 3
+```
+
+### El inicio: cómo se reunió la banda
+
+> **Borrador para que lo reescribas.** Ya se juega así, antes del primer ensayo. Cambia lo que quieras entre las comillas de código y pide que lo pase al
+> juego: ahí se copia al español y se traduce al inglés.
+
+Qué pasa ahora, y qué puedes responder para cambiarlo:
+
+| Escena | Dónde | Qué pasa | Preguntas para reescribirla |
+| --- | --- | --- | --- |
+| `cartel` | Afuera del bar | El bajista y el vocalista encuentran el papel | ¿Cómo se enteran de que se forma una banda? ¿Ya se conocían? |
+| `plaza` | La plaza de la iglesia | El baterista y los vientos se ponen a tocar sin conocerse | ¿Qué los une? ¿Quién busca a quién? |
+| `portal` | El centro | Al guitarrista lo sacan de una tienda y el papel le cae en la cara | ¿De dónde viene? ¿Qué dejó para entrar? |
+| `baldio` | El terreno | Llegan los cinco, el líder confiesa que puso el papel, y eligen el nombre | ¿Por qué se quedan? ¿De dónde sale el nombre? ¿De quién es el garaje? |
+
+Para que siga funcionando:
+
+- La última escena termina con `sigue: ensayo`, que es el primer ensayo y la pelea con el vecino. Las demás terminan con `sigue:` y la que va después.
+- El líder puede ser cualquiera de los cinco. Por eso no conviene que `LIDER` invite a otro integrante: podría estar invitándose a sí mismo.
+- Los nombres, los personajes y los instrumentos los elige quien juega. Usa `{guitarrista}` o `{banda}`, no digas el instrumento exacto, y evita «él» o «ella».
+- Puedes quitar o agregar escenas: cada una necesita su `# nombre` y su `fondo:`. Los fondos están en [LEEME.md](LEEME.md).
+- Unas 30 líneas en total se leen en menos de dos minutos, y quien juega puede saltarlas.
+
+```
+# cartel
+fondo: BAR-0
+NARRADOR: Antes de {banda} no había banda. Había un papel pegado en un poste, frente al bar.
+NARRADOR: «Se forma banda de metal. No importa si sabes tocar. Importa que no sepas parar. Terreno baldío, hoy a las nueve.»
+BAJISTA: No dice quién lo puso. Tampoco pone teléfono.
+VOCALISTA: ¡SE FORMA BANDA DE METAL!
+NARRADOR: Lo leyó tan fuerte que se apagó la rocola del bar.
+BAJISTA: Con esa voz no te hace falta micrófono.
+VOCALISTA: Y con esa calma, a ti te hace falta una banda. ¿Vamos?
+sigue: plaza
+
+# plaza
+fondo: CLUB-0
+NARRADOR: Esa tarde, en la plaza, {baterista} lleva el ritmo sobre una banca. La banca ya pidió ayuda.
+NARRADOR: Del otro lado de la iglesia, alguien le contesta con una melodía.
+BATERISTA: ¿Quién me sigue?
+VIENTOS: Yo no te sigo. Yo voy adelante.
+NARRADOR: Tocan hasta que las campanas se rinden. En el suelo hay un papel, igual al del bar.
+VIENTOS: «Importa que no sepas parar.» Nos están describiendo.
+sigue: portal
+
+# portal
+fondo: THEATER-0
+NARRADOR: A esa hora, en el centro, a {guitarrista} le piden que se vaya de una tienda de instrumentos.
+GUITARRISTA: ¡Solo estaba probando el volumen!
+NARRADOR: Eso fue hace cuatro horas. Llevaba una sola canción.
+NARRADOR: El viento le pega un papel en la cara. Lo lee, sonríe y pregunta por dónde queda el terreno baldío.
+sigue: baldio
+
+# baldio
+fondo: GARAGE-0
+NARRADOR: A las nueve llegan cinco, cada quien por su lado. Nadie se conoce, y todos preguntan quién puso el papel.
+LIDER: Fui yo. Me hice como que no sabía, para ver quién venía de verdad.
+NARRADOR: Nadie se va. Alguien conecta el primer cable, y suena horrible. Suena perfecto.
+BATERISTA: Falta el nombre.
+NARRADOR: Discuten once nombres y casi se pelean por tres. Gana el último: {banda}.
+GUITARRISTA: ¿Y dónde ensayamos?
+LIDER: Ahí enfrente hay un garaje que nadie usa. Ya conseguí la llave.
+VIENTOS: ¿Y los vecinos?
+LIDER: Ni se van a enterar.
+sigue: ensayo
 ```
 
 ### Antes del concierto 1

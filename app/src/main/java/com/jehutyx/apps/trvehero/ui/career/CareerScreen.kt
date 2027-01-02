@@ -104,35 +104,44 @@ import com.jehutyx.apps.trvehero.ui.game.label
 import com.jehutyx.apps.trvehero.ui.theme.Neon
 import kotlin.random.Random
 import kotlinx.coroutines.flow.first
+import com.jehutyx.apps.trvehero.ui.game.sightOf
 
-/** The band and its concerts. Without a band, the first thing is to make one. */
+/** The career begins in the [map]. Without a band, the first thing is to make one. */
 @Composable
-fun CareerScreen(viewModel: CareerViewModel, onOpenGig: (Gig) -> Unit, onOpenShop: () -> Unit, onOpenBand: () -> Unit, onOpenCareers: () -> Unit, onOpenStory: (Gig?) -> Unit, onBack: () -> Unit) {
+fun CareerScreen(viewModel: CareerViewModel, onOpenBand: () -> Unit, onOpenCareers: () -> Unit, onBeginStory: () -> Unit, onBack: () -> Unit, map: @Composable () -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) { viewModel.prepareSongs() }
+    val now = state ?: return
+    val band = now.band ?: return BandScreen(viewModel, isNew = true, onBack = onBack, onSaved = { if (it) onBeginStory() })
+    if (!band.hasStarted) SetupScreen(viewModel, band, now, onOpenBand, onOpenCareers, onBeginStory, onBack) else map()
+}
+
+/** The band and all its concerts, one after another. */
+@Composable
+fun TourScreen(viewModel: CareerViewModel, onOpenGig: (Gig) -> Unit, onOpenShop: () -> Unit, onOpenBand: () -> Unit, onOpenCareers: () -> Unit, onOpenStory: (Gig?) -> Unit, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val prepared by viewModel.prepared.collectAsStateWithLifecycle()
     val themes by viewModel.themes.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) { viewModel.prepareSongs() }
     val now = state ?: return
-    val band = now.band ?: return BandScreen(viewModel, isNew = true, onBack = onBack, onSaved = { if (it) onOpenStory(null) })
-    if (!band.hasStarted) return SetupScreen(viewModel, band, now, onOpenBand, onOpenCareers, { onOpenStory(null) }, onBack)
+    val band = now.band ?: return
     // Another career begins at the top
     key(band.id) {
         // The first one that was never finished, not to look for it
-        val next = Gig.all.find { it.isOpen(now.allStars) && (now.stars[it] ?: 0) == 0 && (now.pool.canPlay || it in prepared) }
+        val next = Gig.all.find { it.venue.ordinal < now.open && (now.stars[it] ?: 0) == 0 && (now.pool.canPlay || it in prepared) }
         val chapter = now.chapter
         var isStrengthShown by rememberSaveable { mutableStateOf(false) }
-        if (isStrengthShown) StrengthSheet(band, now.allStars) { isStrengthShown = false }
+        if (isStrengthShown) StrengthSheet(band, now.allStars, now.known) { isStrengthShown = false }
         val footer: (@Composable ColumnScope.() -> Unit)? = if (chapter != null) {
             { Choice(stringResource(if (now.isStoryBegun) R.string.story_continue else R.string.story_begin), isMain = true, icon = Icons.Outlined.AutoStories) { onOpenStory(null) } }
         } else if (next == null) null else {
             { Choice(stringResource(R.string.career_next, stringResource(next.venue.label), next.number + 1), isMain = true, icon = Icons.Outlined.PlayArrow) { if (now.isToldBefore(next)) onOpenStory(next) else onOpenGig(next) } }
         }
-        Page(stringResource(R.string.career), onBack, footer = footer) {
+        Page(stringResource(R.string.tour), onBack, footer = footer) {
             item { BandCard(band, now.allStars, viewModel::raise, onOpenShop, onOpenBand, onOpenCareers, onOpenStrength = if (now.hasStory) ({ isStrengthShown = true }) else null) }
             if (now.pool.wanted == 0) item { Text(stringResource(R.string.career_no_songs), Modifier.padding(bottom = 40.dp)) }
             Venue.entries.forEach { venue ->
                 item(key = venue.name) {
-                    VenueRows(venue, now.stars, themes, isOpen = now.allStars >= venue.stars, canPlay = { now.pool.canPlay || it in prepared }, missing = venue.stars - now.allStars) { gig ->
+                    VenueRows(venue, now.stars, themes, isOpen = venue.ordinal < now.open, canPlay = { now.pool.canPlay || it in prepared }, closed = now.whyClosed(venue), sightOf = now::sightOf) { gig ->
                         // What is told before it goes first
                         if (now.isToldBefore(gig)) onOpenStory(gig) else onOpenGig(gig)
                     }
@@ -167,14 +176,19 @@ private fun BandCard(band: Band, stars: Int, onRaise: (Post) -> Unit, onOpenShop
     ), Modifier.padding(top = 4.dp))
 }
 
+/** What the band has to do to play there. */
 @Composable
-private fun VenueRows(venue: Venue, stars: Map<Gig, Int>, themes: Map<Gig, String>, isOpen: Boolean, canPlay: (Gig) -> Boolean, missing: Int, onOpenGig: (Gig) -> Unit) = Column(Modifier.padding(bottom = if (isOpen) 32.dp else 16.dp)) {
+internal fun CareerState.whyClosed(venue: Venue): String =
+    if (!hasStory) stringResource(R.string.career_locked, venue.stars - allStars) else Venue.entries[(venue.ordinal - 1).coerceAtLeast(0)].let { before -> stringResource(R.string.career_locked_story, stringResource(before.label)) }
+
+@Composable
+private fun VenueRows(venue: Venue, stars: Map<Gig, Int>, themes: Map<Gig, String>, isOpen: Boolean, canPlay: (Gig) -> Boolean, closed: String, sightOf: (Gig) -> Int, onOpenGig: (Gig) -> Unit) = Column(Modifier.padding(bottom = if (isOpen) 32.dp else 16.dp)) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     // A stop of the tour: the next concert there is the one that is seen
     val shown = (0 until Gig.IN_EACH).map { Gig(venue, it) }.let { gigs -> gigs.find { (stars[it] ?: 0) == 0 } ?: gigs.last() }
     val shape = RoundedCornerShape(16.dp)
     Box(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(shape).border(2.dp, if (isOpen) Neon.Solar else MaterialTheme.colorScheme.outlineVariant, shape)) {
-        PlaceView(shown, Modifier.matchParentSize(), isOpen, isAlive = isOpen, fadesTo = Neon.Obsidian.copy(alpha = 0.92f))
+        PlaceView(shown, sightOf(shown), Modifier.matchParentSize(), isOpen, isAlive = isOpen, fadesTo = Neon.Obsidian.copy(alpha = 0.92f))
         Column(Modifier.fillMaxWidth().heightIn(min = if (isOpen) 190.dp else 120.dp).padding(start = 14.dp, end = 14.dp, top = 84.dp, bottom = 6.dp), Arrangement.Bottom) {
             FlowRowOfTwo(
                 {
@@ -183,11 +197,16 @@ private fun VenueRows(venue: Venue, stars: Map<Gig, Int>, themes: Map<Gig, Strin
                         Text(stringResource(venue.label).uppercase(), Modifier.semantics { heading() }, if (!isOpen) quiet else Neon.Solar, style = MaterialTheme.typography.headlineMedium)
                     }
                 },
-                { Label(if (isOpen) "${(0 until Gig.IN_EACH).sumOf { stars[Gig(venue, it)] ?: 0 }}/${Gig.IN_EACH * 5}" else stringResource(R.string.career_locked, missing), color = Neon.Text) }
+                { Label(if (isOpen) "${(0 until Gig.IN_EACH).sumOf { stars[Gig(venue, it)] ?: 0 }}/${Gig.IN_EACH * 5}" else closed, color = Neon.Text) }
             )
         }
     }
-    if (!isOpen) return@Column
+    if (isOpen) GigRows(venue, stars, themes, canPlay, sightOf, onOpenGig)
+}
+
+/** The concerts of a place. */
+@Composable
+internal fun GigRows(venue: Venue, stars: Map<Gig, Int>, themes: Map<Gig, String>, canPlay: (Gig) -> Boolean, sightOf: (Gig) -> Int, onOpenGig: (Gig) -> Unit) = Column {
     for (number in 0 until Gig.IN_EACH) {
         val gig = Gig(venue, number)
         val isReady = canPlay(gig)
@@ -195,9 +214,9 @@ private fun VenueRows(venue: Venue, stars: Map<Gig, Int>, themes: Map<Gig, Strin
             (Modifier.alpha(if (isReady) 1f else 0.5f).padding(vertical = 4.dp).neonRow(isReady) { onOpenGig(gig) }.padding(horizontal = 14.dp)).heightIn(min = 56.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PlaceView(gig, Modifier.padding(end = 12.dp).size(64.dp, 44.dp).clip(RoundedCornerShape(8.dp)))
+            PlaceView(gig, sightOf(gig), Modifier.padding(end = 12.dp).size(64.dp, 44.dp).clip(RoundedCornerShape(8.dp)))
             Column(Modifier.weight(1f).padding(top = 8.dp, bottom = 8.dp, end = 12.dp)) {
-                Text(stringResource(R.string.gig_number, number + 1))
+                Text(gig.said())
                 gigName(gig, themes[gig].orEmpty())?.let { Hint(it) }
             }
             val won = stars[gig] ?: 0
@@ -439,16 +458,18 @@ fun GigScreen(viewModel: GigViewModel, onPlay: (Gig, GameLevel) -> Unit, onBack:
     LaunchedEffect(Unit) { viewModel.load() }
     val songs = viewModel.songs ?: return
     val footer: @Composable ColumnScope.() -> Unit = {
-        val best = Rewards.of(gig, stars = 5, before = stars, level, timesOut = 0, bonus = 0, songs.size)
-        Hint(stringResource(R.string.gig_pay, best.money.withThousands()))
+        if (!gig.isMain) Hint(stringResource(R.string.gig_street_pay)) else {
+            val best = Rewards.of(gig, stars = 5, before = stars, level, timesOut = 0, bonus = 0, songs.size)
+            Hint(stringResource(R.string.gig_pay, best.money.withThousands()))
+        }
         Choice(stringResource(R.string.gig_play), isMain = true, icon = Icons.Outlined.PlayArrow) { onPlay(gig, level) }
     }
-    Page(stringResource(gig.venue.label), onBack, end = { Stars(stars, stringResource(R.string.stars_said, stars)) }, footer = footer.takeIf { songs.isNotEmpty() }) {
+    Page(stringResource(gig.venue.label), onBack, end = { if (gig.isMain) Stars(stars, stringResource(R.string.stars_said, stars)) }, footer = footer.takeIf { songs.isNotEmpty() }) {
         if (songs.isEmpty()) item { Text(stringResource(R.string.career_no_songs)) } else item {
             Box(contentAlignment = Alignment.TopCenter) {
                 val shape = RoundedCornerShape(16.dp)
                 Box(Modifier.fillMaxWidth().height(300.dp).clip(shape), Alignment.BottomCenter) {
-                    PlaceView(gig, Modifier.fillMaxSize(), isAlive = true, fadesTo = Neon.Obsidian)
+                    PlaceView(gig, band?.sightOf(gig) ?: 0, Modifier.fillMaxSize(), isAlive = true, fadesTo = Neon.Obsidian)
                     band?.takeIf { !it.isClassic }?.let { BandOnStage(it.lineup, Modifier.padding(bottom = 84.dp).height(150.dp), it.absent) }
                 }
                 Poster(gig, viewModel.theme, songs, Modifier.padding(top = 218.dp))
@@ -456,7 +477,7 @@ fun GigScreen(viewModel: GigViewModel, onPlay: (Gig, GameLevel) -> Unit, onBack:
         }
         band?.takeIf { it.fallen.isNotEmpty() && songs.isNotEmpty() }?.let { item { Box(Modifier.padding(top = 16.dp)) { FallenCard(it, viewModel::raise) } } }
         if (songs.isNotEmpty()) item {
-            Hint(stringResource(if (viewModel.isChosen) R.string.gig_how_mine else if (gig.venue == Venue.FESTIVAL) R.string.gig_how_festival else R.string.gig_how_chance), Modifier.padding(top = 16.dp))
+            Hint(stringResource(if (!gig.isMain) R.string.gig_how_street else if (viewModel.isChosen) R.string.gig_how_mine else if (gig.venue == Venue.FESTIVAL) R.string.gig_how_festival else R.string.gig_how_chance), Modifier.padding(top = 16.dp))
         }
         if (songs.isEmpty()) return@Page
         item {

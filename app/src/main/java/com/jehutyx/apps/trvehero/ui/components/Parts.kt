@@ -176,8 +176,9 @@ fun ActionRow(actions: List<Action>, modifier: Modifier = Modifier) = Row(modifi
         Box(Modifier.size(52.dp).background(back, CircleShape).border(2.dp, action.color, CircleShape), Alignment.Center) {
             Icon(action.icon, contentDescription = null, tint = Neon.Text, modifier = Modifier.size(26.dp))
         }
-        // Four of them have to fit
-        SmallerText(1.3f) { Text(action.name, color = Neon.Text, style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp), textAlign = TextAlign.Center) }
+        // Five of them have to fit
+        val style = MaterialTheme.typography.labelMedium.let { if (actions.size > 4) it.copy(fontSize = it.fontSize * 0.84f) else it }.copy(letterSpacing = 0.sp)
+        SmallerText(1.3f) { Text(action.name, color = Neon.Text, style = style, textAlign = TextAlign.Center) }
     }
 }
 

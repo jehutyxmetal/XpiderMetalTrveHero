@@ -169,9 +169,12 @@ class StoryTest {
     fun aChapterWaitsForItsPlace() {
         val script = ScriptReader.read(small).script
         val first = StoryProgress(done = setOf("GARAGE-0"))
-        val garage = Gig(Venue.GARAGE, 2)
-        assertNull(first.due(script, mapOf(garage to Venue.BAR.stars - 1)))
-        assertEquals(Venue.BAR, first.due(script, mapOf(garage to Venue.BAR.stars))!!.gig.venue)
+        val garage = List(3) { Gig(Venue.GARAGE, it) }
+        // Its three concerts, and not the stars
+        assertNull(first.due(script, garage.drop(1).associateWith { 5 }))
+        assertEquals(Venue.BAR, first.due(script, garage.associateWith { 1 })!!.gig.venue)
+        // Nothing is told before one of the street
+        assertNull(StoryProgress().before(script, Gig.street.last()))
     }
 
     @Test

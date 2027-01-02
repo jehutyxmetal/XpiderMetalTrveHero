@@ -1,7 +1,14 @@
 package com.jehutyx.apps.trvehero.core.career
 
+import com.jehutyx.apps.trvehero.core.battle.Item
 import com.jehutyx.apps.trvehero.core.battle.Level
 import com.jehutyx.apps.trvehero.core.battle.Spoils
+import com.jehutyx.apps.trvehero.core.battle.Worn
+import com.jehutyx.apps.trvehero.core.map.Spot
+import com.jehutyx.apps.trvehero.core.map.Stops
+import kotlin.random.Random
+import com.jehutyx.apps.trvehero.core.battle.Deal
+import com.jehutyx.apps.trvehero.core.battle.Good
 
 /** The color of the band, over its black and white. */
 enum class BandColor(val argb: Long) {
@@ -18,18 +25,18 @@ enum class GearKind { GUITAR, DRUMS, BACKDROP }
  */
 enum class Gear(val kind: GearKind, val price: Int, val bonus: Int) {
     ARROW(GearKind.GUITAR, 0, 0),
-    CLASSIC(GearKind.GUITAR, 250, 5),
-    SPIKES(GearKind.GUITAR, 900, 12),
-    TWO_NECKS(GearKind.GUITAR, 2_600, 25),
+    CLASSIC(GearKind.GUITAR, 120, 5),
+    SPIKES(GearKind.GUITAR, 350, 12),
+    TWO_NECKS(GearKind.GUITAR, 900, 25),
 
     ONE_KICK(GearKind.DRUMS, 0, 0),
-    TWO_KICKS(GearKind.DRUMS, 500, 10),
-    GONG(GearKind.DRUMS, 2_200, 25),
+    TWO_KICKS(GearKind.DRUMS, 200, 10),
+    GONG(GearKind.DRUMS, 800, 25),
 
     BARS(GearKind.BACKDROP, 0, 0),
-    RAYS(GearKind.BACKDROP, 400, 8),
-    WEB(GearKind.BACKDROP, 1_200, 15),
-    RINGS(GearKind.BACKDROP, 3_000, 30);
+    RAYS(GearKind.BACKDROP, 160, 8),
+    WEB(GearKind.BACKDROP, 450, 15),
+    RINGS(GearKind.BACKDROP, 1_000, 30);
 
     companion object {
         /** What every band has when it begins. */
@@ -101,6 +108,18 @@ data class Band(
     val fallen: Set<Post> = emptySet(),
     /** What each post has learned in them. */
     val experience: Map<Post, Int> = emptyMap(),
+    /** What was won in them, for the next ones. */
+    val items: Map<Item, Int> = emptyMap(),
+    /** Where its leader is in the map, as Walk writes it. Empty before going out for the first time. */
+    val spot: String = "",
+    /** What the fights of the streets left of each one, until they eat something. */
+    val worn: Map<Post, Worn> = emptyMap(),
+    /** Where its concerts are in the map. Those that are not here are where they begin. */
+    val stops: Map<Gig, Spot> = emptyMap(),
+    /** Those of the map who already helped it since the last concert. */
+    val helped: Set<Int> = emptySet(),
+    /** What it bought for those who look for trouble. */
+    val goods: Map<Good, Int> = emptyMap(),
     /** Each career has its own band. 0 until it is kept. */
     val id: Int = 0
 ) {
@@ -121,30 +140,65 @@ data class Band(
     /** The same band if it can't be bought. */
     fun buyBeer(): Band = if (!canBuyBeer) this else copy(money = money - BEER, beers = beers + 1)
 
+    fun canBuy(good: Good): Boolean = money >= good.price && (goods[good] ?: 0) < Good.MOST
+
+    /** The same band if it can't be bought. */
+    fun buy(good: Good): Band = if (!canBuy(good)) this else copy(money = money - good.price, goods = goods + (good to (goods[good] ?: 0) + 1))
+
+    fun canGive(deal: Deal): Boolean = when (deal) {
+        is Deal.Pesos -> money >= deal.amount
+        is Deal.Gift -> (goods[deal.good] ?: 0) > 0
+        Deal.Client -> fans > 0
+    }
+
+    /** For somebody to leave it alone. The same band if it can't. */
+    fun give(deal: Deal): Band = if (!canGive(deal)) this else when (deal) {
+        is Deal.Pesos -> copy(money = money - deal.amount)
+        is Deal.Gift -> copy(goods = (goods + (deal.good to goods.getValue(deal.good) - 1)).filterValues { it > 0 })
+        Deal.Client -> this
+    }
+
     /** Somebody who fell drinks one, and can play again. The same band if there is none left. */
     fun raise(post: Post): Band = if (beers == 0 || post !in fallen) this else copy(beers = beers - 1, fallen = fallen - post)
+
+    /** After a concert, which goes somewhere else. The band rests, and has all its life again. */
+    fun rested(gig: Gig, chance: Random): Band = copy(worn = emptyMap(), helped = emptySet(), stops = Stops.moved(Stops.of(stops, id), gig, chance))
+
+    /** Somebody of the map helped it, and maybe gave it something. */
+    fun helpedBy(slots: Collection<Int>, gift: Spoils? = null): Band = (if (gift == null) this else after(gift)).copy(helped = helped + slots)
 
     /** After a battle. If all of them fell, who leads gets up alone: a concert can always be played, and it pays for the rest. */
     fun after(spoils: Spoils): Band {
         val down = fallen + spoils.fallen
+        val kept = Item.entries.associateWith { ((items[it] ?: 0) - (spoils.used[it] ?: 0) + if (spoils.item == it) 1 else 0).coerceIn(0, Item.MOST) }.filterValues { it > 0 }
         return copy(
+            money = money + spoils.money, items = kept, worn = (spoils.worn ?: worn) - levelsUp(spoils).keys,
             beers = (beers + spoils.beers).coerceAtMost(MOST_BEERS), fallen = if (down.size == Post.entries.size) down - lineup.leader else down,
-            experience = Post.entries.associateWith { ((experience[it] ?: 0) + (spoils.experience[it] ?: 0)).coerceAtMost(Level.from(Level.LAST)) }
+            experience = learned(spoils)
         )
     }
+
+    private fun learned(spoils: Spoils) = Post.entries.associateWith { ((experience[it] ?: 0) + (spoils.experience[it] ?: 0)).coerceAtMost(Level.from(Level.LAST)) }
+
+    /** Who is in a higher level after a battle, and in which one. They also feel as new. */
+    fun levelsUp(spoils: Spoils): Map<Post, Int> = learned(spoils).mapValues { Level.of(it.value) }.filter { (post, level) -> level > Level.of(experience[post] ?: 0) }
 
     companion object {
         const val LONGEST_NAME = 24
 
         /** What a beer costs, how many can be carried, and how many there are when the band begins. */
-        const val BEER = 60
+        const val BEER = 30
         const val MOST_BEERS = 9
         const val FIRST_BEERS = 2
     }
 }
 
-/** What the stage looks like. Without a [gig] it is a big one. */
-data class StageLook(val band: Band? = null, val gig: Gig? = null) {
+/**
+ * What the stage looks like. Without a [gig] it is a big one.
+ *
+ * @property sight which one of the many looks of its place
+ */
+data class StageLook(val band: Band? = null, val gig: Gig? = null, val sight: Int = 0) {
     val venue: Venue? get() = gig?.venue
 
     /** Null when the band is the one in full color. */
